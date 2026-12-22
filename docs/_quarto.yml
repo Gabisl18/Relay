@@ -4,7 +4,9 @@ project:
 
 book:
   title: "Relay: Project Documentation"
-  author: "Gabriel Slepoy"
+  author:
+    - "Gabriel Slepoy"
+    - "Lior Bongart"
   chapters:
     - index.md
     - prd.md

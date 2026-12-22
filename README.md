@@ -3,8 +3,8 @@
 **The calls you don't want to make.** Relay makes them for you. You tell it what you need in a
 chat, it plans the call, you approve it, and Relay calls and writes down what happened.
 
-- **Live app:** (add the Vercel address)
-- **Team:** Gabriel Slepoy
+- **Live app:** https://relay-chi-roan.vercel.app
+- **Team:** Gabriel Slepoy and Lior Bongart
 - **Built with:** Next.js on Vercel, Supabase (database, sign-in, storage, Edge Functions), Stripe in test mode, Google Gemini (OpenAI also supported), and Twilio for real calls
 
 ## Documentation

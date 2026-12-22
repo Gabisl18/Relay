@@ -67,11 +67,14 @@ Relay is for people who want to check a call before it happens, including calls 
 
 Relay sells call credits: 3 free, then 10 for $5, which is $0.50 a call. There's no subscription, because most people don't need calls made every month.
 
-Each real call has costs: phone minutes and AI use. Those haven't been measured yet, so the price is a starting point. Measuring the cost per call comes before charging real money.
+Each real call has costs: phone minutes and AI use. Those haven't been measured yet, so the price is a starting point. From public prices we estimate $0.22 for a 3-minute call and $0.73 for 30 minutes on hold, and we keep about $0.46 of each $0.50 after Stripe's fee. Long calls would lose money, so charging by the minute is the likely next step. Measuring the cost per call comes before charging real money.
 
 ## Plans for future versions
 
-1. **Family profiles.** Save each family member's doctors and preferences, so "book Mom's cardiologist, mornings" is enough. Relay would show which details it will share before each call.
-2. **Supervised pilot.** Make 100 test calls to businesses that agreed to take part, and open up only when at least 90% finish the task without help.
-3. **Listen live.** Let the user hear a call as it happens and stop it.
-4. **Calendar.** Put confirmed appointments on the user's calendar.
+1. **Your own number.** Connect your own phone number, or get a new one inside Relay without opening a Twilio account.
+2. **Pay by the minute,** so long holds don't lose money.
+3. **A more natural voice,** chosen by comparing voices with real listeners.
+4. **Family profiles.** Save each family member's doctors and preferences, so "book Mom's cardiologist, mornings" is enough. Relay would show which details it will share before each call.
+5. **Supervised pilot.** Make 100 test calls to businesses that agreed to take part, and open up only when at least 90% finish the task without help.
+6. **Listen live.** Let the user hear a call as it happens and stop it.
+7. **Calendar.** Put confirmed appointments on the user's calendar.
