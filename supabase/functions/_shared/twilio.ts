@@ -4,9 +4,6 @@ import { UserError } from "./rules.ts";
 
 export type TwilioKeys = { sid?: string; token?: string; from?: string };
 
-/** The most times Relay speaks in one call. Twilio's trial ends the call after 10 steps. */
-export const MAX_TURNS = 9;
-
 const calls = (sid: string) => `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(sid)}/Calls`;
 const login = (keys: TwilioKeys) => ({ Authorization: `Basic ${btoa(`${keys.sid}:${keys.token}`)}` });
 

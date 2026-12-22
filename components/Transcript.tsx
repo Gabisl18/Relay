@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { pickVoices, readTranscript, type Line } from "@/lib/transcript";
+import { canSpeak, speakLine, stopSpeaking } from "@/lib/speech";
+import { readTranscript, type Line } from "@/lib/transcript";
 
 /** Reads the lines aloud with the browser's own voices, one after the other. */
 function useReader(lines: Line[]) {
@@ -12,12 +13,12 @@ function useReader(lines: Line[]) {
 
   const stop = useCallback(() => {
     run.current += 1; // Anything still on its way belongs to an old run.
-    window.speechSynthesis?.cancel();
+    stopSpeaking();
     setCurrent(null);
   }, []);
 
   useEffect(() => {
-    if (!("speechSynthesis" in window)) return;
+    if (!canSpeak()) return;
     setSupported(true);
     window.speechSynthesis.getVoices(); // Some browsers load their voices only after the first request.
     return stop;
@@ -27,24 +28,15 @@ function useReader(lines: Line[]) {
     stop();
     setFailed(false);
     const mine = run.current;
-    const voices = pickVoices(window.speechSynthesis.getVoices());
     const say = (index: number) => {
       if (mine !== run.current) return;
       if (index >= lines.length) return setCurrent(null);
-      const { speaker, words } = lines[index];
-      const speech = new SpeechSynthesisUtterance(words);
-      speech.lang = "en-US";
-      if (voices[speaker]) speech.voice = voices[speaker];
-      // With only one voice, a lower pitch still tells the two people apart.
-      if (speaker === "Business" && voices.Business === voices.Relay) speech.pitch = 0.6;
-      speech.onend = () => say(index + 1);
-      speech.onerror = () => {
+      setCurrent(index);
+      speakLine(lines[index], () => say(index + 1), () => {
         if (mine !== run.current) return;
         setCurrent(null);
         setFailed(true);
-      };
-      setCurrent(index);
-      window.speechSynthesis.speak(speech);
+      });
     };
     say(0);
   }
@@ -52,7 +44,7 @@ function useReader(lines: Line[]) {
   return { current, supported, failed, play, stop };
 }
 
-function Bubble({ line, active }: { line: Line; active: boolean }) {
+export function Bubble({ line, active }: { line: Line; active: boolean }) {
   const relay = line.speaker === "Relay";
   return (
     <p aria-current={active || undefined}

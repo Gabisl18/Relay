@@ -40,7 +40,7 @@ Relay is for people who want to check a call before it happens, including calls 
 | R3 | A signed-in user can tell Relay about a call in a chat, or start from an example. Relay asks for missing details. |
 | R4 | When Relay knows enough, a call plan appears in the chat. The user sees all of it before the call and can ask for changes. |
 | R5 | Every call opens with a sentence saying it is an AI calling on behalf of the user. |
-| R6 | A user can run a practice call. AI plays both sides, nobody is called, and the result is clearly labeled as practice. |
+| R6 | A user can run a practice call. AI plays both sides, nobody is called, and the result is clearly labeled as practice. The user can also play the business and talk with Relay out loud. |
 | R7 | An approved user can start a real call to an approved number, after confirming it. |
 | R8 | After a call, the user sees the outcome, a summary, key details, next steps and the transcript. |
 | R9 | Relay creates a PDF report of each finished call, stored privately, that the user can download. |

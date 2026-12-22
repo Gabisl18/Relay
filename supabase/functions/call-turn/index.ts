@@ -1,13 +1,11 @@
 // One step of a real call. Twilio sends what the other person said, and this
 // answers with Relay's next words. Twilio waits at most 5 seconds.
 import { nextWords } from "../_shared/ai.ts";
-import { NOTES_LINE } from "../_shared/rules.ts";
+import { heardWords, linesOf, MAX_TURNS, NOTES_LINE, saidGoodbye } from "../_shared/rules.ts";
 import { adminClient, aiKeys, env, must } from "../_shared/server.ts";
-import { callKey, MAX_TURNS, speak, turnUrl } from "../_shared/twilio.ts";
+import { callKey, speak, turnUrl } from "../_shared/twilio.ts";
 
 const xml = (body: string) => new Response(body, { headers: { "Content-Type": "text/xml" } });
-const linesOf = (transcript: string | null, speaker: string) =>
-  (transcript ?? "").split("\n").filter((line) => line.startsWith(`${speaker}: `));
 
 Deno.serve(async (request) => {
   const query = new URL(request.url).searchParams;
@@ -28,7 +26,7 @@ Deno.serve(async (request) => {
     if (turn < said.length) {
       // Twilio asked again about a step that is already saved, so repeat the answer.
       const again = said[said.length - 1].slice("Relay: ".length);
-      const over = said.length >= MAX_TURNS || /goodbye\W*$/i.test(again);
+      const over = said.length >= MAX_TURNS || saidGoodbye(again);
       return xml(speak(again, over ? null : await next(said.length), said.length > 1));
     }
 
@@ -38,8 +36,7 @@ Deno.serve(async (request) => {
     if (said.length === 0) {
       words = `${call.opening_line} ${NOTES_LINE}`;
     } else {
-      // One line, so nobody can add a line that looks like Relay said it.
-      const heard = String((await request.formData()).get("SpeechResult") ?? "").replace(/\s+/g, " ").trim().slice(0, 1000);
+      const heard = heardWords((await request.formData()).get("SpeechResult"));
       const last = said.length >= MAX_TURNS - 1;
       if (heard) {
         transcript += `Business: ${heard}\n`;

@@ -1,6 +1,6 @@
 // The AI features: chat, plan a call, act out a practice call, talk on a real call, and summarize a call.
 // Uses OpenAI when OPENAI_API_KEY is set, and Google Gemini otherwise.
-import { openingLine, safetyRules, UserError } from "./rules.ts";
+import { openingLine, safetyRules, saidGoodbye, UserError } from "./rules.ts";
 
 export type AiKeys = { openai?: string; gemini?: string; openaiModel?: string; geminiModel?: string };
 export type Plan = { reason: string; instructions: string };
@@ -179,7 +179,7 @@ export async function nextWords(
   last: boolean,
   fetcher?: typeof fetch,
 ): Promise<{ words: string; finished: boolean }> {
-  const goodbye = (words: string) => (/goodbye\W*$/i.test(words) ? words : `${words} Goodbye.`);
+  const goodbye = (words: string) => (saidGoodbye(words) ? words : `${words} Goodbye.`);
   try {
     const result = await askForJson(
       keys,

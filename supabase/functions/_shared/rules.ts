@@ -91,6 +91,19 @@ export function openingLine(userName: string, reason: string): string {
   return `Hi, I'm an AI assistant calling on behalf of ${userName}. ${reason.trim()}`.trim();
 }
 
+/** The most times Relay speaks in one call. Twilio's trial ends a real call after 10 steps. */
+export const MAX_TURNS = 9;
+
+/** The lines one speaker has said so far. */
+export const linesOf = (transcript: string | null, speaker: "Relay" | "Business") =>
+  (transcript ?? "").split("\n").filter((line) => line.startsWith(`${speaker}: `));
+
+/** Puts what someone said on one line, so nobody can add a line that looks like Relay said it. */
+export const heardWords = (value: unknown) =>
+  (typeof value === "string" ? value : "").replace(/\s+/g, " ").trim().slice(0, 1000);
+
+export const saidGoodbye = (words: string) => /goodbye\W*$/i.test(words);
+
 /** Said after the first sentence of a real call, because Relay saves a transcript. */
 export const NOTES_LINE = "I'm taking written notes on this call. Is now an OK time?";
 

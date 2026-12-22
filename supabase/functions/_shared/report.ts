@@ -65,7 +65,7 @@ export async function buildReport(call: ReportCall, date: Date): Promise<Uint8Ar
 
   write(`Relay call report: ${call.business_name}`, 18, bold);
   write(`${date.toISOString().slice(0, 10)}   Outcome: ${call.outcome}`);
-  if (call.mode === "practice") write("PRACTICE CALL: the AI played both sides. Nobody was called and nothing was booked.", 11, bold);
+  if (call.mode === "practice") write("PRACTICE CALL: nobody was called and nothing was booked.", 11, bold);
   section("Task", call.task);
   section("What happened", call.summary);
   if (call.details.length) section("Details", call.details.map((item) => `- ${item}`).join("\n"));

@@ -22,6 +22,16 @@ Leave out card numbers, Social Security numbers and private health details. Rela
 
 Choose **Run a practice call**. AI plays both Relay and the business, so nobody's phone rings and nothing is booked. It uses 1 credit.
 
+## Talk to Relay yourself
+
+Choose **Talk to Relay yourself** to play the business in a practice call. It uses 1 credit, and nobody's phone rings.
+
+1. Relay speaks first. Allow the microphone if your browser asks.
+2. When you see "Relay is listening", answer as the business would. You can type your answer instead.
+3. The call ends when Relay says goodbye, or when you choose **End call**. Then you get the summary and the PDF.
+
+If you end it before you say anything, you get your credit back. Speaking works best in Chrome or Edge. Your browser may use its maker's service, such as Google or Microsoft, to turn your voice into text. Relay saves only the text.
+
 ## Make a real call
 
 You see this button only if you added a phone number. It works only if the site's owner approved your account and that number.

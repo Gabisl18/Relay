@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useAccount } from "@/components/AccountProvider";
 import { Notice } from "@/components/Notice";
 import { StatusLabel } from "@/components/StatusLabel";
+import { startTalking, TalkCall } from "@/components/TalkCall";
 import { Transcript } from "@/components/Transcript";
 import { callFunction, messageOf, supabase } from "@/lib/supabase";
 import type { Call } from "@/lib/types";
@@ -45,8 +46,10 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
 
   // While a call is going, ask every 5 seconds whether it has ended.
   const calling = call?.status === "calling";
+  // Only a practice call with the user playing the business has a transcript before it ends.
+  const talking = calling && call.mode === "practice" && !!call.transcript;
   useEffect(() => {
-    if (!calling || busy) return;
+    if (!calling || talking || busy) return;
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
     const ask = async () => {
@@ -62,7 +65,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
     };
     timer = setTimeout(ask, 5000);
     return () => { stopped = true; clearTimeout(timer); };
-  }, [calling, busy, id, load]);
+  }, [calling, talking, busy, id, load]);
 
   useEffect(() => {
     if (call?.status === "completed" || call?.status === "failed") void refreshProfile();
@@ -89,6 +92,15 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
       await Promise.all([load(), refreshProfile()]);
       setPlacing(null);
     }
+  });
+
+  const talk = () => act(async () => {
+    try {
+      await startTalking(id);
+    } finally {
+      await Promise.all([load(), refreshProfile()]);
+    }
+    if (inChat) router.push(`/calls/${id}`); // The chat's own message box would be confusing during a call.
   });
 
   const download = () => act(async () => {
@@ -147,6 +159,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
             <div>
               <div className="flex flex-wrap gap-3">
                 <button className="btn" disabled={busy} onClick={() => void place("practice")}>Run a practice call</button>
+                <button className="btn-plain" disabled={busy} onClick={() => void talk()}>Talk to Relay yourself</button>
                 {call.phone_number && <button className="btn-plain" disabled={busy} onClick={() => void place("real")}>Call {call.phone_number}</button>}
               </div>
               {placing && (
@@ -155,27 +168,34 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
                 </p>
               )}
               <p className="mt-3 max-w-2xl text-sm text-soft">
-                {call.phone_number ? "Either one uses 1 credit." : "This uses 1 credit."} In a practice call the AI plays both sides, so nobody&apos;s phone rings and nothing is booked.
-                Real calls only go to approved numbers. On a real call, Relay also says that it&apos;s taking notes.
+                Each choice uses 1 credit. In a practice call the AI plays both sides. If you talk to Relay yourself, you play the business. Either way, nobody&apos;s phone rings and nothing is booked.
+                {call.phone_number && " Real calls only go to approved numbers."}
+              </p>
+              <p className="mt-2 max-w-2xl text-sm text-soft">
+                When you speak, your browser may use its maker&apos;s service, such as Google or Microsoft, to turn your voice into text. Relay saves only the text.
               </p>
             </div>
           )}
         </section>
       )}
 
-      {calling && (
+      {talking && (inChat
+        ? <Link href={`/calls/${id}`} className="btn">Go to the call</Link>
+        : <TalkCall callId={id} saved={call.transcript!} onEnded={load} />)}
+
+      {calling && !talking && (
         <p role="status" className="rounded-lg bg-wash px-4 py-4">
           {call.mode === "real" ? "Relay is on the phone. This page updates when the call ends." : "The practice call is running. This page updates when it ends."}
         </p>
       )}
-      {calling && call.transcript && <Transcript text={call.transcript} live />}
+      {calling && !talking && call.transcript && <Transcript text={call.transcript} live />}
 
       {call.status === "failed" && <Notice>{call.error ?? "The call didn't go through. Your credit was returned."}</Notice>}
 
       {call.status === "completed" && (
         <>
           {call.mode === "practice" && (
-            <p className="rounded-lg bg-wash px-4 py-3">This was a practice call. The AI played both sides, so nothing was really booked or changed.</p>
+            <p className="rounded-lg bg-wash px-4 py-3">This was a practice call, so nothing was really booked or changed.</p>
           )}
           {call.transcript && inChat && <Transcript text={call.transcript} compact />}
           <section className="space-y-6">
