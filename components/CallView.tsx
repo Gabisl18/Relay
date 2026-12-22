@@ -6,24 +6,9 @@ import { useCallback, useEffect, useState } from "react";
 import { useAccount } from "@/components/AccountProvider";
 import { Notice } from "@/components/Notice";
 import { StatusLabel } from "@/components/StatusLabel";
+import { Transcript } from "@/components/Transcript";
 import { callFunction, messageOf, supabase } from "@/lib/supabase";
 import type { Call } from "@/lib/types";
-
-function Transcript({ text }: { text: string }) {
-  return (
-    <div className="mt-4 space-y-3">
-      {text.split("\n").filter(Boolean).map((line, index) => {
-        const [, speaker, words] = line.match(/^(Relay|AI|Assistant|Business|User|Customer):\s*(.*)$/) ?? [null, "", line];
-        const relay = ["Relay", "AI", "Assistant"].includes(speaker ?? "");
-        return (
-          <p key={index} className={`w-fit max-w-[85%] rounded-2xl px-4 py-2.5 ${relay ? "rounded-bl-sm bg-pine text-white" : "ml-auto rounded-br-sm bg-wash"}`}>
-            <span className="sr-only">{relay ? "Relay: " : "Business: "}</span>{words}
-          </p>
-        );
-      })}
-    </div>
-  );
-}
 
 function List({ title, items }: { title: string; items: string[] }) {
   if (!items.length) return null;
@@ -44,6 +29,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
   const [call, setCall] = useState<Call | null>(null);
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [placing, setPlacing] = useState<"practice" | "real" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -96,10 +82,12 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
 
   const place = (mode: "practice" | "real") => act(async () => {
     if (mode === "real" && !window.confirm(`Relay will dial ${call?.phone_number} now. A real phone will ring. Continue?`)) return;
+    setPlacing(mode);
     try {
       await callFunction("place-call", { callId: id, mode });
     } finally {
       await Promise.all([load(), refreshProfile()]);
+      setPlacing(null);
     }
   });
 
@@ -158,9 +146,14 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
           ) : (
             <div>
               <div className="flex flex-wrap gap-3">
-                <button className="btn" disabled={busy} onClick={() => void place("practice")}>{busy ? "Working…" : "Run a practice call"}</button>
+                <button className="btn" disabled={busy} onClick={() => void place("practice")}>Run a practice call</button>
                 {call.phone_number && <button className="btn-plain" disabled={busy} onClick={() => void place("real")}>Call {call.phone_number}</button>}
               </div>
+              {placing && (
+                <p role="status" className="mt-4 rounded-lg bg-wash px-4 py-3">
+                  {placing === "practice" ? "The practice call is running. You'll be able to listen to it when it ends." : "Relay is dialing…"}
+                </p>
+              )}
               <p className="mt-3 max-w-2xl text-sm text-soft">
                 {call.phone_number ? "Either one uses 1 credit." : "This uses 1 credit."} In a practice call the AI plays both sides, so nobody&apos;s phone rings and nothing is booked.
                 Real calls only go to approved numbers. On a real call, Relay also says that it&apos;s taking notes.
@@ -175,7 +168,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
           {call.mode === "real" ? "Relay is on the phone. This page updates when the call ends." : "The practice call is running. This page updates when it ends."}
         </p>
       )}
-      {calling && call.transcript && <Transcript text={call.transcript} />}
+      {calling && call.transcript && <Transcript text={call.transcript} live />}
 
       {call.status === "failed" && <Notice>{call.error ?? "The call didn't go through. Your credit was returned."}</Notice>}
 
@@ -184,6 +177,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
           {call.mode === "practice" && (
             <p className="rounded-lg bg-wash px-4 py-3">This was a practice call. The AI played both sides, so nothing was really booked or changed.</p>
           )}
+          {call.transcript && inChat && <Transcript text={call.transcript} compact />}
           <section className="space-y-6">
             <div>
               <h2>What happened</h2>
@@ -193,7 +187,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
             <List title="What's left for you" items={call.next_steps} />
             {call.report_path && <button className="btn" disabled={busy} onClick={() => void download()}>Download the PDF report</button>}
           </section>
-          {call.transcript && !inChat && <section><h2>Transcript</h2><Transcript text={call.transcript} /></section>}
+          {call.transcript && !inChat && <section className="space-y-4"><h2>Transcript</h2><Transcript text={call.transcript} /></section>}
           {inChat && <Link href={`/calls/${id}`} className="inline-block font-medium text-pine hover:underline">Read the transcript</Link>}
         </>
       )}

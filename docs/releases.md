@@ -7,4 +7,5 @@ Newest first. Each release is a Git tag.
 - Sign in with Google.
 - Tell Relay about a call in a chat, check the plan, then run a practice call or an approved real call.
 - Summary, transcript and PDF report for each call.
+- Listen to a finished call, read aloud by the browser.
 - Buy call credits with Stripe, in test mode.

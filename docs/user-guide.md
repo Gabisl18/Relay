@@ -38,6 +38,7 @@ If nobody answers, you get your credit back.
 
 The result appears in the chat: the outcome, what happened, key details and what's left for you. You can also ask Relay about it.
 
+- Choose **Listen to the call** to hear the conversation. Your browser's computer voices read the transcript aloud, so it isn't a recording. Choose **Stop** to end it.
 - Choose **Download the PDF report** to keep a copy.
 - Choose **Read the transcript** to see every word.
 
