@@ -11,8 +11,8 @@ This guide installs Relay from nothing, on your own accounts. Run every command 
 ## 2. Get the code
 
 ```bash
-git clone https://github.com/Gabisl18/relay-app.git
-cd relay-app
+git clone https://github.com/Gabisl18/Relay.git
+cd Relay
 npm install
 ```
 
