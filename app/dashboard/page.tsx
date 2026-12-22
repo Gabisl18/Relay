@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { CallGuide } from "@/components/CallGuide";
 import { ChatBox } from "@/components/ChatBox";
 import { Notice } from "@/components/Notice";
 import { SignedIn } from "@/components/SignedIn";
@@ -21,7 +22,7 @@ function PastChats() {
   if (!chats.length) return null;
   return (
     <section className="mt-10">
-      <h2>Past chats</h2>
+      <h2 className="text-2xl tracking-tight">Past chats</h2>
       <ul className="mt-3 divide-y divide-line border-y border-line">
         {chats.map((chat) => (
           <li key={chat.chat_id}>
@@ -37,5 +38,5 @@ function PastChats() {
 }
 
 export default function Dashboard() {
-  return <SignedIn><ChatBox /><PastChats /></SignedIn>;
+  return <SignedIn><ChatBox /><PastChats /><CallGuide /></SignedIn>;
 }

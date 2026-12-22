@@ -11,6 +11,7 @@ type Account = {
   profile: Profile | null;
   error: string | null;
   refreshProfile: () => Promise<Profile | null>;
+  signIn: () => Promise<void>;
 };
 
 const AccountContext = createContext<Account | null>(null);
@@ -41,6 +42,19 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const signIn = useCallback(async () => {
+    setError(null);
+    try {
+      const { error: problem } = await supabase().auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: `${window.location.origin}/dashboard` },
+      });
+      if (problem) throw problem;
+    } catch (problem) {
+      setError(messageOf(problem));
+    }
+  }, []);
+
   const refreshProfile = useCallback(async () => {
     if (!userId) return null;
     const { data, error: problem } = await supabase()
@@ -60,7 +74,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   }, [refreshProfile]);
 
   return (
-    <AccountContext.Provider value={{ ready, session, profile, error, refreshProfile }}>
+    <AccountContext.Provider value={{ ready, session, profile, error, refreshProfile, signIn }}>
       {children}
     </AccountContext.Provider>
   );

@@ -100,10 +100,10 @@ export function ChatBox({ chatId }: { chatId?: string }) {
         {error && <div className="mt-6"><Notice>{error}</Notice></div>}
         {sending ? <div className="mt-8 space-y-4">{writing}</div> : examples.length > 0 && (
           <div className="mt-8">
-            <h2>Or start with an example</h2>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <h2 className="text-2xl tracking-tight">Or start with an example</h2>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {examples.map((item) => (
-                <button key={item.template_id} type="button" className="rounded-xl bg-wash p-4 text-left transition-colors hover:bg-line/70"
+                <button key={item.template_id} type="button" className="flex flex-col items-start rounded-xl bg-wash p-4 text-left transition-colors hover:bg-line/70"
                   onClick={() => { setDraft(`Call ${item.business_name}. ${item.task}`); input.current?.focus(); }}>
                   <span className="block font-semibold text-pine">{item.title}</span>
                   <span className="mt-1 block text-sm text-soft">{item.task}</span>
