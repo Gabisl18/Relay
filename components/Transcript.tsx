@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
-import { canSpeak, speakLine, stopSpeaking } from "@/lib/speech";
+import { canSpeak, speakLine, stopSpeaking, wakeVoice } from "@/lib/speech";
 import { readTranscript, type Line } from "@/lib/transcript";
 
-/** Reads the lines aloud with the browser's own voices, one after the other. */
-function useReader(lines: Line[]) {
+/** Reads the lines of a call aloud, one after the other. */
+function useReader(callId: string, lines: Line[]) {
   const [current, setCurrent] = useState<number | null>(null);
   const [supported, setSupported] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -21,22 +21,26 @@ function useReader(lines: Line[]) {
   useEffect(() => {
     if (!canSpeak()) return;
     setSupported(true);
-    window.speechSynthesis.getVoices(); // Some browsers load their voices only after the first request.
     return stop;
   }, [stop]);
 
   function play() {
     stop();
+    wakeVoice();
     setFailed(false);
     const mine = run.current;
     const say = (index: number) => {
       if (mine !== run.current) return;
       if (index >= lines.length) return setCurrent(null);
       setCurrent(index);
-      speakLine(lines[index], () => say(index + 1), () => {
-        if (mine !== run.current) return;
-        setCurrent(null);
-        setFailed(true);
+      void speakLine({
+        callId, index, line: lines[index], next: index + 1 < lines.length,
+        onDone: () => say(index + 1),
+        onError: () => {
+          if (mine !== run.current) return;
+          setCurrent(null);
+          setFailed(true);
+        },
       });
     };
     say(0);
@@ -57,9 +61,9 @@ export function Bubble({ line, active, dark = false }: { line: Line; active: boo
 }
 
 /** What was said on a call. In a chat (compact) only the line being read aloud is shown. */
-export function Transcript({ text, compact = false, live = false }: { text: string; compact?: boolean; live?: boolean }) {
+export function Transcript({ callId, text, compact = false, live = false }: { callId: string; text: string; compact?: boolean; live?: boolean }) {
   const lines = useMemo(() => readTranscript(text), [text]);
-  const { current, supported, failed, play, stop } = useReader(lines);
+  const { current, supported, failed, play, stop } = useReader(callId, lines);
   const playing = current !== null;
   return (
     <div className="space-y-3">

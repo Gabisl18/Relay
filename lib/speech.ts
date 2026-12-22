@@ -1,10 +1,74 @@
+import { callFunction } from "@/lib/supabase";
 import { pickVoices, type Line } from "@/lib/transcript";
 
-export const canSpeak = () => "speechSynthesis" in window;
-export const stopSpeaking = () => { if (canSpeak()) window.speechSynthesis.cancel(); };
+// Relay reads calls aloud with natural voices made on the server. If those fail, the browser's own voices take over.
+const WAIT_MS = 9000;
+const hasBrowserVoice = () => "speechSynthesis" in window;
+export const canSpeak = () => "AudioContext" in window || hasBrowserVoice();
 
-/** Says one line with the browser's own voices. Each speaker has a different voice. */
-export function speakLine({ speaker, words }: Line, onDone: () => void, onError: () => void) {
+let natural = true; // Turns false after a failure, so the rest of the visit doesn't wait for it again.
+let player: AudioContext | undefined;
+let sound: AudioBufferSourceNode | undefined;
+let current = 0; // Anything that belongs to an older line is ignored.
+const clips = new Map<string, Promise<AudioBuffer>>();
+
+/** Call this right after a click: browsers only allow sound that a click started. */
+export function wakeVoice() {
+  if (hasBrowserVoice()) window.speechSynthesis.getVoices(); // Some browsers load their voices only after the first request.
+  if (!("AudioContext" in window)) return void (natural = false);
+  player ??= new AudioContext();
+  void player.resume();
+}
+
+export function stopSpeaking() {
+  current++;
+  if (sound) { sound.onended = null; sound.stop(); sound = undefined; }
+  if (hasBrowserVoice()) window.speechSynthesis.cancel();
+}
+
+/** Gets the sound of one line. Asking early for the next line avoids a pause. */
+export function prepareLine(callId: string, index: number): Promise<AudioBuffer> {
+  const key = `${callId}/${index}`;
+  let clip = clips.get(key);
+  if (!clip) {
+    clip = callFunction<{ audio: string }>("speak", { callId, line: index })
+      .then(({ audio }) => player!.decodeAudioData(Uint8Array.from(atob(audio), (letter) => letter.charCodeAt(0)).buffer));
+    clip.catch(() => clips.delete(key));
+    clips.set(key, clip);
+  }
+  return clip;
+}
+
+type Speech = { callId: string; index: number; line: Line; next?: boolean; onStart?: () => void; onDone: () => void; onError: () => void };
+
+/** Says one line of a call. Set next when another line follows. */
+export async function speakLine({ callId, index, line, next, onStart, onDone, onError }: Speech) {
+  stopSpeaking();
+  const mine = current;
+  if (natural && player) {
+    try {
+      const late = new Promise<never>((_, fail) => setTimeout(() => fail(new Error("too slow")), WAIT_MS));
+      const clip = await Promise.race([prepareLine(callId, index), late]);
+      await Promise.race([player.resume(), new Promise((go) => setTimeout(go, 500))]);
+      if (mine !== current) return;
+      if (player.state !== "running") throw new Error("sound is blocked");
+      if (next) prepareLine(callId, index + 1).catch(() => {});
+      sound = new AudioBufferSourceNode(player, { buffer: clip });
+      sound.connect(player.destination);
+      sound.onended = () => { sound = undefined; if (mine === current) onDone(); };
+      sound.start();
+      return onStart?.();
+    } catch {
+      if (mine !== current) return;
+      natural = false;
+    }
+  }
+  if (!hasBrowserVoice()) return onError();
+  onStart?.();
+  browserVoice(line, onDone, onError);
+}
+
+function browserVoice({ speaker, words }: Line, onDone: () => void, onError: () => void) {
   const voices = pickVoices(window.speechSynthesis.getVoices());
   const speech = new SpeechSynthesisUtterance(words);
   speech.lang = "en-US";

@@ -33,11 +33,11 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 | Folder | Holds |
 |---|---|
 | `app/` | The pages: home, `dashboard` (a new chat), `chats/[id]`, `calls`, `calls/[id]`, `credits` |
-| `components/` | Shared parts. `ChatBox` is the chat, `CallView` is a call in the chat or on its own page, `TalkCall` is the talking practice call, `Transcript` shows what was said and reads it aloud with the browser's built-in voices, `HowItWorks` is the three steps, `CallGuide` is the explanations under a new chat, `Main` sets the page width and shows the footer, and `AccountProvider` signs people in and knows their credits |
-| `lib/` | The Supabase connection and the types |
+| `components/` | Shared parts. `ChatBox` is the chat, `CallView` is a call in the chat or on its own page, `TalkCall` is the talking practice call, `Transcript` shows what was said and reads it aloud, `HowItWorks` is the three steps, `CallGuide` is the explanations under a new chat, `Main` sets the page width and shows the footer, and `AccountProvider` signs people in and knows their credits |
+| `lib/` | The Supabase connection, the types, and `speech.ts`, which plays voices and listens |
 | `supabase/migrations/` | Tables, security rules and database functions, in order |
 | `supabase/functions/` | One folder per Edge Function |
-| `supabase/functions/_shared/` | `rules.ts` safety rules, `calling-rules.ts` what is allowed by purpose and state, `area-codes.ts` area codes by state, `ai.ts` AI requests, `report.ts` the PDF, `twilio.ts` phone calls, `server.ts` sign-in check and database |
+| `supabase/functions/_shared/` | `rules.ts` safety rules, `calling-rules.ts` what is allowed by purpose and state, `area-codes.ts` area codes by state, `ai.ts` AI requests, `report.ts` the PDF, `voice.ts` natural voices, `twilio.ts` phone calls, `server.ts` sign-in check and database |
 | `tests/` | Automated tests |
 
 ## Edge Functions
@@ -48,6 +48,7 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 | `place-call` | Runs a planned call | Its owner. Real calls also need an approved email and number |
 | `check-call` | Checks a call in progress | Its owner |
 | `talk` | Starts, continues and ends a practice call where the user plays the person who answers | Its owner |
+| `speak` | Reads one line of a call aloud, up to 200 lines a day per user | Its owner |
 | `call-turn` | Relay's next words in a real call | Twilio only, proved by a secret key in each call's address |
 | `create-checkout` | Opens Stripe Checkout | A signed-in user |
 | `stripe-webhook` | Adds paid credits | Stripe only, proved by its signature |
@@ -61,7 +62,7 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 | `chats` | A conversation and its title | Read and delete its own |
 | `messages` | One message in a chat, with its call plan if it has one | Read its own |
 | `payments` | A paid checkout | Read its own |
-| `ai_usage` | One user's messages on one day | Nothing |
+| `ai_usage` | One user's messages and voice lines on one day | Nothing |
 | `call_templates` | An example call | Read, when signed in |
 
 `calls`, `chats`, `messages`, `payments` and `ai_usage` each have a `user_id` that points at `profiles`, and `profiles.user_id` points at Supabase's `auth.users`. Deleting a user deletes their rows. Deleting a chat deletes its messages but keeps its calls.
@@ -75,6 +76,7 @@ These database functions do a check and a change together, so two requests at on
 | Function | What it does |
 |---|---|
 | `claim_plan` | Counts a message, or refuses at the daily limit |
+| `claim_voice` | Counts a line read aloud, or refuses at the daily limit |
 | `start_call` | Takes a credit and starts the call |
 | `fail_call` | Marks a call failed and returns the credit, once |
 | `add_paid_credits` | Adds paid credits, once per payment |
@@ -90,13 +92,14 @@ These database functions do a check and a change together, so two requests at on
 | A user changes their credits or the price | The browser has no write access, and the price is in `rules.ts` on the server |
 | A fake payment message | The webhook checks Stripe's signature |
 | Someone fakes what was said on a call | `call-turn` needs that call's secret key and works only while the call is going |
-| High AI costs | 60 messages a day per user, and each call costs a credit |
+| High AI costs | 60 messages and 200 voice lines a day per user, and each call costs a credit. `speak` takes a line number, not words, so nobody can use it to read other text |
 | Card or Social Security numbers in a message | The server refuses them |
 
 Before Relay has real users or real payments, a security professional should review it.
 
 ## Decisions
 
+- **2026-12-22: Gemini's natural voice on the website, instead of ElevenLabs.** It uses the key we already have, has a free tier, and is cheaper per call: about $0.03 for 100 seconds of speech at 2027 prices, against about $0.06 for ElevenLabs Flash. If it fails or takes over 9 seconds, the browser's own voice takes over. We ask Google not to store the request. On the free tier, Google can still use content to improve its products, so a real launch needs the paid tier. Real phone calls use Twilio's voice.
 - **2026-12-22: code decides what a call may do, and AI only names its purpose.** A rule in code can be tested, and the plan page and the server read the same file. Area codes come from the [North American Numbering Plan list](https://reports.nanpa.com/public/npa_report.csv). Sources disagree about consent in Michigan and Oregon, so Relay follows the stricter reading. An unknown state is treated as strict.
 - **2026-12-22: Relay never hides that it's an AI, and doesn't make cold calls.** [Federal rules](https://www.law.cornell.edu/cfr/text/47/64.1200) generally require written consent before an artificial voice makes a sales call to a cell phone or home, and Relay has no way to check consent.
 - **2026-12-22: the browser listens and speaks in practice.** It is free and needs no phone company. Speech recognition doesn't work in every browser, so typing always works too.

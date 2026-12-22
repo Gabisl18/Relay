@@ -8,6 +8,7 @@ export class UserError extends Error {
 }
 
 export const DAILY_MESSAGE_LIMIT = 60;
+export const DAILY_VOICE_LIMIT = 200;
 
 // The only thing for sale. The price is decided here, on the server.
 export const CREDIT_PACK = { credits: 10, amountCents: 500, name: "10 Relay call credits" };

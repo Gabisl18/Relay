@@ -5,6 +5,7 @@ import { openDatabase } from "./database";
 let as: Awaited<ReturnType<typeof openDatabase>>["as"];
 let dana: string;
 let sam: string;
+let addUser: Awaited<ReturnType<typeof openDatabase>>["addUser"];
 let db: Awaited<ReturnType<typeof openDatabase>>["db"];
 
 async function newCall(user: string) {
@@ -17,7 +18,7 @@ const server = async (sql: string, params: unknown[]) => Object.values((await as
 
 beforeAll(async () => {
   const opened = await openDatabase();
-  ({ as, db } = opened);
+  ({ as, db, addUser } = opened);
   dana = await opened.addUser("Dana");
   sam = await opened.addUser("Sam");
 });
@@ -44,6 +45,7 @@ test("the browser can't give itself credits, change calls, or run the server's f
     `select start_call('${dana}', '${id}', 'practice')`,
     `select add_paid_credits('fake', '${dana}', 10, 500)`,
     `select claim_plan('${dana}', 99)`,
+    `select claim_voice('${dana}', 99)`,
     `select fail_call('${id}', 'x')`,
   ]) await expect(as("authenticated", dana, sql), sql).rejects.toThrow("permission denied");
 });
@@ -115,4 +117,12 @@ test("chats are private, and only the server writes messages", async () => {
     "update messages set body = 'fake'",
     `insert into chats (user_id, title) values ('${dana}', 'x')`,
   ]) await expect(as("authenticated", dana, sql), sql).rejects.toThrow("permission denied");
+});
+
+test("natural voices stop at the daily limit and don't use up messages", async () => {
+  const lee = await addUser("Lee");
+  expect(await server("select claim_voice($1, 2)", [lee])).toBe(true);
+  expect(await server("select claim_voice($1, 2)", [lee])).toBe(true);
+  expect(await server("select claim_voice($1, 2)", [lee])).toBe(false);
+  expect(await server("select claim_plan($1, 1)", [lee])).toBe(true);
 });

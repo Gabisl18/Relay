@@ -230,7 +230,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
           {call.mode === "real" ? "Relay is on the phone. This page updates when the call ends." : "The practice call is running. This page updates when it ends."}
         </p>
       )}
-      {calling && !talking && call.transcript && <Transcript text={call.transcript} live />}
+      {calling && !talking && call.transcript && <Transcript callId={id} text={call.transcript} live />}
 
       {call.status === "failed" && <Notice>{call.error ?? "The call didn't go through. Your credit was returned."}</Notice>}
 
@@ -242,7 +242,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
               <p className="mt-2 max-w-2xl text-xl leading-snug">{call.summary}</p>
               {call.mode === "practice" && <p className="mt-2 text-sm text-soft">This was a practice call, so nothing was really booked or changed.</p>}
             </div>
-            {call.transcript && inChat && <Transcript text={call.transcript} compact />}
+            {call.transcript && inChat && <Transcript callId={id} text={call.transcript} compact />}
             <div className="grid gap-6 sm:grid-cols-2">
               <List title="Details" items={call.details} />
               <List title="What's left for you" items={call.next_steps} />
@@ -252,7 +252,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
               {inChat && <Link href={`/calls/${id}`} className="font-medium text-pine hover:underline">Read the transcript</Link>}
             </div>
           </section>
-          {call.transcript && !inChat && <section className="space-y-4"><h2>Transcript</h2><Transcript text={call.transcript} /></section>}
+          {call.transcript && !inChat && <section className="space-y-4"><h2>Transcript</h2><Transcript callId={id} text={call.transcript} /></section>}
         </>
       )}
 

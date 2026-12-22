@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { Notice } from "@/components/Notice";
 import { Bubble } from "@/components/Transcript";
-import { canListen, canSpeak, listen, speakLine, stopSpeaking } from "@/lib/speech";
+import { canListen, canSpeak, listen, speakLine, stopSpeaking, wakeVoice } from "@/lib/speech";
 import { callFunction, messageOf } from "@/lib/supabase";
 import { readTranscript } from "@/lib/transcript";
 
@@ -21,7 +21,7 @@ const STATUS: Record<Phase, string> = {
 const justStarted = new Set<string>();
 
 export async function startTalking(callId: string) {
-  if (canSpeak()) window.speechSynthesis.getVoices(); // Some browsers load their voices only after the first request.
+  wakeVoice();
   await callFunction("talk", { callId, action: "start" });
   justStarted.add(callId);
 }
@@ -49,6 +49,7 @@ export function TalkCall({ callId, saved, onEnded }: { callId: string; saved: st
   }
 
   function hear() {
+    wakeVoice();
     const mine = next();
     setHint(null);
     if (!canListen()) return setPhase("waiting");
@@ -72,14 +73,16 @@ export function TalkCall({ callId, saved, onEnded }: { callId: string; saved: st
   function talk(text: string, finished: boolean) {
     const mine = next();
     const after = () => { if (mine === step.current) finished ? void end() : hear(); };
-    const last = readTranscript(text).at(-1);
-    if (!last || !canSpeak()) return after();
-    setPhase("speaking");
-    speakLine(last, after, after);
+    const spoken = readTranscript(text);
+    const line = spoken.at(-1);
+    if (!line || !canSpeak()) return after();
+    setPhase("thinking");
+    void speakLine({ callId, index: spoken.length - 1, line, onStart: () => setPhase("speaking"), onDone: after, onError: after });
   }
 
   async function answer(words: string) {
     if (!words.trim()) return;
+    wakeVoice();
     const mine = next();
     setPhase("thinking");
     setHint(null);

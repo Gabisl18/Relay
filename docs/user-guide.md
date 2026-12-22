@@ -34,6 +34,8 @@ Choose **Talk to Relay yourself** to play the person who answers in a practice c
 
 If Relay asks to take written notes, answer yes to go on. If you say no, or end the call before you say anything, you get your credit back. Speaking works best in Chrome or Edge. Your browser may use its maker's service, such as Google or Microsoft, to turn your voice into text. Relay saves only the text.
 
+Relay's natural voice comes from Google Gemini. If it isn't available, your browser's own voice takes over for the rest of your visit.
+
 ## Make a real call
 
 You see this button only if you added a phone number. Relay can only practice calls for sales, surveys, fundraising or debt collection. It works only if the site's owner approved your account and that number.
@@ -50,7 +52,7 @@ If nobody answers, you get your credit back.
 
 The result appears in the chat: the outcome, what happened, key details and what's left for you. You can also ask Relay about it.
 
-- Choose **Listen to the call** to hear the conversation. Your browser's computer voices read the transcript aloud, so it isn't a recording. Choose **Stop** to end it.
+- Choose **Listen to the call** to hear the conversation. Computer voices read the transcript aloud, so it isn't a recording. Choose **Stop** to end it.
 - Choose **Download the PDF report** to keep a copy.
 - Choose **Read the transcript** to see every word.
 
