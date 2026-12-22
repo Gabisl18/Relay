@@ -70,6 +70,6 @@ export async function buildReport(call: ReportCall, date: Date): Promise<Uint8Ar
   section("What happened", call.summary);
   if (call.details.length) section("Details", call.details.map((item) => `- ${item}`).join("\n"));
   if (call.next_steps.length) section("Next steps", call.next_steps.map((item) => `- ${item}`).join("\n"));
-  section("Transcript", call.transcript);
+  section("Transcript", call.transcript.replace(/^Business: /gm, "Other person: "));
   return await pdf.save();
 }

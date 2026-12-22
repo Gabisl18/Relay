@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useAccount } from "@/components/AccountProvider";
+import { Icon } from "@/components/Icon";
 import { Notice } from "@/components/Notice";
 import { StatusLabel } from "@/components/StatusLabel";
 import { startTalking, TalkCall } from "@/components/TalkCall";
 import { Transcript } from "@/components/Transcript";
 import { callFunction, messageOf, supabase } from "@/lib/supabase";
 import type { Call } from "@/lib/types";
+import { rulesFor, type Rules } from "@/supabase/functions/_shared/calling-rules";
 
 function List({ title, items }: { title: string; items: string[] }) {
   if (!items.length) return null;
@@ -18,6 +20,47 @@ function List({ title, items }: { title: string; items: string[] }) {
       <h2>{title}</h2>
       <ul className="mt-2 list-disc space-y-1 pl-5">{items.map((item, index) => <li key={index}>{item}</li>)}</ul>
     </div>
+  );
+}
+
+/** What Relay may do on this call. The server follows the same rules. */
+function Allowed({ rules, hasNumber }: { rules: Rules; hasNumber: boolean }) {
+  const rows = [
+    ["Purpose", rules.purpose],
+    ["Likely state", rules.state ? `${rules.state}, from area code ${rules.areaCode}` : hasNumber ? "Not clear from this number" : "Unknown, because there's no phone number"],
+    ["Says it's an AI", "Always, in the first sentence"],
+    ["Written notes", rules.askFirst ? "Asks first, and keeps nothing without a yes" : "Tells them at the start, and erases everything if they object"],
+    ["Audio recording", "Off on every call"],
+    ...(rules.realCall ? [] : [["Real call", "Not allowed for this purpose. Practice only."]]),
+  ];
+  return (
+    <div>
+      <h2>What&apos;s allowed on this call</h2>
+      <dl className="mt-3 divide-y divide-line rounded-xl border border-line px-4">
+        {rows.map(([name, value]) => (
+          <div key={name} className="py-2.5 sm:flex sm:gap-4">
+            <dt className="shrink-0 text-soft sm:w-40">{name}</dt>
+            <dd className="font-medium">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-2 text-sm text-soft">People keep their number when they move, so the state is a guess. This isn&apos;t legal advice.</p>
+    </div>
+  );
+}
+
+function Choice({ icon, title, children, main = false, disabled, onClick }: {
+  icon: React.ComponentProps<typeof Icon>["name"]; title: string; children: React.ReactNode; main?: boolean; disabled: boolean; onClick: () => void;
+}) {
+  return (
+    <button disabled={disabled} onClick={onClick}
+      className={`flex w-full items-center gap-4 rounded-xl p-4 text-left transition-colors disabled:opacity-60 ${main ? "bg-pine text-white hover:bg-pine-dark" : "bg-wash hover:bg-line/70"}`}>
+      <span className={`grid size-11 shrink-0 place-items-center rounded-full ${main ? "bg-sun text-ink" : "bg-white text-pine"}`}><Icon name={icon} /></span>
+      <span>
+        <span className="block font-semibold">{title}</span>
+        <span className={`block text-sm ${main ? "text-white/85" : "text-soft"}`}>{children}</span>
+      </span>
+    </button>
   );
 }
 
@@ -46,7 +89,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
 
   // While a call is going, ask every 5 seconds whether it has ended.
   const calling = call?.status === "calling";
-  // Only a practice call with the user playing the business has a transcript before it ends.
+  // Only a practice call where the user answers has a transcript before it ends.
   const talking = calling && call.mode === "practice" && !!call.transcript;
   useEffect(() => {
     if (!calling || talking || busy) return;
@@ -124,6 +167,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
   if (missing) return <Notice>This call doesn&apos;t exist, or it belongs to another account.</Notice>;
   if (!call) return <p className="text-soft" role="status">Loading…</p>;
   const noCredits = profile?.credits === 0;
+  const rules = rulesFor(call);
 
   return (
     <article className={inChat ? "space-y-5 rounded-2xl border border-line p-5" : "space-y-8"}>
@@ -146,6 +190,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
             <h2>Relay will open with</h2>
             <p className="mt-3 w-fit max-w-2xl rounded-2xl rounded-bl-sm bg-pine px-4 py-3 text-white">{call.opening_line}</p>
           </div>
+          <Allowed rules={rules} hasNumber={!!call.phone_number} />
           <details className="rounded-lg border border-line px-4 py-3">
             <summary className="cursor-pointer font-medium">Everything Relay will be told</summary>
             <p className="mt-3 whitespace-pre-wrap text-sm">{call.instructions}</p>
@@ -157,23 +202,20 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
             </div>
           ) : (
             <div>
-              <div className="flex flex-wrap gap-3">
-                <button className="btn" disabled={busy} onClick={() => void place("practice")}>Run a practice call</button>
-                <button className="btn-plain" disabled={busy} onClick={() => void talk()}>Talk to Relay yourself</button>
-                {call.phone_number && <button className="btn-plain" disabled={busy} onClick={() => void place("real")}>Call {call.phone_number}</button>}
+              <h2>Choose how to run it</h2>
+              <div className="mt-3 space-y-2">
+                <Choice main icon="mic" title="Talk to Relay yourself" disabled={busy} onClick={() => void talk()}>You play the person who answers, out loud or by typing. Nobody&apos;s phone rings.</Choice>
+                <Choice icon="play" title="Run a practice call" disabled={busy} onClick={() => void place("practice")}>The AI plays both sides, and you listen to it afterwards. Nobody&apos;s phone rings.</Choice>
+                {call.phone_number && rules.realCall && (
+                  <Choice icon="phone" title={`Call ${call.phone_number}`} disabled={busy} onClick={() => void place("real")}>A real phone rings. Works only for approved numbers.</Choice>
+                )}
               </div>
               {placing && (
-                <p role="status" className="mt-4 rounded-lg bg-wash px-4 py-3">
+                <p role="status" className="mt-4 rounded-lg bg-sun/30 px-4 py-3">
                   {placing === "practice" ? "The practice call is running. You'll be able to listen to it when it ends." : "Relay is dialing…"}
                 </p>
               )}
-              <p className="mt-3 max-w-2xl text-sm text-soft">
-                Each choice uses 1 credit. In a practice call the AI plays both sides. If you talk to Relay yourself, you play the business. Either way, nobody&apos;s phone rings and nothing is booked.
-                {call.phone_number && " Real calls only go to approved numbers."}
-              </p>
-              <p className="mt-2 max-w-2xl text-sm text-soft">
-                When you speak, your browser may use its maker&apos;s service, such as Google or Microsoft, to turn your voice into text. Relay saves only the text.
-              </p>
+              <p className="mt-3 text-sm text-soft">Uses 1 credit. If you speak, your browser may send your voice to Google or Microsoft to turn it into text. Relay saves only the text.</p>
             </div>
           )}
         </section>
@@ -194,25 +236,27 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
 
       {call.status === "completed" && (
         <>
-          {call.mode === "practice" && (
-            <p className="rounded-lg bg-wash px-4 py-3">This was a practice call, so nothing was really booked or changed.</p>
-          )}
-          {call.transcript && inChat && <Transcript text={call.transcript} compact />}
           <section className="space-y-6">
             <div>
               <h2>What happened</h2>
-              <p className="mt-2 max-w-2xl">{call.summary}</p>
+              <p className="mt-2 max-w-2xl text-xl leading-snug">{call.summary}</p>
+              {call.mode === "practice" && <p className="mt-2 text-sm text-soft">This was a practice call, so nothing was really booked or changed.</p>}
             </div>
-            <List title="Details" items={call.details} />
-            <List title="What's left for you" items={call.next_steps} />
-            {call.report_path && <button className="btn" disabled={busy} onClick={() => void download()}>Download the PDF report</button>}
+            {call.transcript && inChat && <Transcript text={call.transcript} compact />}
+            <div className="grid gap-6 sm:grid-cols-2">
+              <List title="Details" items={call.details} />
+              <List title="What's left for you" items={call.next_steps} />
+            </div>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+              {call.report_path && <button className="btn-plain" disabled={busy} onClick={() => void download()}>Download the PDF report</button>}
+              {inChat && <Link href={`/calls/${id}`} className="font-medium text-pine hover:underline">Read the transcript</Link>}
+            </div>
           </section>
           {call.transcript && !inChat && <section className="space-y-4"><h2>Transcript</h2><Transcript text={call.transcript} /></section>}
-          {inChat && <Link href={`/calls/${id}`} className="inline-block font-medium text-pine hover:underline">Read the transcript</Link>}
         </>
       )}
 
-      {!calling && !inChat && <button className="text-sm text-signal hover:underline" disabled={busy} onClick={() => void remove()}>Delete this call</button>}
+      {!calling && !inChat && <button className="text-sm text-soft hover:text-signal hover:underline" disabled={busy} onClick={() => void remove()}>Delete this call</button>}
     </article>
   );
 }

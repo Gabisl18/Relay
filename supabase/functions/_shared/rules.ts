@@ -104,8 +104,14 @@ export const heardWords = (value: unknown) =>
 
 export const saidGoodbye = (words: string) => /goodbye\W*$/i.test(words);
 
-/** Said after the first sentence of a real call, because Relay saves a transcript. */
+/** Said after the first sentence of a call, because Relay saves a transcript. */
 export const NOTES_LINE = "I'm taking written notes on this call. Is now an OK time?";
+/** Said instead where everyone may have to agree first, or when the state is unknown. */
+export const ASK_LINE = "Is it OK if I take written notes on this call?";
+/** Saved in place of someone's words when they haven't agreed to notes. */
+export const NOT_SAVED = "(not saved)";
+export const agreedToNotes = (transcript: string | null) =>
+  linesOf(transcript, "Business").some((line) => line !== `Business: ${NOT_SAVED}`);
 
 /** Added to the end of every call's instructions, whatever the AI planned. */
 export function safetyRules(userName: string): string {

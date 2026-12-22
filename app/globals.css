@@ -9,18 +9,36 @@
   --color-pine: #0b5c4a;
   --color-pine-dark: #084739;
   --color-signal: #c8451b;
+  --color-sun: #f4bd4f;
 }
 
 @layer base {
-  body { @apply bg-white text-ink antialiased; }
+  body { @apply bg-white overflow-x-clip text-ink antialiased; }
   h1 { @apply text-3xl font-semibold tracking-tight text-balance; }
   h2 { @apply text-lg font-semibold; }
   button { @apply cursor-pointer disabled:cursor-not-allowed; }
   :focus-visible { @apply outline-2 outline-offset-2 outline-pine; }
+  .on-dark :focus-visible { @apply outline-sun; }
 }
 
 @layer components {
   .btn { @apply inline-flex items-center justify-center rounded-lg bg-pine px-4 py-2.5 font-medium text-white transition-colors hover:bg-pine-dark disabled:opacity-60; }
+  .btn-sun { @apply inline-flex items-center justify-center rounded-lg bg-sun px-5 py-2.5 font-semibold text-ink transition-colors hover:bg-sun/85 disabled:bg-white/20 disabled:text-white/80; }
+  .btn-dark { @apply inline-flex items-center justify-center rounded-lg border border-white/40 px-4 py-2.5 font-medium text-white transition-colors hover:bg-white/10 disabled:opacity-60; }
   .btn-plain { @apply inline-flex items-center justify-center rounded-lg border border-line bg-white px-4 py-2.5 font-medium transition-colors hover:bg-wash disabled:opacity-60; }
   .field { @apply mt-1.5 block w-full rounded-lg border border-line bg-white px-3 py-2.5 placeholder:text-soft/70; }
 }
+
+/* A block of color that reaches both edges of the window. */
+.band { margin-inline: calc(50% - 50vw); padding-inline: calc(50vw - 50%); }
+
+/* The bars that move while someone talks. */
+.wave { display: flex; align-items: center; gap: 4px; height: 36px; }
+.wave i { width: 5px; height: 100%; border-radius: 9px; background: currentColor; transform: scaleY(0.18); }
+.wave.on i { animation: wave 0.9s ease-in-out infinite alternate; }
+.wave i:nth-child(2) { animation-delay: -0.5s; }
+.wave i:nth-child(3) { animation-delay: -0.2s; }
+.wave i:nth-child(4) { animation-delay: -0.7s; }
+.wave i:nth-child(5) { animation-delay: -0.35s; }
+@keyframes wave { to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .wave.on i { animation: none; transform: scaleY(0.6); } }

@@ -5,6 +5,7 @@ export type Call = {
   business_name: string;
   phone_number: string | null;
   task: string;
+  purpose: string;
   status: "planned" | "calling" | "completed" | "failed";
   mode: "practice" | "real" | null;
   opening_line: string;

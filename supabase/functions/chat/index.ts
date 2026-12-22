@@ -48,6 +48,7 @@ serveUser(async ({ user, db, body }) => {
       phone_number: numberFromUser(answer.phoneNumber, userMessages),
       opening_line: plan.openingLine,
       instructions: plan.instructions,
+      purpose: plan.purpose,
     }).select("call_id").single());
     callId = call!.call_id;
   }

@@ -5,12 +5,13 @@ const WORDS = { planned: "Ready for your OK", calling: "On the call", completed:
 export function StatusLabel({ call }: { call: Pick<Call, "status" | "outcome" | "mode"> }) {
   const word = call.outcome ? call.outcome[0].toUpperCase() + call.outcome.slice(1) : WORDS[call.status];
   const color =
-    call.status === "failed" || call.outcome === "not done" ? "text-signal"
-    : call.outcome === "done" ? "text-pine" : "text-ink";
+    call.status === "failed" || call.outcome === "not done" ? "bg-signal/10 text-signal"
+    : call.outcome === "done" ? "bg-pine/10 text-pine"
+    : call.status === "completed" ? "bg-wash text-ink" : "bg-sun/30 text-ink";
   return (
     <span className="whitespace-nowrap text-sm">
-      <span className={`font-medium ${color}`}>{word}</span>
-      {call.mode === "practice" && <span className="text-soft"> · practice</span>}
+      {call.mode === "practice" && <span className="mr-2 text-soft">Practice</span>}
+      <span className={`inline-block rounded-full px-2.5 py-0.5 font-medium ${color}`}>{word}</span>
     </span>
   );
 }

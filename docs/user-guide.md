@@ -7,10 +7,12 @@
 
 ## Chat with Relay
 
-1. Type who to call and what you need, or choose an example such as **Reserve a table**. Say so if the call is for someone else, such as your mother.
+1. Type who to call and what you need. It can be any call you don't want to make: a doctor's office, a bill, a friend you have to cancel on. You can also choose an example such as **Reserve a table**. Say so if the call is for someone else, such as your mother.
 2. Press Enter or choose **Send**. Relay asks for anything that's missing.
 3. When Relay knows enough, a plan appears in the chat. Read the opening sentence, and open **Everything Relay will be told** for the full instructions.
 4. To change something, just say so. Relay makes a new plan.
+
+The plan also shows **What's allowed on this call**. Relay works out the purpose from what you wrote and the likely state from the area code. In some states, or when the state is unknown, Relay asks before it takes notes and saves nothing the other person says until they agree. People keep their number when they move, so treat the state as a guess. This isn't legal advice.
 
 Chatting is free, up to 60 messages a day. Add a phone number, with its country code, only if you want a real call.
 
@@ -24,20 +26,20 @@ Choose **Run a practice call**. AI plays both Relay and the business, so nobody'
 
 ## Talk to Relay yourself
 
-Choose **Talk to Relay yourself** to play the business in a practice call. It uses 1 credit, and nobody's phone rings.
+Choose **Talk to Relay yourself** to play the person who answers in a practice call. It uses 1 credit, and nobody's phone rings.
 
 1. Relay speaks first. Allow the microphone if your browser asks.
-2. When you see "Relay is listening", answer as the business would. You can type your answer instead.
+2. When you see "Relay is listening", answer as that person would. You can type your answer instead.
 3. The call ends when Relay says goodbye, or when you choose **End call**. Then you get the summary and the PDF.
 
-If you end it before you say anything, you get your credit back. Speaking works best in Chrome or Edge. Your browser may use its maker's service, such as Google or Microsoft, to turn your voice into text. Relay saves only the text.
+If Relay asks to take written notes, answer yes to go on. If you say no, or end the call before you say anything, you get your credit back. Speaking works best in Chrome or Edge. Your browser may use its maker's service, such as Google or Microsoft, to turn your voice into text. Relay saves only the text.
 
 ## Make a real call
 
-You see this button only if you added a phone number. It works only if the site's owner approved your account and that number.
+You see this button only if you added a phone number. Relay can only practice calls for sales, surveys, fundraising or debt collection. It works only if the site's owner approved your account and that number.
 
 1. Choose **Call** and the number, then confirm. A real phone rings.
-2. Relay says that it's an AI and that it's taking notes, then asks if now is an OK time.
+2. Relay says that it's an AI. Then it tells the other person it's taking notes, or asks first, as shown on the plan. If they say no, Relay ends the call, keeps nothing they said and returns your credit.
 3. Keep the page open to read the conversation as it happens, or come back later for the result.
 
 There is a short pause before each answer. A call has at most 9 turns for Relay, so keep the task simple.

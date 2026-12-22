@@ -1,5 +1,6 @@
 // Runs a planned call after the user confirms it: a practice call, or a real one.
-import { practiceCall } from "../_shared/ai.ts";
+import { firstWords, practiceCall } from "../_shared/ai.ts";
+import { rulesFor } from "../_shared/calling-rules.ts";
 import { checkRealCall, UserError } from "../_shared/rules.ts";
 import { aiKeys, env, finishCall, must, ownCall, serveUser, twilioKeys } from "../_shared/server.ts";
 import { dial, turnUrl } from "../_shared/twilio.ts";
@@ -13,6 +14,9 @@ serveUser(async ({ user, db, body }) => {
   let number = "";
   const twilio = twilioKeys();
   if (mode === "real") {
+    if (!rulesFor({ phone_number: call.phone_number, purpose: call.purpose }).realCall) {
+      throw new UserError("Relay doesn't make real calls for sales, surveys, fundraising or debt collection. You can run a practice call.", 403);
+    }
     if (!twilio.sid || !twilio.token) {
       throw new UserError("Real calls aren't set up on this site. You can run a practice call.", 503);
     }
@@ -30,7 +34,7 @@ serveUser(async ({ user, db, body }) => {
 
   try {
     if (mode === "practice") {
-      await finishCall(db, { ...call, mode }, await practiceCall(aiKeys(), call));
+      await finishCall(db, { ...call, mode }, await practiceCall(aiKeys(), { business_name: call.business_name, instructions: call.instructions, opening_line: firstWords(call) }));
     } else {
       const phoneCallId = await dial(twilio, number, await turnUrl(env("SUPABASE_URL")!, twilio.token!, call.call_id, 0));
       must(await db.from("calls").update({ phone_call_id: phoneCallId }).eq("call_id", call.call_id));

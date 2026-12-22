@@ -20,7 +20,10 @@ function CallList() {
 
   return (
     <section>
-      <h1>Your calls</h1>
+      <div className="flex items-center justify-between gap-4">
+        <h1>Your calls</h1>
+        <Link href="/dashboard" className="btn">Plan a call</Link>
+      </div>
       {error && <div className="mt-4"><Notice>Couldn&apos;t load your calls. Reload the page to try again.</Notice></div>}
       {calls?.length === 0 && <p className="mt-3 text-soft">No calls yet. Start a chat to plan your first one.</p>}
       {!!calls?.length && (
@@ -34,7 +37,7 @@ function CallList() {
                 </span>
                 <span className="shrink-0 text-right">
                   <StatusLabel call={call} />
-                  <span className="block text-sm text-soft">{new Date(call.created_at).toLocaleDateString()}</span>
+                  <span className="mt-1 block text-sm text-soft">{new Date(call.created_at).toLocaleDateString()}</span>
                 </span>
               </Link>
             </li>

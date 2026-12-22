@@ -35,8 +35,8 @@ test("a call is over only when Twilio says so", async () => {
 });
 
 test("Relay always answers, and always says goodbye when it ends the call", async () => {
-  expect(await nextWords({ openai: "k" }, "i", "t", false, ai({ words: "Is 7:30 OK?", finished: false }))).toEqual({ words: "Is 7:30 OK?", finished: false });
-  expect(await nextWords({ openai: "k" }, "i", "t", false, ai({ words: "Thank you.", finished: true }))).toEqual({ words: "Thank you. Goodbye.", finished: true });
+  expect(await nextWords({ openai: "k" }, "i", "t", false, ai({ words: "Is 7:30 OK?", finished: false }))).toEqual({ words: "Is 7:30 OK?", finished: false, notes: "unclear" });
+  expect(await nextWords({ openai: "k" }, "i", "t", false, ai({ words: "Thank you.", finished: true }))).toEqual({ words: "Thank you. Goodbye.", finished: true, notes: "unclear" });
   expect((await nextWords({ openai: "k" }, "i", "t", true, ai({ words: "And one more thing?", finished: false }))).finished).toBe(true);
   expect((await nextWords({ openai: "k" }, "i", "t", false, answer({}, 500))).words).toContain("say that again");
   expect((await nextWords({ openai: "k" }, "i", "t", true, answer({}, 500))).words).toMatch(/Goodbye\.$/);

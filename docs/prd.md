@@ -1,5 +1,7 @@
 # Product requirements
 
+**Relay makes the calls you don't want to make.**
+
 ## The problem
 
 Many everyday jobs still need a phone call: booking a doctor, asking about a bill, cancelling a membership. People put these calls off because they mean waiting on hold, calling during work hours, or an awkward conversation. For someone who also looks after a parent or children, the calls pile up.
@@ -7,7 +9,7 @@ Many everyday jobs still need a phone call: booking a doctor, asking about a bil
 ## Who it is for
 
 - **First users:** adults who manage appointments and bills for their family as well as themselves.
-- **Later:** anyone with a call they don't want to make.
+- **Also:** anyone with a call they don't want to make, whatever it's about: telling a friend you can't come, a complaint, a landlord. Salespeople can practice a pitch.
 
 ## Competitors
 
@@ -37,10 +39,10 @@ Relay is for people who want to check a call before it happens, including calls 
 |---|---|
 | R1 | A visitor can sign in with their Google account. |
 | R2 | A new user gets 3 free call credits. |
-| R3 | A signed-in user can tell Relay about a call in a chat, or start from an example. Relay asks for missing details. |
+| R3 | A signed-in user can tell Relay about a call in a chat, or start from an example. Relay asks for missing details. It can be any kind of call, except one that harasses or deceives someone, or an emergency. |
 | R4 | When Relay knows enough, a call plan appears in the chat. The user sees all of it before the call and can ask for changes. |
 | R5 | Every call opens with a sentence saying it is an AI calling on behalf of the user. |
-| R6 | A user can run a practice call. AI plays both sides, nobody is called, and the result is clearly labeled as practice. The user can also play the business and talk with Relay out loud. |
+| R6 | A user can run a practice call. AI plays both sides, nobody is called, and the result is clearly labeled as practice. The user can also play the person who answers and talk with Relay out loud. |
 | R7 | An approved user can start a real call to an approved number, after confirming it. |
 | R8 | After a call, the user sees the outcome, a summary, key details, next steps and the transcript. |
 | R9 | Relay creates a PDF report of each finished call, stored privately, that the user can download. |
@@ -50,10 +52,13 @@ Relay is for people who want to check a call before it happens, including calls 
 | R13 | Relay refuses messages that contain a card number or Social Security number. |
 | R14 | Each user can make at most 60 chat messages a day. |
 | R15 | A user can return to a past chat, ask about its calls, and delete it. |
+| R16 | Relay works out each call's purpose and likely US state, shows what is allowed on that call, and follows it. Where the law is strict or the state is unknown, it saves nothing the other person says until they agree to written notes. If anyone objects, it ends the call and erases what they said. |
 
 ## Out of scope
 
-- Sales calls and cold calls. In the US, an AI-voice sales call generally needs the person's written consent first.
+- Real sales calls and cold calls. They can only be practiced. In the US, an AI-voice sales call generally needs the person's written consent first. Real calls for surveys, politics, fundraising and debt collection are out too.
+- Hiding that the caller is an AI.
+- Audio recording.
 - Paying for anything, or accepting contracts, on a call.
 - Calling any number a user types. Relay dials only approved numbers for now.
 - Medical, legal or financial advice.

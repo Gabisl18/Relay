@@ -18,13 +18,14 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 ## What happens in a call
 
 1. **Chat.** `chat` checks the message, counts it toward the daily limit, and sends the AI the last 30 messages with the results of any calls. The AI returns a reply, the details it has, and whether it knows enough.
-2. **Plan.** When it does, `chat` asks the AI for a reason and instructions, and saves a call with status `planned`. A phone number is kept only if the user typed it, so the AI can't make one up. Code, not AI, adds the opening sentence and the safety rules.
+2. **Plan.** When it does, `chat` asks the AI for a reason, instructions and a purpose from a fixed list, and saves a call with status `planned`. A phone number is kept only if the user typed it, so the AI can't make one up. Code, not AI, adds the opening sentence and the safety rules.
 3. **Confirm.** The user reads the plan and chooses a practice or real call.
 4. **Call.** `place-call` checks permission, then the database takes one credit and sets the status to `calling` in a single step.
    - Practice: the AI writes both sides, and the function finishes the call.
    - Practice with the user: `talk` runs instead of `place-call`. The browser turns speech into text and reads Relay's words aloud. `talk` saves each turn and asks the AI for the next words, the same way as a real call.
    - Real: Twilio dials and asks `call-turn` what to say. Each time the other person talks, Twilio turns it into text and sends it to `call-turn`, which saves it, asks the AI for the next words and sends them back to be read aloud. The page calls `check-call` every 5 seconds until Twilio says the call ended.
-5. **Finish.** `finishCall` asks the AI for a summary, builds the PDF, stores it, and sets the status to `completed`.
+   - All live calls: `takeTurn` handles each exchange. Where `rulesFor` says to ask first, it saves `(not saved)` in place of the other person's words until they agree to notes. The AI judges whether they agreed, and code decides what to keep. After two unclear answers, or any no, it says goodbye and erases what they said.
+5. **Finish.** `endCall` returns the credit if nobody talked or agreed to notes. Otherwise `finishCall` asks the AI for a summary, builds the PDF, stores it, and sets the status to `completed`.
 6. **If anything fails,** `fail_call` sets the status to `failed` and returns the credit.
 
 ## Code map
@@ -36,7 +37,7 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 | `lib/` | The Supabase connection and the types |
 | `supabase/migrations/` | Tables, security rules and database functions, in order |
 | `supabase/functions/` | One folder per Edge Function |
-| `supabase/functions/_shared/` | `rules.ts` safety rules, `ai.ts` AI requests, `report.ts` the PDF, `twilio.ts` phone calls, `server.ts` sign-in check and database |
+| `supabase/functions/_shared/` | `rules.ts` safety rules, `calling-rules.ts` what is allowed by purpose and state, `area-codes.ts` area codes by state, `ai.ts` AI requests, `report.ts` the PDF, `twilio.ts` phone calls, `server.ts` sign-in check and database |
 | `tests/` | Automated tests |
 
 ## Edge Functions
@@ -46,7 +47,7 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 | `chat` | Answers a message and makes a plan when it can | A signed-in user, 60 messages a day |
 | `place-call` | Runs a planned call | Its owner. Real calls also need an approved email and number |
 | `check-call` | Checks a call in progress | Its owner |
-| `talk` | Starts, continues and ends a practice call where the user plays the business | Its owner |
+| `talk` | Starts, continues and ends a practice call where the user plays the person who answers | Its owner |
 | `call-turn` | Relay's next words in a real call | Twilio only, proved by a secret key in each call's address |
 | `create-checkout` | Opens Stripe Checkout | A signed-in user |
 | `stripe-webhook` | Adds paid credits | Stripe only, proved by its signature |
@@ -84,6 +85,7 @@ These database functions do a check and a change together, so two requests at on
 |---|---|
 | Someone uses Relay to call strangers | Real calls need an approved Google account and an approved number |
 | The AI hides that it's an AI | Code writes the opening sentence and adds the rules to every call |
+| A call breaks a recording or sales-call law | `calling-rules.ts` refuses real calls for sales, surveys and debt, and asks before notes where the law may need it. It looks only at the state of the number called, not the user's own state, and no lawyer has checked it |
 | Instructions hidden in a task or said on the call | The fixed rules come last and say they win. The AI can only talk: it can't reach the database or pay. Prompt injection can't be ruled out completely |
 | A user changes their credits or the price | The browser has no write access, and the price is in `rules.ts` on the server |
 | A fake payment message | The webhook checks Stripe's signature |
@@ -95,6 +97,8 @@ Before Relay has real users or real payments, a security professional should rev
 
 ## Decisions
 
+- **2026-12-22: code decides what a call may do, and AI only names its purpose.** A rule in code can be tested, and the plan page and the server read the same file. Area codes come from the [North American Numbering Plan list](https://reports.nanpa.com/public/npa_report.csv). Sources disagree about consent in Michigan and Oregon, so Relay follows the stricter reading. An unknown state is treated as strict.
+- **2026-12-22: Relay never hides that it's an AI, and doesn't make cold calls.** [Federal rules](https://www.law.cornell.edu/cfr/text/47/64.1200) generally require written consent before an artificial voice makes a sales call to a cell phone or home, and Relay has no way to check consent.
 - **2026-12-22: the browser listens and speaks in practice.** It is free and needs no phone company. Speech recognition doesn't work in every browser, so typing always works too.
 - **2026-12-22: Twilio's free trial instead of Vapi.** Vapi's free numbers can't make calls. Twilio's trial has 75 free minutes for up to 5 verified numbers, and includes speech recognition and a voice. Trial calls end after 10 steps, so Relay speaks at most 9 times, and the AI gets 3.5 seconds because Twilio waits only 5.
 - **2026-12-22: a secret key in each call's address.** Trial accounts pass our replies through a Twilio step, so we don't rely on Twilio's signature. The key is made from the call's ID and a secret that only the server has.

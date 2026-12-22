@@ -1,6 +1,6 @@
 # Relay
 
-Relay makes the phone calls you don't want to make. You tell it what you need in a
+**The calls you don't want to make.** Relay makes them for you. You tell it what you need in a
 chat, it plans the call, you approve it, and Relay calls and writes down what happened.
 
 - **Live app:** (add the Vercel address)

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Icon } from "@/components/Icon";
 import { canSpeak, speakLine, stopSpeaking } from "@/lib/speech";
 import { readTranscript, type Line } from "@/lib/transcript";
 
@@ -44,12 +45,13 @@ function useReader(lines: Line[]) {
   return { current, supported, failed, play, stop };
 }
 
-export function Bubble({ line, active }: { line: Line; active: boolean }) {
+export function Bubble({ line, active, dark = false }: { line: Line; active: boolean; dark?: boolean }) {
   const relay = line.speaker === "Relay";
+  const color = dark ? (relay ? "bg-white/15 text-white" : "bg-white text-ink") : relay ? "bg-pine text-white" : "bg-wash";
   return (
     <p aria-current={active || undefined}
-      className={`w-fit max-w-[85%] break-words rounded-2xl px-4 py-2.5 ${relay ? "rounded-bl-sm bg-pine text-white" : "ml-auto rounded-br-sm bg-wash"} ${active ? "outline-2 outline-offset-2 outline-pine" : ""}`}>
-      <span className="sr-only">{relay ? "Relay: " : "Business: "}</span>{line.words}
+      className={`w-fit max-w-[85%] break-words rounded-2xl px-4 py-2.5 ${color} ${relay ? "rounded-bl-sm" : "ml-auto rounded-br-sm"} ${active ? `outline-2 outline-offset-2 ${dark ? "outline-sun" : "outline-pine"}` : ""}`}>
+      <span className="sr-only">{relay ? "Relay: " : "Other person: "}</span>{line.words}
     </p>
   );
 }
@@ -63,7 +65,7 @@ export function Transcript({ text, compact = false, live = false }: { text: stri
     <div className="space-y-3">
       {supported && !live && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <button className="btn-plain" onClick={playing ? stop : play}>{playing ? "Stop" : "Listen to the call"}</button>
+          <button className="btn gap-2" onClick={playing ? stop : play}>{!playing && <Icon name="play" />}{playing ? "Stop" : "Listen to the call"}</button>
           <span className="text-sm text-soft">
             {failed ? "Your browser couldn't read this aloud. Try Chrome, Edge or Safari." : "Computer voices read the transcript. It isn't a recording."}
           </span>

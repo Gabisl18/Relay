@@ -1,0 +1,61 @@
+// What Relay may do on a call, decided from its purpose and the state it probably goes to.
+// Plain code, not AI, so every rule can be tested. This is a careful guess, not legal advice.
+// Sources, read on 2026-12-22:
+// - Recording: https://recordinglaw.com/united-states-recording-laws/ and
+//   https://ktslaw.com/en/Blog/GlobalPrivacy-and-CybersecurityLaw/2024/7/Wiretap-Laws-in-the-United-States
+// - AI voices and sales calls: https://www.law.cornell.edu/cfr/text/47/64.1200
+import { AREA_CODES } from "./area-codes.ts";
+
+export const PURPOSES = {
+  personal: "Personal message",
+  appointment: "Appointment or booking",
+  service: "Customer service",
+  sales: "Sales or advertising",
+  survey: "Survey, political or fundraising",
+  debt: "Debt collection",
+  other: "Something else",
+};
+export type Purpose = keyof typeof PURPOSES;
+export const readPurpose = (value: unknown): Purpose =>
+  typeof value === "string" && Object.hasOwn(PURPOSES, value) ? (value as Purpose) : "other";
+
+// These need written consent or follow special laws, and Relay can't check either one.
+const NO_REAL_CALLS: Purpose[] = ["sales", "survey", "debt"];
+
+// States where everyone on a phone call may have to agree before it is recorded. The sources
+// disagree about Michigan and Oregon, so Relay follows the stricter reading for both.
+const EVERYONE_AGREES = ["CA", "CT", "DE", "FL", "IL", "MD", "MA", "MI", "MT", "NV", "NH", "OR", "PA", "WA"];
+
+const names = new Intl.DisplayNames(["en"], { type: "region" });
+const STATES: Record<string, string> = {
+  AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California", CO: "Colorado", CT: "Connecticut", DE: "Delaware",
+  DC: "Washington, DC", FL: "Florida", GA: "Georgia", HI: "Hawaii", ID: "Idaho", IL: "Illinois", IN: "Indiana", IA: "Iowa", KS: "Kansas",
+  KY: "Kentucky", LA: "Louisiana", ME: "Maine", MD: "Maryland", MA: "Massachusetts", MI: "Michigan", MN: "Minnesota", MS: "Mississippi",
+  MO: "Missouri", MT: "Montana", NE: "Nebraska", NV: "Nevada", NH: "New Hampshire", NJ: "New Jersey", NM: "New Mexico", NY: "New York",
+  NC: "North Carolina", ND: "North Dakota", OH: "Ohio", OK: "Oklahoma", OR: "Oregon", PA: "Pennsylvania", RI: "Rhode Island",
+  SC: "South Carolina", SD: "South Dakota", TN: "Tennessee", TX: "Texas", UT: "Utah", VT: "Vermont", VA: "Virginia", WA: "Washington",
+  WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming", CNMI: "Northern Mariana Islands",
+};
+
+export type Rules = {
+  purpose: string;
+  /** The likely state, or null when the number doesn't show one. People keep their number when they move. */
+  state: string | null;
+  areaCode: string | null;
+  /** Relay must hear a yes before it saves anything the other person says. */
+  askFirst: boolean;
+  realCall: boolean;
+};
+
+export function rulesFor(call: { phone_number: string | null; purpose: string }): Rules {
+  const areaCode = call.phone_number?.match(/^\+1(\d{3})\d{7}$/)?.[1] ?? null;
+  const code = areaCode && Object.keys(AREA_CODES).find((state) => AREA_CODES[state].split(" ").includes(areaCode));
+  const purpose = readPurpose(call.purpose);
+  return {
+    purpose: PURPOSES[purpose],
+    state: code ? STATES[code] ?? names.of(code) ?? null : null,
+    areaCode: code ? areaCode : null,
+    askFirst: !code || EVERYONE_AGREES.includes(code),
+    realCall: !NO_REAL_CALLS.includes(purpose),
+  };
+}

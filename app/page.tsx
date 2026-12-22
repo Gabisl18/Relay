@@ -30,7 +30,7 @@ export default function Home() {
   return (
     <div className="grid items-center gap-12 py-6 md:grid-cols-2 md:py-14">
       <div>
-        <h1 className="text-4xl md:text-5xl">The phone calls you keep putting off, made for you.</h1>
+        <h1 className="text-4xl md:text-5xl">Relay makes the calls you don&apos;t want to make.</h1>
         <p className="mt-5 text-lg text-soft">
           Chat with Relay about what you need: a doctor&apos;s appointment for your mom, a table for four, an answer about a bill.
           You check the plan, then its AI makes the call and writes down what happened.

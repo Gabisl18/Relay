@@ -5,6 +5,7 @@ Relay is an AI assistant that makes phone calls for people. Read docs/developer-
 ## Rules that never change
 
 - Every call opens by saying it is an AI. `openingLine()` in `supabase/functions/_shared/rules.ts` writes that sentence. Never move it into an AI prompt.
+- `calling-rules.ts` decides what a call may do. The AI only names the purpose. Never let an AI answer switch off a rule there.
 - Real calls go only to `ALLOWED_NUMBERS`, only for `REAL_CALLER_EMAILS`, and only after the user confirms.
 - Never place a real call yourself. Test with practice calls and `npm test`.
 - The chat can only prepare a call. Starting one always needs the user to press a button.

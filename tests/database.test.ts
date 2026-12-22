@@ -92,7 +92,7 @@ test("each user can read only their own report files, and can't upload any", asy
 test("every table has Row Level Security on, and the sample data loads", async () => {
   const { rows } = await db.query("select relname from pg_class c join pg_namespace n on n.oid = relnamespace where nspname = 'public' and relkind = 'r' and not relrowsecurity");
   expect(rows).toEqual([]);
-  expect(await as("authenticated", dana, "select * from call_templates")).toHaveLength(4);
+  expect(await as("authenticated", dana, "select * from call_templates")).toHaveLength(6);
 });
 
 test("the optional sample calls load for the chosen account only", async () => {

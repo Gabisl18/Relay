@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Icon } from "@/components/Icon";
 import { Notice } from "@/components/Notice";
 import { Bubble } from "@/components/Transcript";
 import { canListen, canSpeak, listen, speakLine, stopSpeaking } from "@/lib/speech";
@@ -9,9 +10,9 @@ import { readTranscript } from "@/lib/transcript";
 
 type Phase = "waiting" | "speaking" | "listening" | "thinking" | "ending";
 const STATUS: Record<Phase, string> = {
-  waiting: "It's your turn. You're the business.",
+  waiting: "It's your turn. You're the one who answered.",
   speaking: "Relay is talking…",
-  listening: "Relay is listening. Answer as the business.",
+  listening: "Relay is listening. Answer as the person being called.",
   thinking: "Relay is thinking…",
   ending: "The call ended. Relay is writing the summary…",
 };
@@ -25,7 +26,7 @@ export async function startTalking(callId: string) {
   justStarted.add(callId);
 }
 
-/** A practice call with the user playing the business, out loud or by typing. */
+/** A practice call where the user answers, out loud or by typing. */
 export function TalkCall({ callId, saved, onEnded }: { callId: string; saved: string; onEnded: () => Promise<unknown> }) {
   const [transcript, setTranscript] = useState(saved);
   const [phase, setPhase] = useState<Phase>("waiting");
@@ -124,26 +125,29 @@ export function TalkCall({ callId, saved, onEnded }: { callId: string; saved: st
 
   const busy = phase === "thinking" || phase === "ending";
   return (
-    <section className="space-y-4">
-      <div className="space-y-3" role="log" aria-label="Practice call">
-        {lines.map((line, index) => <Bubble key={index} line={line} active={phase === "speaking" && index === lines.length - 1} />)}
+    <section className="on-dark overflow-hidden rounded-3xl bg-pine-dark text-white">
+      <div className="flex items-center gap-4 border-b border-white/15 px-5 py-5 sm:px-7">
+        <span className={`wave ${phase === "speaking" || phase === "listening" ? "on" : ""} ${phase === "listening" ? "text-sun" : "text-white"}`} aria-hidden="true"><i /><i /><i /><i /><i /></span>
+        <p role="status" className="text-lg font-semibold">{over && phase === "waiting" ? "The call is over. Choose End call to get the summary." : STATUS[phase]}</p>
       </div>
-      <div ref={bottom} className="space-y-3 rounded-2xl bg-wash p-4">
-        <p role="status" className="font-medium">{over && phase === "waiting" ? "The call is over. Choose End call to get the summary." : STATUS[phase]}</p>
-        {hint && <p className="text-sm text-soft">{hint}</p>}
-        {error && <Notice>{error}</Notice>}
+      <div className="min-h-48 space-y-3 px-5 py-6 sm:px-7" role="log" aria-label="Practice call">
+        {lines.map((line, index) => <Bubble key={index} dark line={line} active={phase === "speaking" && index === lines.length - 1} />)}
+      </div>
+      <div ref={bottom} className="space-y-3 border-t border-white/15 px-5 py-5 sm:px-7">
+        {hint && <p className="text-sm text-white/85">{hint}</p>}
+        {error && <div className="rounded-lg bg-white"><Notice>{error}</Notice></div>}
         {!over && phase !== "ending" && (
           <form className="flex items-end gap-2" onSubmit={(event) => { event.preventDefault(); void answer(draft); }}>
-            <input aria-label="What the business says" className="field !mt-0 flex-1" maxLength={1000} value={draft} disabled={busy}
-              placeholder={mic ? "Speak, or type here" : "Type what the business says"}
+            <input aria-label="What the other person says" className="field !mt-0 flex-1 text-ink" maxLength={1000} value={draft} disabled={busy}
+              placeholder={mic ? "Speak, or type here" : "Type your answer"}
               onChange={(event) => { if (phase !== "waiting") { next(); setPhase("waiting"); } setDraft(event.target.value); }} />
-            <button className="btn" disabled={busy || !draft.trim()}>Say it</button>
+            <button className="btn-sun" disabled={busy || !draft.trim()}>Say it</button>
           </form>
         )}
         <div className="flex flex-wrap gap-3">
-          {!over && mic && phase === "waiting" && <button className="btn-plain" onClick={hear}>Speak</button>}
-          {!over && phase === "speaking" && <button className="btn-plain" onClick={hear}>Skip to my turn</button>}
-          {phase !== "ending" && <button className="btn-plain" disabled={busy} onClick={() => void end()}>End call</button>}
+          {!over && mic && phase === "waiting" && <button className="btn-sun gap-2" onClick={hear}><Icon name="mic" />Speak</button>}
+          {!over && phase === "speaking" && <button className="btn-dark" onClick={hear}>Skip to my turn</button>}
+          {phase !== "ending" && <button className="btn-dark" disabled={busy} onClick={() => void end()}>End call</button>}
         </div>
       </div>
     </section>

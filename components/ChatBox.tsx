@@ -69,47 +69,66 @@ export function ChatBox({ chatId }: { chatId?: string }) {
   if (chatId && !messages.length) return <Notice>This chat doesn&apos;t exist, or it belongs to another account.</Notice>;
   const lastPlan = messages.findLast((item) => item.call_id)?.message_id;
 
+  const composer = (
+    <>
+      <form className="flex items-end gap-2" onSubmit={(event) => { event.preventDefault(); void send(); }}>
+        <textarea ref={input} aria-label="Message" className="field !mt-0 flex-1 resize-none text-ink" rows={chatId ? 2 : 3} maxLength={1000} value={draft}
+          placeholder={chatId ? "Reply to Relay" : "Book a dentist cleaning for my mom, mornings are best"} onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send(); }
+          }} />
+        <button className={chatId ? "btn" : "btn-sun"} disabled={!!sending || !draft.trim()}>Send</button>
+      </form>
+      <p className={`mt-2 text-sm ${chatId ? "text-soft" : "text-white/80"}`}>Leave out card numbers, Social Security numbers and private health details.</p>
+    </>
+  );
+  const writing = sending && (
+    <>
+      <Bubble sender="user">{sending}</Bubble>
+      <p role="status" className="text-sm text-soft">Relay is writing…</p>
+    </>
+  );
+
+  if (!chatId) {
+    return (
+      <section>
+        <div className="band on-dark -mt-[41px] bg-pine-dark pb-10 pt-9 text-white md:pb-14 md:pt-12">
+          <h1 className="text-4xl md:text-5xl">What call don&apos;t you want to make?</h1>
+          <p className="mb-6 mt-3 text-lg text-white/85">Tell Relay who to call and what to say. You&apos;ll check the plan before Relay does anything.</p>
+          {composer}
+        </div>
+        {error && <div className="mt-6"><Notice>{error}</Notice></div>}
+        {sending ? <div className="mt-8 space-y-4">{writing}</div> : examples.length > 0 && (
+          <div className="mt-8">
+            <h2>Or start with an example</h2>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              {examples.map((item) => (
+                <button key={item.template_id} type="button" className="rounded-xl bg-wash p-4 text-left transition-colors hover:bg-line/70"
+                  onClick={() => { setDraft(`Call ${item.business_name}. ${item.task}`); input.current?.focus(); }}>
+                  <span className="block font-semibold text-pine">{item.title}</span>
+                  <span className="mt-1 block text-sm text-soft">{item.task}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
+    );
+  }
+
   return (
     <section>
-      {!chatId && <h1 className="mb-6">What call can I make for you?</h1>}
       <div className="space-y-4" role="log" aria-label="Chat with Relay">
-        {!chatId && (
-          <Bubble sender="relay">
-            Hi, I&apos;m Relay, an AI assistant. Tell me who to call and what you need, for you or someone you look after. I&apos;ll show you a plan before anything is dialed.
-          </Bubble>
-        )}
         {messages.map((item) => (
           <div key={item.message_id} className="space-y-4">
             <Bubble sender={item.sender}>{item.body}</Bubble>
             {item.call_id && <CallView id={item.call_id} inChat replaced={item.message_id !== lastPlan} onLoaded={showLatest} />}
           </div>
         ))}
-        {sending && <Bubble sender="user">{sending}</Bubble>}
-        {sending && <p role="status" className="text-sm text-soft">Relay is writing…</p>}
+        {writing}
       </div>
-      {!chatId && !sending && examples.length > 0 && (
-        <div className="mt-6 flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-soft">Try an example:</span>
-          {examples.map((item) => (
-            <button key={item.template_id} type="button" className="rounded-full border border-line px-3 py-1.5 hover:bg-wash"
-              onClick={() => { setDraft(`Call ${item.business_name}. ${item.task}`); input.current?.focus(); }}>
-              {item.title}
-            </button>
-          ))}
-        </div>
-      )}
       {error && <div className="mt-4"><Notice>{error}</Notice></div>}
-      <div className="sticky bottom-0 mt-6 bg-white pb-4 pt-2">
-        <form className="flex items-end gap-2" onSubmit={(event) => { event.preventDefault(); void send(); }}>
-          <textarea ref={input} aria-label="Message" className="field !mt-0 flex-1 resize-none" rows={2} maxLength={1000} value={draft}
-            placeholder={chatId ? "Reply to Relay" : "Book a dentist cleaning for my mom, mornings are best"} onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send(); }
-            }} />
-          <button className="btn" disabled={!!sending || !draft.trim()}>Send</button>
-        </form>
-        <p className="mt-2 text-sm text-soft">Leave out card numbers, Social Security numbers and private health details.</p>
-      </div>
+      <div className="sticky bottom-0 mt-6 bg-white pb-4 pt-2">{composer}</div>
     </section>
   );
 }

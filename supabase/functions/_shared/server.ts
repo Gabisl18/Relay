@@ -2,7 +2,7 @@
 import { createClient, type SupabaseClient, type User } from "npm:@supabase/supabase-js@2";
 import { type AiKeys, summarizeCall } from "./ai.ts";
 import { buildReport } from "./report.ts";
-import { UserError } from "./rules.ts";
+import { agreedToNotes, linesOf, UserError } from "./rules.ts";
 import type { TwilioKeys } from "./twilio.ts";
 
 export const env = (name: string) => Deno.env.get(name)?.trim() || undefined;
@@ -82,6 +82,19 @@ export async function ownCall(db: SupabaseClient, user: User, callId: unknown) {
   const call = must(await db.from("calls").select("*").eq("call_id", callId).eq("user_id", user.id).maybeSingle());
   if (!call) throw new UserError("That call doesn't exist.", 404);
   return call;
+}
+
+/** Closes a live call: saves the result, or returns the credit when there is nothing to save. */
+export async function endCall(db: SupabaseClient, call: Record<string, any>, nobodyTalked: string) {
+  if (agreedToNotes(call.transcript)) {
+    await finishCall(db, call, call.transcript);
+    return "completed";
+  }
+  const reason = linesOf(call.transcript, "Business").length
+    ? "The other person didn't agree to written notes, so Relay kept none."
+    : nobodyTalked;
+  must(await db.rpc("fail_call", { p_call: call.call_id, p_error: `${reason} Your credit was returned.` }));
+  return "failed";
 }
 
 /** Summarizes a finished conversation, stores the PDF report, and saves the result. */

@@ -1,0 +1,68 @@
+import { expect, test } from "vitest";
+import { firstWords, planCall, takeTurn } from "../supabase/functions/_shared/ai";
+import { AREA_CODES } from "../supabase/functions/_shared/area-codes";
+import { rulesFor } from "../supabase/functions/_shared/calling-rules";
+import { agreedToNotes, ASK_LINE, NOTES_LINE } from "../supabase/functions/_shared/rules";
+
+const ai = (result: unknown) =>
+  (async () => Response.json({ choices: [{ message: { content: JSON.stringify(result) } }] })) as unknown as typeof fetch;
+const NEW_YORK = "+12125550123";
+const CALIFORNIA = "+13105550123";
+const rules = (phone_number: string | null, purpose = "appointment") => rulesFor({ phone_number, purpose });
+const live = (phone_number: string | null, more = "") => {
+  const call = { opening_line: "Hi, I'm an AI.", instructions: "x", phone_number, purpose: "appointment" };
+  return { ...call, transcript: `Relay: ${firstWords(call)}${more}` };
+};
+
+test("the state comes from the area code, and strict or unknown states mean asking first", () => {
+  expect(rules(NEW_YORK)).toMatchObject({ state: "New York", areaCode: "212", askFirst: false });
+  expect(rules(CALIFORNIA)).toMatchObject({ state: "California", askFirst: true });
+  expect(rules("+17875550123").state).toBe("Puerto Rico");
+  // Toll-free, Canada, another country and no number at all: the state isn't known.
+  for (const number of ["+18005550123", "+14165550123", "+442079460000", null]) {
+    expect(rules(number), String(number)).toMatchObject({ state: null, areaCode: null, askFirst: true });
+  }
+});
+
+test("every area code belongs to one state, and every state has a name", () => {
+  const codes = Object.values(AREA_CODES).flatMap((list) => list.split(" "));
+  expect(new Set(codes).size).toBe(codes.length);
+  for (const list of Object.values(AREA_CODES)) expect(rules(`+1${list.slice(0, 3)}5550123`).state).toMatch(/^[A-Z].{3,}/);
+});
+
+test("sales, surveys and debt collection can't be real calls, and an unknown purpose is 'other'", async () => {
+  expect(["sales", "survey", "debt"].map((purpose) => rules(NEW_YORK, purpose).realCall)).toEqual([false, false, false]);
+  expect(["personal", "appointment", "service", "other"].every((purpose) => rules(NEW_YORK, purpose).realCall)).toBe(true);
+  const plan = (purpose: string) => planCall({ openai: "k" }, "Dana", { task: "t", businessName: "b" }, ai({ reason: "r", instructions: "i", purpose }));
+  expect((await plan("sales")).purpose).toBe("sales");
+  expect((await plan("toString")).purpose).toBe("other");
+});
+
+test("Relay says it's an AI first everywhere, then tells or asks about notes", () => {
+  expect(live(NEW_YORK).transcript).toBe(`Relay: Hi, I'm an AI. ${NOTES_LINE}`);
+  expect(live(CALIFORNIA).transcript).toBe(`Relay: Hi, I'm an AI. ${ASK_LINE}`);
+});
+
+test("in a strict state nothing is saved until they say yes", async () => {
+  const unclear = ai({ words: "A table?", finished: false, notes: "unclear" });
+  const first = await takeTurn({ openai: "k" }, live(CALIFORNIA), "My secret", false, unclear);
+  expect(first.transcript).not.toContain("secret");
+  expect(first).toMatchObject({ finished: false, words: expect.stringContaining("written notes") });
+
+  const second = await takeTurn({ openai: "k" }, { ...live(CALIFORNIA), transcript: first.transcript }, "My secret", false, unclear);
+  expect(second.finished).toBe(true);
+  expect(agreedToNotes(second.transcript)).toBe(false);
+
+  const yes = await takeTurn({ openai: "k" }, { ...live(CALIFORNIA), transcript: first.transcript }, "Yes, fine", false, ai({ words: "A table?", finished: false, notes: "yes" }));
+  expect(yes.transcript).toContain("Business: Yes, fine\nRelay: A table?");
+  expect(agreedToNotes(yes.transcript)).toBe(true);
+});
+
+test("elsewhere they are told, and saying no at any time ends the call and erases the notes", async () => {
+  const told = await takeTurn({ openai: "k" }, live(NEW_YORK), "Hello", false, ai({ words: "A table?", finished: false, notes: "unclear" }));
+  expect(told.transcript).toContain("Business: Hello\nRelay: A table?");
+  const no = await takeTurn({ openai: "k" }, { ...live(NEW_YORK), transcript: told.transcript }, "Stop writing this down", false, ai({ words: "OK", finished: false, notes: "no" }));
+  expect(no.finished).toBe(true);
+  expect(no.transcript).not.toMatch(/Hello|Stop writing|A table/);
+  expect(agreedToNotes(no.transcript)).toBe(false);
+});

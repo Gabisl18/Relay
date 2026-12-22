@@ -22,7 +22,7 @@ export default function ChatPage() {
   return (
     <SignedIn>
       <div className="mb-6 text-right">
-        <button className="text-sm text-signal hover:underline" onClick={() => void remove()}>Delete this chat</button>
+        <button className="text-sm text-soft hover:text-signal hover:underline" onClick={() => void remove()}>Delete this chat</button>
       </div>
       {failed && <div className="mb-6"><Notice>Couldn&apos;t delete the chat. Try again.</Notice></div>}
       <ChatBox key={id} chatId={id} />
