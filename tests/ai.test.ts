@@ -1,0 +1,69 @@
+import { PDFDocument } from "pdf-lib";
+import { expect, test } from "vitest";
+import { chat, planCall, practiceCall, summarizeCall } from "../supabase/functions/_shared/ai";
+import { buildReport } from "../supabase/functions/_shared/report";
+
+// A stand-in for the AI service, so the tests need no key and cost nothing.
+function fakeAi(answer: unknown, provider: "openai" | "gemini" = "openai") {
+  const requests: { url: string; body: any }[] = [];
+  const fetcher = (async (url: string, init: RequestInit) => {
+    requests.push({ url, body: JSON.parse(String(init.body)) });
+    const text = JSON.stringify(answer);
+    return Response.json(provider === "openai"
+      ? { choices: [{ message: { content: text } }] }
+      : { candidates: [{ content: { parts: [{ text }] } }] });
+  }) as unknown as typeof fetch;
+  return { fetcher, requests };
+}
+const request = { task: "Book a table", businessName: "Luna" };
+
+test("the plan always has the AI disclosure and the safety rules, even if the AI leaves them out", async () => {
+  const { fetcher, requests } = fakeAi({ reason: "I'd like a table.", instructions: "Say you are Dana." });
+  const plan = await planCall({ openai: "k" }, "Dana", request, fetcher);
+  expect(plan.openingLine).toMatch(/^Hi, I'm an AI assistant calling on behalf of Dana\./);
+  expect(plan.instructions).toContain("RULES THAT ALWAYS APPLY");
+  expect(requests[0].url).toContain("api.openai.com");
+});
+
+test("Gemini is used when there is no OpenAI key", async () => {
+  const { fetcher, requests } = fakeAi({ reason: "r", instructions: "i" }, "gemini");
+  await planCall({ gemini: "k" }, "Dana", request, fetcher);
+  expect(requests[0].url).toContain("generativelanguage.googleapis.com");
+});
+
+test("no AI key, an AI error and an unusable answer all give a clear message", async () => {
+  await expect(planCall({}, "Dana", request)).rejects.toThrow("isn't set up");
+  const broken = (async () => new Response("no", { status: 500 })) as unknown as typeof fetch;
+  await expect(planCall({ openai: "k" }, "Dana", request, broken)).rejects.toThrow("didn't answer");
+  await expect(planCall({ openai: "k" }, "Dana", request, fakeAi({ reason: "" }).fetcher)).rejects.toThrow("incomplete");
+});
+
+test("a practice call starts with Relay's opening line", async () => {
+  const { fetcher } = fakeAi({ turns: [{ speaker: "Business", words: "Hello!" }] });
+  const text = await practiceCall({ openai: "k" }, { business_name: "Luna", opening_line: "Hi, I'm an AI.", instructions: "" }, fetcher);
+  expect(text).toBe("Relay: Hi, I'm an AI.\nBusiness: Hello!");
+});
+
+test("a summary with an unknown outcome is refused", async () => {
+  const good = { outcome: "done", summary: "Booked.", details: ["Friday 7:30"], next_steps: [] };
+  expect(await summarizeCall({ openai: "k" }, "t", "x", fakeAi(good).fetcher)).toEqual(good);
+  await expect(summarizeCall({ openai: "k" }, "t", "x", fakeAi({ ...good, outcome: "great" }).fetcher)).rejects.toThrow("incomplete");
+});
+
+test("the PDF report handles long text, long words and other alphabets", async () => {
+  const bytes = await buildReport({
+    business_name: "Café \u201cLuna\u201d", task: "Book \u05e9\u05dc\u05d5\u05dd", mode: "practice", outcome: "done", summary: "x".repeat(400),
+    details: ["7:30"], next_steps: [], transcript: "Relay: hello there friend\n".repeat(120),
+  }, new Date("2026-12-22"));
+  expect((await PDFDocument.load(bytes)).getPageCount()).toBeGreaterThan(1);
+});
+
+test("the chat makes a plan only when it knows who to call and why", async () => {
+  const answer = { reply: "Your plan is ready.", ready: true, business_name: "Luna", phone_number: "", task: "Book a table for 4" };
+  const turns = [{ sender: "user" as const, body: "Book Luna for 4" }];
+  const { fetcher, requests } = fakeAi(answer);
+  expect(await chat({ openai: "k" }, "Dana", turns, fetcher)).toMatchObject({ ready: true, businessName: "Luna" });
+  expect(JSON.stringify(requests[0].body)).toContain("User: Book Luna for 4");
+  expect((await chat({ openai: "k" }, "Dana", turns, fakeAi({ ...answer, business_name: "" }).fetcher)).ready).toBe(false);
+  await expect(chat({ openai: "k" }, "Dana", turns, fakeAi({ ...answer, reply: "" }).fetcher)).rejects.toThrow("didn't have an answer");
+});

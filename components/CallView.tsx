@@ -1,0 +1,204 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { useAccount } from "@/components/AccountProvider";
+import { Notice } from "@/components/Notice";
+import { StatusLabel } from "@/components/StatusLabel";
+import { callFunction, messageOf, supabase } from "@/lib/supabase";
+import type { Call } from "@/lib/types";
+
+function Transcript({ text }: { text: string }) {
+  return (
+    <div className="mt-4 space-y-3">
+      {text.split("\n").filter(Boolean).map((line, index) => {
+        const [, speaker, words] = line.match(/^(Relay|AI|Assistant|Business|User|Customer):\s*(.*)$/) ?? [null, "", line];
+        const relay = ["Relay", "AI", "Assistant"].includes(speaker ?? "");
+        return (
+          <p key={index} className={`w-fit max-w-[85%] rounded-2xl px-4 py-2.5 ${relay ? "rounded-bl-sm bg-pine text-white" : "ml-auto rounded-br-sm bg-wash"}`}>
+            <span className="sr-only">{relay ? "Relay: " : "Business: "}</span>{words}
+          </p>
+        );
+      })}
+    </div>
+  );
+}
+
+function List({ title, items }: { title: string; items: string[] }) {
+  if (!items.length) return null;
+  return (
+    <div>
+      <h2>{title}</h2>
+      <ul className="mt-2 list-disc space-y-1 pl-5">{items.map((item, index) => <li key={index}>{item}</li>)}</ul>
+    </div>
+  );
+}
+
+/** A call: its plan, its progress and its result. In a chat it is a card; on its own page it shows everything. */
+export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
+  id: string; inChat?: boolean; replaced?: boolean; onLoaded?: () => void;
+}) {
+  const router = useRouter();
+  const { profile, refreshProfile } = useAccount();
+  const [call, setCall] = useState<Call | null>(null);
+  const [missing, setMissing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    const { data, error: problem } = await supabase().from("calls").select("*").eq("call_id", id).maybeSingle();
+    if (problem || !data) setMissing(true);
+    else setCall(data as Call);
+  }, [id]);
+  useEffect(() => { void load(); }, [load]);
+
+  // The card appears after the messages, so tell the chat to scroll down to it.
+  const loaded = call !== null;
+  useEffect(() => { if (loaded) onLoaded?.(); }, [loaded, onLoaded]);
+
+  // While a call is going, ask every 5 seconds whether it has ended.
+  const calling = call?.status === "calling";
+  useEffect(() => {
+    if (!calling || busy) return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const ask = async () => {
+      try {
+        await callFunction("check-call", { callId: id });
+        if (!stopped) setError(null);
+      } catch (problem) {
+        if (!stopped) setError(messageOf(problem));
+      }
+      if (stopped) return;
+      await load();
+      if (!stopped) timer = setTimeout(ask, 5000);
+    };
+    timer = setTimeout(ask, 5000);
+    return () => { stopped = true; clearTimeout(timer); };
+  }, [calling, busy, id, load]);
+
+  useEffect(() => {
+    if (call?.status === "completed" || call?.status === "failed") void refreshProfile();
+  }, [call?.status, refreshProfile]);
+
+  async function act(action: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+    } catch (problem) {
+      setError(messageOf(problem));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const place = (mode: "practice" | "real") => act(async () => {
+    if (mode === "real" && !window.confirm(`Relay will dial ${call?.phone_number} now. A real phone will ring. Continue?`)) return;
+    try {
+      await callFunction("place-call", { callId: id, mode });
+    } finally {
+      await Promise.all([load(), refreshProfile()]);
+    }
+  });
+
+  const download = () => act(async () => {
+    const { data, error: problem } = await supabase().storage.from("call-reports")
+      .createSignedUrl(call!.report_path!, 60, { download: `relay-${call!.business_name.replace(/[^a-z0-9]+/gi, "-")}.pdf` });
+    if (problem) throw new Error("Couldn't get the report. Try again.");
+    window.location.href = data.signedUrl;
+  });
+
+  const remove = () => act(async () => {
+    if (!window.confirm("Delete this call and its report? This can't be undone.")) return;
+    if (call?.report_path) {
+      const { error: problem } = await supabase().storage.from("call-reports").remove([call.report_path]);
+      if (problem) throw new Error("Couldn't delete the report. Try again.");
+    }
+    const { error: problem } = await supabase().from("calls").delete().eq("call_id", id);
+    if (problem) throw new Error("Couldn't delete the call. Try again.");
+    router.push("/calls");
+  });
+
+  if (missing) return <Notice>This call doesn&apos;t exist, or it belongs to another account.</Notice>;
+  if (!call) return <p className="text-soft" role="status">Loading…</p>;
+  const noCredits = profile?.credits === 0;
+
+  return (
+    <article className={inChat ? "space-y-5 rounded-2xl border border-line p-5" : "space-y-8"}>
+      <div>
+        {!inChat && <Link href="/calls" className="text-sm text-soft hover:underline">← All calls</Link>}
+        <div className={`flex flex-wrap items-baseline justify-between gap-3 ${inChat ? "" : "mt-3"}`}>
+          {inChat ? <h2>{call.business_name}</h2> : <h1>{call.business_name}</h1>}
+          <StatusLabel call={call} />
+        </div>
+        <p className="mt-2 max-w-2xl text-soft">{call.task}</p>
+      </div>
+
+      {error && <Notice>{error}</Notice>}
+
+      {call.status === "planned" && replaced && <p className="text-sm text-soft">There&apos;s a newer plan below.</p>}
+
+      {call.status === "planned" && !replaced && (
+        <section className="space-y-5">
+          <div>
+            <h2>Relay will open with</h2>
+            <p className="mt-3 w-fit max-w-2xl rounded-2xl rounded-bl-sm bg-pine px-4 py-3 text-white">{call.opening_line}</p>
+          </div>
+          <details className="rounded-lg border border-line px-4 py-3">
+            <summary className="cursor-pointer font-medium">Everything Relay will be told</summary>
+            <p className="mt-3 whitespace-pre-wrap text-sm">{call.instructions}</p>
+          </details>
+          {noCredits ? (
+            <div className="space-y-3">
+              <p>You&apos;re out of call credits.</p>
+              <Link href="/credits" className="btn">Buy credits</Link>
+            </div>
+          ) : (
+            <div>
+              <div className="flex flex-wrap gap-3">
+                <button className="btn" disabled={busy} onClick={() => void place("practice")}>{busy ? "Working…" : "Run a practice call"}</button>
+                {call.phone_number && <button className="btn-plain" disabled={busy} onClick={() => void place("real")}>Call {call.phone_number}</button>}
+              </div>
+              <p className="mt-3 max-w-2xl text-sm text-soft">
+                {call.phone_number ? "Either one uses 1 credit." : "This uses 1 credit."} In a practice call the AI plays both sides, so nobody&apos;s phone rings and nothing is booked.
+                Real calls only go to approved numbers. On a real call, Relay also says that it&apos;s taking notes.
+              </p>
+            </div>
+          )}
+        </section>
+      )}
+
+      {calling && (
+        <p role="status" className="rounded-lg bg-wash px-4 py-4">
+          {call.mode === "real" ? "Relay is on the phone. This page updates when the call ends." : "The practice call is running. This page updates when it ends."}
+        </p>
+      )}
+      {calling && call.transcript && <Transcript text={call.transcript} />}
+
+      {call.status === "failed" && <Notice>{call.error ?? "The call didn't go through. Your credit was returned."}</Notice>}
+
+      {call.status === "completed" && (
+        <>
+          {call.mode === "practice" && (
+            <p className="rounded-lg bg-wash px-4 py-3">This was a practice call. The AI played both sides, so nothing was really booked or changed.</p>
+          )}
+          <section className="space-y-6">
+            <div>
+              <h2>What happened</h2>
+              <p className="mt-2 max-w-2xl">{call.summary}</p>
+            </div>
+            <List title="Details" items={call.details} />
+            <List title="What's left for you" items={call.next_steps} />
+            {call.report_path && <button className="btn" disabled={busy} onClick={() => void download()}>Download the PDF report</button>}
+          </section>
+          {call.transcript && !inChat && <section><h2>Transcript</h2><Transcript text={call.transcript} /></section>}
+          {inChat && <Link href={`/calls/${id}`} className="inline-block font-medium text-pine hover:underline">Read the transcript</Link>}
+        </>
+      )}
+
+      {!calling && !inChat && <button className="text-sm text-signal hover:underline" disabled={busy} onClick={() => void remove()}>Delete this call</button>}
+    </article>
+  );
+}

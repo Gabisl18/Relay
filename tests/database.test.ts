@@ -1,0 +1,118 @@
+import { readFileSync } from "node:fs";
+import { beforeAll, expect, test } from "vitest";
+import { openDatabase } from "./database";
+
+let as: Awaited<ReturnType<typeof openDatabase>>["as"];
+let dana: string;
+let sam: string;
+let db: Awaited<ReturnType<typeof openDatabase>>["db"];
+
+async function newCall(user: string) {
+  const [row] = await as("service_role", null,
+    "insert into calls (user_id, business_name, task, opening_line, instructions) values ($1, 'Luna', 'Book a table', 'Hi', 'x') returning call_id", [user]);
+  return row.call_id as string;
+}
+const credits = async (user: string) => (await as("service_role", null, "select credits from profiles where user_id = $1", [user]))[0].credits;
+const server = async (sql: string, params: unknown[]) => Object.values((await as("service_role", null, sql, params))[0])[0];
+
+beforeAll(async () => {
+  const opened = await openDatabase();
+  ({ as, db } = opened);
+  dana = await opened.addUser("Dana");
+  sam = await opened.addUser("Sam");
+});
+
+test("a new user gets a profile with their name and 3 credits", async () => {
+  expect(await as("authenticated", dana, "select full_name, credits from profiles")).toEqual([{ full_name: "Dana", credits: 3 }]);
+});
+
+test("Sam can't see or delete Dana's calls, and a visitor sees nothing", async () => {
+  const id = await newCall(dana);
+  expect(await as("authenticated", dana, "select call_id from calls where call_id = $1", [id])).toHaveLength(1);
+  expect(await as("authenticated", sam, "select * from calls")).toEqual([]);
+  expect(await as("authenticated", sam, "delete from calls where call_id = $1 returning call_id", [id])).toEqual([]);
+  await expect(as("anon", null, "select * from calls")).rejects.toThrow("permission denied");
+});
+
+test("the browser can't give itself credits, change calls, or run the server's functions", async () => {
+  const id = await newCall(dana);
+  for (const sql of [
+    "update profiles set credits = 999",
+    "update calls set status = 'completed'",
+    `insert into payments values ('fake', '${dana}', 10, 500)`,
+    "select * from ai_usage",
+    `select start_call('${dana}', '${id}', 'practice')`,
+    `select add_paid_credits('fake', '${dana}', 10, 500)`,
+    `select claim_plan('${dana}', 99)`,
+    `select fail_call('${id}', 'x')`,
+  ]) await expect(as("authenticated", dana, sql), sql).rejects.toThrow("permission denied");
+});
+
+test("a call takes one credit, can't start twice, and a failed call gives the credit back once", async () => {
+  const id = await newCall(dana);
+  const before = await credits(dana);
+  expect(await server("select start_call($1, $2, 'practice')", [sam, id])).toBe("not_ready");
+  expect(await server("select start_call($1, $2, 'practice')", [dana, id])).toBe("ok");
+  expect(await server("select start_call($1, $2, 'practice')", [dana, id])).toBe("not_ready");
+  expect(await credits(dana)).toBe(before - 1);
+  expect(await as("authenticated", dana, "delete from calls where call_id = $1 returning call_id", [id])).toEqual([]);
+  await server("select fail_call($1, 'No answer')", [id]);
+  await server("select fail_call($1, 'No answer')", [id]);
+  expect(await credits(dana)).toBe(before);
+});
+
+test("a user with no credits can't start a call", async () => {
+  await db.query("update profiles set credits = 0 where user_id = $1", [sam]);
+  const id = await newCall(sam);
+  expect(await server("select start_call($1, $2, 'practice')", [sam, id])).toBe("no_credits");
+  expect(await as("authenticated", sam, "select status from calls where call_id = $1", [id])).toEqual([{ status: "planned" }]);
+});
+
+test("a payment adds credits once, even if Stripe sends it twice", async () => {
+  const before = await credits(sam);
+  expect(await server("select add_paid_credits('cs_1', $1, 10, 500)", [sam])).toBe(true);
+  expect(await server("select add_paid_credits('cs_1', $1, 10, 500)", [sam])).toBe(false);
+  expect(await credits(sam)).toBe(before + 10);
+  expect(await as("authenticated", dana, "select * from payments")).toEqual([]);
+});
+
+test("the daily AI limit stops at the limit", async () => {
+  const results = [];
+  for (let i = 0; i < 3; i++) results.push(await server("select claim_plan($1, 2)", [dana]));
+  expect(results).toEqual([true, true, false]);
+});
+
+test("each user can read only their own report files, and can't upload any", async () => {
+  await as("service_role", null, "insert into storage.objects (bucket_id, name) values ('call-reports', $1)", [`${dana}/a.pdf`]);
+  expect(await as("authenticated", dana, "select name from storage.objects")).toHaveLength(1);
+  expect(await as("authenticated", sam, "select name from storage.objects")).toEqual([]);
+  await expect(as("authenticated", sam, "insert into storage.objects (bucket_id, name) values ('call-reports', 'x/a.pdf')")).rejects.toThrow("row-level security");
+});
+
+test("every table has Row Level Security on, and the sample data loads", async () => {
+  const { rows } = await db.query("select relname from pg_class c join pg_namespace n on n.oid = relnamespace where nspname = 'public' and relkind = 'r' and not relrowsecurity");
+  expect(rows).toEqual([]);
+  expect(await as("authenticated", dana, "select * from call_templates")).toHaveLength(4);
+});
+
+test("the optional sample calls load for the chosen account only", async () => {
+  const sql = readFileSync(new URL("../supabase/sample-calls.sql", import.meta.url), "utf8");
+  await db.exec(sql.replace("you@example.com", "Sam@example.com"));
+  expect(await as("authenticated", sam, "select outcome from calls where instructions = 'Sample call.'")).toHaveLength(2);
+  expect(await as("authenticated", dana, "select outcome from calls where instructions = 'Sample call.'")).toEqual([]);
+});
+
+test("chats are private, and only the server writes messages", async () => {
+  const call = await newCall(dana);
+  const chat = await server("insert into chats (user_id, title) values ($1, 'Dentist') returning chat_id", [dana]);
+  await server("insert into messages (chat_id, user_id, sender, body, call_id) values ($1, $2, 'relay', 'Ready.', $3) returning message_id", [chat, dana, call]);
+  expect(await as("authenticated", dana, "select body from messages")).toHaveLength(1);
+  expect(await as("authenticated", sam, "select * from messages")).toEqual([]);
+  expect(await as("authenticated", sam, "select * from chats")).toEqual([]);
+  await expect(as("anon", null, "select * from messages")).rejects.toThrow("permission denied");
+  for (const sql of [
+    `insert into messages (chat_id, user_id, sender, body) values ('${chat}', '${dana}', 'relay', 'fake')`,
+    "update messages set body = 'fake'",
+    `insert into chats (user_id, title) values ('${dana}', 'x')`,
+  ]) await expect(as("authenticated", dana, sql), sql).rejects.toThrow("permission denied");
+});

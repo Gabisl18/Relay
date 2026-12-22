@@ -1,0 +1,27 @@
+# Relay: rules for Claude Code
+
+Relay is an AI assistant that makes phone calls for people. Read docs/developer-guide.md first.
+
+## Rules that never change
+
+- Every call opens by saying it is an AI. `openingLine()` in `supabase/functions/_shared/rules.ts` writes that sentence. Never move it into an AI prompt.
+- Real calls go only to `ALLOWED_NUMBERS`, only for `REAL_CALLER_EMAILS`, and only after the user confirms.
+- Never place a real call yourself. Test with practice calls and `npm test`.
+- The chat can only prepare a call. Starting one always needs the user to press a button.
+- Stripe stays in test mode.
+- Never read, print or commit a key.
+- The browser is not trusted. Prices, credits and permissions are decided in Edge Functions or the database.
+
+## Working on the code
+
+- Run `npm test`, `npm run check:functions` and `npm run build` before you push.
+- A database change is a new file in `supabase/migrations/`. Never edit one that has already run.
+- Every new table needs Row Level Security and a test in `tests/database.test.ts`.
+- Keep each pull request to one feature or fix.
+
+## Documentation
+
+- All documentation is a Quarto book in docs/ (not published; preview with `quarto preview docs`). Follow the project-docs skill.
+- Before you change the app, write a spec in docs/specs/ and wait for approval.
+- After every change, and before every push, update the docs that the change touches and run `quarto render docs`.
+- Never put keys, passwords or tokens in the docs or in any committed file.

@@ -1,0 +1,151 @@
+# Installation guide
+
+This guide installs Relay from nothing, on your own accounts. Run every command in the project folder.
+
+## 1. What you need
+
+**Tools:** [Git](https://git-scm.com) and [Node.js](https://nodejs.org) 22 or newer. The Supabase command line tool is installed with the project, so you run it as `npx supabase`. Docker isn't needed.
+
+**Accounts:** GitHub, [Supabase](https://supabase.com), [Google Cloud](https://console.cloud.google.com), [Stripe](https://stripe.com), [Google AI Studio](https://aistudio.google.com) or [OpenAI](https://platform.openai.com), and [Vercel](https://vercel.com). [Twilio](https://www.twilio.com) is optional: without it, Relay makes practice calls only.
+
+## 2. Get the code
+
+```bash
+git clone https://github.com/Gabisl18/relay-app.git
+cd relay-app
+npm install
+```
+
+## 3. The keys
+
+Keep this table open. Later steps tell you when to use each one.
+
+| Name | Where it comes from | Where it goes |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase, project settings: the project's URL | `.env.local` and Vercel |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase, Project Settings, API Keys: publishable key | `.env.local` and Vercel |
+| `GEMINI_API_KEY` | Google AI Studio, API keys. The live app uses this one | Supabase secrets |
+| `OPENAI_API_KEY` | OpenAI, API keys. Optional: if it is set, Relay uses OpenAI instead of Gemini | Supabase secrets |
+| `STRIPE_SECRET_KEY` | Stripe in test mode, Developers, API keys. Starts with `sk_test_` | Supabase secrets |
+| `STRIPE_WEBHOOK_SECRET` | Stripe, the webhook you create in step 7. Starts with `whsec_` | Supabase secrets |
+| `SITE_URL` | The app's address, with no slash at the end | Supabase secrets |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER` | Twilio console (optional) | Supabase secrets |
+| `ALLOWED_NUMBERS` | You choose: the only numbers Relay may dial, comma-separated (optional) | Supabase secrets |
+| `REAL_CALLER_EMAILS` | You choose: the Google accounts that may start real calls (optional) | Supabase secrets |
+
+## 4. Create the Supabase project and its database
+
+1. In Supabase, create a project. Save the database password.
+2. Find the project's reference: the letters before `.supabase.co` in its URL.
+3. Sign in and connect the folder to your project:
+
+```bash
+npx supabase login
+npx supabase link --project-ref YOUR_PROJECT_REF
+```
+
+4. Create the tables, security rules and storage bucket. Choose one:
+
+```bash
+# With sample data: adds the four example calls to the new chat page
+npx supabase db push --remote --include-seed
+
+# Without sample data
+npx supabase db push --remote
+```
+
+`--remote` means your project on supabase.com. Without it, version 3 of the tool looks for a database on your own computer. Check that the project name it shows is the new one, then answer yes.
+
+## 5. Set up Google sign-in
+
+1. In Google Cloud, create a project and set up its OAuth consent screen (Google Auth Platform) for **External** users.
+2. Create an OAuth client of type **Web application**.
+3. Under **Authorized JavaScript origins**, add `http://localhost:3000`.
+4. Under **Authorized redirect URIs**, add `https://YOUR_PROJECT_REF.supabase.co/auth/v1/callback`.
+5. In Supabase, open **Authentication**, **Sign In / Providers**, **Google**. Turn it on and paste the client ID and client secret.
+6. On the same page, turn **Email** off. Relay uses Google only.
+7. Open **Authentication**, **URL Configuration**. Set the Site URL to `http://localhost:3000` and add the redirect URL `http://localhost:3000/**`.
+
+While the Google app is in **Testing**, only the test users you list can sign in. To let anyone sign in, choose **Publish app**.
+
+## 6. Deploy the Edge Functions
+
+```bash
+npx supabase functions deploy --use-api
+```
+
+Then set the first secrets, with your own values:
+
+```bash
+npx supabase secrets set GEMINI_API_KEY=your-key
+npx supabase secrets set STRIPE_SECRET_KEY=your-test-key
+npx supabase secrets set SITE_URL=http://localhost:3000
+```
+
+To use OpenAI instead, set `OPENAI_API_KEY`, keep a small prepaid balance there and turn auto recharge off.
+
+## 7. Create the Stripe webhook
+
+You don't need to create a product: the app sends the name and price to Stripe.
+
+1. In Stripe's test mode, open **Developers**, **Webhooks** and add a destination.
+2. Choose the event `checkout.session.completed`.
+3. Use the address `https://YOUR_PROJECT_REF.supabase.co/functions/v1/stripe-webhook`.
+4. Copy the signing secret:
+
+```bash
+npx supabase secrets set STRIPE_WEBHOOK_SECRET=your-signing-secret
+```
+
+## 8. Run it on your computer
+
+Copy `.env.example` to a new file named `.env.local`, fill in its two values, and run:
+
+```bash
+npm run dev
+```
+
+Open `http://localhost:3000` and sign in.
+
+## 9. Put it online
+
+1. Push the code to your own GitHub repository.
+2. In Vercel, import the repository. Add the two `NEXT_PUBLIC_` variables from step 3 before you deploy.
+3. Copy the site's address, for example `https://relay-app.vercel.app`, and add it in three places:
+   - Google Cloud, **Authorized JavaScript origins**
+   - Supabase, **URL Configuration**: make it the Site URL, and add it with `/**` at the end as a redirect URL
+   - Supabase secrets: `npx supabase secrets set SITE_URL=https://your-site.vercel.app`
+
+`SITE_URL` decides where Stripe sends people after paying, so after this step a payment started on your computer returns to the live site.
+
+## 10. Turn on real calls (optional)
+
+A free [Twilio trial](https://www.twilio.com/docs/usage/trials) is enough. It has 75 minutes for 30 days, and it can call only numbers you verified.
+
+1. Create a Twilio account. Your own phone number is verified when you sign up.
+2. To call someone else, add their number as a verified number. Twilio sends them a code, so they have to agree.
+3. In the Twilio console, copy the Account SID, the Auth Token and the trial phone number.
+4. Set these secrets: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER`, `ALLOWED_NUMBERS` and `REAL_CALLER_EMAILS`.
+5. Call your own phone first.
+
+## 11. Add sample calls to your account (optional)
+
+Sign in to the app once. Then open the SQL Editor in Supabase, paste `supabase/sample-calls.sql`, replace the email with yours, and run it.
+
+## 12. Check that it works
+
+- [ ] Sign in with Google. You have 3 credits.
+- [ ] Choose **Reserve a table**, send it, answer any questions, and run a practice call. You have 2 credits.
+- [ ] Download the PDF report.
+- [ ] Buy credits with card `4242 4242 4242 4242`. You have 12 credits.
+- [ ] Sign in with a second Google account in a private window. It sees none of the first account's calls.
+
+## If something goes wrong
+
+| What you see | What to check |
+|---|---|
+| "Supabase isn't set up" | `.env.local` has both values. Restart `npm run dev`. |
+| `redirect_uri_mismatch` from Google | The redirect URI in step 5 matches your project exactly. |
+| "The AI isn't set up yet" | Set `OPENAI_API_KEY` or `GEMINI_API_KEY`. |
+| "The AI service didn't answer" | Your Gemini usage limit or OpenAI balance, then the function's logs in Supabase. |
+| Paid, but no credits | In Stripe, open the webhook and read its last delivery. A 400 means the signing secret is wrong. |

@@ -1,0 +1,30 @@
+# Relay
+
+Relay makes the phone calls you don't want to make. You tell it what you need in a
+chat, it plans the call, you approve it, and Relay calls and writes down what happened.
+
+- **Live app:** (add the Vercel address)
+- **Team:** Gabriel Slepoy
+- **Built with:** Next.js on Vercel, Supabase (database, sign-in, storage, Edge Functions), Stripe in test mode, Google Gemini (OpenAI also supported), and Twilio for real calls
+
+## Documentation
+
+Everything is in [docs/](docs/index.md):
+
+- [Product requirements](docs/prd.md)
+- [User guide](docs/user-guide.md)
+- [Installation guide](docs/installation-guide.md)
+- [Developer guide](docs/developer-guide.md)
+- [Releases](docs/releases.md)
+
+Working on Relay with us? Start with [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Quick commands
+
+```bash
+npm install
+npm run dev              # the app, at http://localhost:3000
+npm test                 # tests: no keys, no network, no cost
+npm run check:functions  # type-check the Edge Functions
+npm run build            # what Vercel runs
+```

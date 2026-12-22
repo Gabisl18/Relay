@@ -1,0 +1,100 @@
+// Things every Edge Function needs: who is calling, the database, and replies.
+import { createClient, type SupabaseClient, type User } from "npm:@supabase/supabase-js@2";
+import { type AiKeys, summarizeCall } from "./ai.ts";
+import { buildReport } from "./report.ts";
+import { UserError } from "./rules.ts";
+import type { TwilioKeys } from "./twilio.ts";
+
+export const env = (name: string) => Deno.env.get(name)?.trim() || undefined;
+
+function secretKey(): string {
+  // New projects list their keys as JSON; older ones have one service role key.
+  try {
+    const keys = JSON.parse(env("SUPABASE_SECRET_KEYS") ?? "{}");
+    const key = keys.default ?? Object.values(keys)[0];
+    if (key) return key as string;
+  } catch {
+    // Use the older key below.
+  }
+  const old = env("SUPABASE_SERVICE_ROLE_KEY");
+  if (!old) throw new Error("No Supabase secret key found.");
+  return old;
+}
+
+/** Full access to the database. It ignores Row Level Security, so always filter by user. */
+export function adminClient(): SupabaseClient {
+  return createClient(env("SUPABASE_URL")!, secretKey(), {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+}
+
+export const aiKeys = (): AiKeys => ({
+  openai: env("OPENAI_API_KEY"),
+  gemini: env("GEMINI_API_KEY"),
+  openaiModel: env("OPENAI_MODEL"),
+  geminiModel: env("GEMINI_MODEL"),
+});
+
+export const twilioKeys = (): TwilioKeys => ({
+  sid: env("TWILIO_ACCOUNT_SID"),
+  token: env("TWILIO_AUTH_TOKEN"),
+  from: env("TWILIO_PHONE_NUMBER"),
+});
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+export const reply = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+
+type Context = { user: User; db: SupabaseClient; body: Record<string, unknown> };
+
+/** Runs a function only for a signed-in user, and turns errors into clear replies. */
+export function serveUser(handler: (context: Context) => Promise<unknown>) {
+  Deno.serve(async (request) => {
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+    try {
+      if (request.method !== "POST") throw new UserError("Use POST.", 405);
+      const db = adminClient();
+      const token = request.headers.get("Authorization")?.replace(/^Bearer /i, "") ?? "";
+      const { data, error } = await db.auth.getUser(token);
+      if (error || !data.user) throw new UserError("Please sign in again.", 401);
+      const body = await request.json().catch(() => ({}));
+      return reply(await handler({ user: data.user, db, body: body ?? {} }));
+    } catch (error) {
+      if (error instanceof UserError) return reply({ error: error.message }, error.status);
+      console.error(error);
+      return reply({ error: "Something went wrong on our side. Try again." }, 500);
+    }
+  });
+}
+
+/** Stops on a database error, so a failed query is never mistaken for an empty one. */
+export function must<T>(result: { data: T; error: { message: string } | null }): T {
+  if (result.error) throw new Error(result.error.message);
+  return result.data;
+}
+
+export async function ownCall(db: SupabaseClient, user: User, callId: unknown) {
+  if (typeof callId !== "string" || !/^[0-9a-f-]{36}$/i.test(callId)) throw new UserError("That call doesn't exist.", 404);
+  const call = must(await db.from("calls").select("*").eq("call_id", callId).eq("user_id", user.id).maybeSingle());
+  if (!call) throw new UserError("That call doesn't exist.", 404);
+  return call;
+}
+
+/** Summarizes a finished conversation, stores the PDF report, and saves the result. */
+export async function finishCall(db: SupabaseClient, call: Record<string, any>, transcript: string) {
+  const result = await summarizeCall(aiKeys(), call.task, transcript);
+  const path = `${call.user_id}/${call.call_id}.pdf`;
+  const pdf = await buildReport({
+    business_name: call.business_name, task: call.task, mode: call.mode, transcript, ...result,
+  }, new Date());
+  const upload = await db.storage.from("call-reports").upload(path, pdf, { contentType: "application/pdf", upsert: true });
+  if (upload.error) console.error("Report upload failed:", upload.error.message);
+  must(await db.from("calls").update({
+    ...result, transcript, status: "completed", ended_at: new Date().toISOString(),
+    report_path: upload.error ? null : path,
+  }).eq("call_id", call.call_id).eq("status", "calling"));
+}

@@ -1,0 +1,126 @@
+# Developer guide
+
+## Architecture
+
+```text
+Browser (Next.js pages, from Vercel)
+  |-- reads own rows, signs in ----------> Supabase (database, sign-in, storage)
+  |-- asks for anything that matters ----> Supabase Edge Functions
+                                             |-- chat, plans, summaries ------> Gemini
+                                             |-- real calls ------------------> Twilio
+                                             |-- checkout page ---------------> Stripe
+Stripe -- "payment finished" ------------> stripe-webhook function
+Twilio -- "they said this" --------------> call-turn function
+```
+
+The browser has only the publishable key. Row Level Security (RLS) decides what that key can read. Secret keys exist only in the Edge Functions.
+
+## What happens in a call
+
+1. **Chat.** `chat` checks the message, counts it toward the daily limit, and sends the AI the last 30 messages with the results of any calls. The AI returns a reply, the details it has, and whether it knows enough.
+2. **Plan.** When it does, `chat` asks the AI for a reason and instructions, and saves a call with status `planned`. A phone number is kept only if the user typed it, so the AI can't make one up. Code, not AI, adds the opening sentence and the safety rules.
+3. **Confirm.** The user reads the plan and chooses a practice or real call.
+4. **Call.** `place-call` checks permission, then the database takes one credit and sets the status to `calling` in a single step.
+   - Practice: the AI writes both sides, and the function finishes the call.
+   - Real: Twilio dials and asks `call-turn` what to say. Each time the other person talks, Twilio turns it into text and sends it to `call-turn`, which saves it, asks the AI for the next words and sends them back to be read aloud. The page calls `check-call` every 5 seconds until Twilio says the call ended.
+5. **Finish.** `finishCall` asks the AI for a summary, builds the PDF, stores it, and sets the status to `completed`.
+6. **If anything fails,** `fail_call` sets the status to `failed` and returns the credit.
+
+## Code map
+
+| Folder | Holds |
+|---|---|
+| `app/` | The pages: home, `dashboard` (a new chat), `chats/[id]`, `calls`, `calls/[id]`, `credits` |
+| `components/` | Shared parts. `ChatBox` is the chat, `CallView` is a call in the chat or on its own page, and `AccountProvider` knows who is signed in and their credits |
+| `lib/` | The Supabase connection and the types |
+| `supabase/migrations/` | Tables, security rules and database functions, in order |
+| `supabase/functions/` | One folder per Edge Function |
+| `supabase/functions/_shared/` | `rules.ts` safety rules, `ai.ts` AI requests, `report.ts` the PDF, `twilio.ts` phone calls, `server.ts` sign-in check and database |
+| `tests/` | Automated tests |
+
+## Edge Functions
+
+| Function | What it does | Who may call it |
+|---|---|---|
+| `chat` | Answers a message and makes a plan when it can | A signed-in user, 60 messages a day |
+| `place-call` | Runs a planned call | Its owner. Real calls also need an approved email and number |
+| `check-call` | Checks a call in progress | Its owner |
+| `call-turn` | Relay's next words in a real call | Twilio only, proved by a secret key in each call's address |
+| `create-checkout` | Opens Stripe Checkout | A signed-in user |
+| `stripe-webhook` | Adds paid credits | Stripe only, proved by its signature |
+
+## Database
+
+| Table | One row is | The browser may |
+|---|---|---|
+| `profiles` | A user: name and credits | Read its own |
+| `calls` | A call: task, plan, status, result, transcript | Read its own. Delete its own unless it is in progress |
+| `chats` | A conversation and its title | Read and delete its own |
+| `messages` | One message in a chat, with its call plan if it has one | Read its own |
+| `payments` | A paid checkout | Read its own |
+| `ai_usage` | One user's messages on one day | Nothing |
+| `call_templates` | An example call | Read, when signed in |
+
+`calls`, `chats`, `messages`, `payments` and `ai_usage` each have a `user_id` that points at `profiles`, and `profiles.user_id` points at Supabase's `auth.users`. Deleting a user deletes their rows. Deleting a chat deletes its messages but keeps its calls.
+
+The browser can't insert or update anything. It could otherwise set its own credits, or write a message that looks like it came from Relay.
+
+PDF reports are in the private `call-reports` bucket as `USER_ID/CALL_ID.pdf`. A user can read and delete only files in their own folder. Downloads use a link that works for 60 seconds.
+
+These database functions do a check and a change together, so two requests at once can't both succeed. Only Edge Functions can run them.
+
+| Function | What it does |
+|---|---|
+| `claim_plan` | Counts a message, or refuses at the daily limit |
+| `start_call` | Takes a credit and starts the call |
+| `fail_call` | Marks a call failed and returns the credit, once |
+| `add_paid_credits` | Adds paid credits, once per payment |
+
+## Security
+
+| Risk | What Relay does |
+|---|---|
+| Someone uses Relay to call strangers | Real calls need an approved Google account and an approved number |
+| The AI hides that it's an AI | Code writes the opening sentence and adds the rules to every call |
+| Instructions hidden in a task or said on the call | The fixed rules come last and say they win. The AI can only talk: it can't reach the database or pay. Prompt injection can't be ruled out completely |
+| A user changes their credits or the price | The browser has no write access, and the price is in `rules.ts` on the server |
+| A fake payment message | The webhook checks Stripe's signature |
+| Someone fakes what was said on a call | `call-turn` needs that call's secret key and works only while the call is going |
+| High AI costs | 60 messages a day per user, and each call costs a credit |
+| Card or Social Security numbers in a message | The server refuses them |
+
+Before Relay has real users or real payments, a security professional should review it.
+
+## Decisions
+
+- **2026-12-22: Twilio's free trial instead of Vapi.** Vapi's free numbers can't make calls. Twilio's trial has 75 free minutes for up to 5 verified numbers, and includes speech recognition and a voice. Trial calls end after 10 steps, so Relay speaks at most 9 times, and the AI gets 3.5 seconds because Twilio waits only 5.
+- **2026-12-22: a secret key in each call's address.** Trial accounts pass our replies through a Twilio step, so we don't rely on Twilio's signature. The key is made from the call's ID and a secret that only the server has.
+- **2026-12-22: a chat instead of a form.** People describe calls in their own words and forget details, so Relay asks. The AI only prepares: starting a call always takes a button press, so a misread message can't dial anyone.
+- **2026-12-22: practice calls.** Anyone can try the whole app without a phone account and without calling anybody. They are labeled as practice on the page and in the PDF.
+- **2026-12-22: credits instead of a subscription.** A one-time purchase suits people who need a few calls. It also needs only one Stripe event.
+- **2026-12-22: Edge Functions instead of a Python server.** The first Relay was a Python program. Moving its rules to TypeScript keeps everything on Supabase and Vercel.
+- **2026-12-22: Google Gemini, with OpenAI supported.** The team couldn't pay for OpenAI, so the live app uses `gemini-3.1-flash-lite`. If an `OPENAI_API_KEY` is set, the functions use OpenAI's `gpt-4o-mini` instead, with no code change.
+- **2026-12-22: the app creates PDFs.** Users can send a report to family, and no user uploads need checking.
+
+## How to test
+
+```bash
+npm test
+npm run check:functions
+npm run build
+```
+
+`npm test` runs the real migrations in an in-memory Postgres and signs in as two made-up users to check the security rules. AI replies are faked, so tests need no keys. GitHub Actions runs all three commands on every push to `main` and every pull request.
+
+The course's check for secret keys in the browser (`grep -rlE "sb_secret_|..." .next/static`) lists one file. That is Supabase's own library, which contains the text `sb_secret_` so it can recognize such keys. No key follows it.
+
+Check these by hand on the live site: Google sign-in, a practice call, a test payment, the PDF, and a second account that can't see the first one's calls.
+
+## How to change Relay
+
+1. Make a branch.
+2. Write a spec from the [template](specs/000-template.md).
+3. Change the code. A database change is a new migration.
+4. Run the three commands above, and update the docs.
+5. Open a pull request and merge it when the check is green.
+6. Deploy what changed: `npx supabase db push --remote` for the database, `npx supabase functions deploy --use-api` for functions. Vercel deploys the pages by itself.

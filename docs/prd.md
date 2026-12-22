@@ -1,0 +1,72 @@
+# Product requirements
+
+## The problem
+
+Many everyday jobs still need a phone call: booking a doctor, asking about a bill, cancelling a membership. People put these calls off because they mean waiting on hold, calling during work hours, or an awkward conversation. For someone who also looks after a parent or children, the calls pile up.
+
+## Who it is for
+
+- **First users:** adults who manage appointments and bills for their family as well as themselves.
+- **Later:** anyone with a call they don't want to make.
+
+## Competitors
+
+Relay isn't the first product that uses AI to make calls. The closest ones we found:
+
+| Product | What it focuses on | How Relay differs |
+|---|---|---|
+| [Pine AI](https://www.19pine.ai/) | Lowering bills, refunds, complaints and cancellations. Its site claims 300,000+ users and lists a free plan and paid plans from $99.90 a month, billed annually (read on 2026-12-22) | Relay focuses on everyday calls, sells single calls instead of a subscription, and has a practice call. We didn't see a practice call on Pine's home or pricing page |
+| [Google Gemini "Call for Me"](https://techcrunch.com/2026/09/24/google-tests-letting-gemini-make-phone-calls-initially-for-us-pixel-owners/) | Bookings and waiting on hold. In a preview for some Pixel phones in the US | Relay is a website, so it works on any phone or computer |
+| [August AI](https://inc42.com/buzz/august-ai-raises-12-mn-to-expand-ai-healthcare-assistant-in-the-us/) | Health questions and doctor appointments | Relay isn't only for health care |
+
+These companies are ahead of Relay in experience and money. Pine in particular is stronger at negotiating. Relay doesn't try to win there.
+
+## What makes Relay different
+
+Relay is for people who want to check a call before it happens, including calls they handle for family:
+
+- A short chat collects the details. You can say who the call is for.
+- You read the plan, including the exact opening sentence, before anything is dialed.
+- You can run a practice call first and see how it might go.
+- Relay always says it is an AI, and it is told never to pay or accept new terms.
+- Every finished call leaves a written report that you can keep or send to family.
+
+## What the app does
+
+| # | Requirement |
+|---|---|
+| R1 | A visitor can sign in with their Google account. |
+| R2 | A new user gets 3 free call credits. |
+| R3 | A signed-in user can tell Relay about a call in a chat, or start from an example. Relay asks for missing details. |
+| R4 | When Relay knows enough, a call plan appears in the chat. The user sees all of it before the call and can ask for changes. |
+| R5 | Every call opens with a sentence saying it is an AI calling on behalf of the user. |
+| R6 | A user can run a practice call. AI plays both sides, nobody is called, and the result is clearly labeled as practice. |
+| R7 | An approved user can start a real call to an approved number, after confirming it. |
+| R8 | After a call, the user sees the outcome, a summary, key details, next steps and the transcript. |
+| R9 | Relay creates a PDF report of each finished call, stored privately, that the user can download. |
+| R10 | Each call uses 1 credit. If a call fails, the credit is returned. |
+| R11 | A user can buy 10 credits for $5 with Stripe (test mode). |
+| R12 | A user sees only their own chats, calls, reports and payments, and can delete a call and its report. |
+| R13 | Relay refuses messages that contain a card number or Social Security number. |
+| R14 | Each user can make at most 60 chat messages a day. |
+| R15 | A user can return to a past chat, ask about its calls, and delete it. |
+
+## Out of scope
+
+- Sales calls and cold calls. In the US, an AI-voice sales call generally needs the person's written consent first.
+- Paying for anything, or accepting contracts, on a call.
+- Calling any number a user types. Relay dials only approved numbers for now.
+- Medical, legal or financial advice.
+
+## How Relay makes money
+
+Relay sells call credits: 3 free, then 10 for $5, which is $0.50 a call. There's no subscription, because most people don't need calls made every month.
+
+Each real call has costs: phone minutes and AI use. Those haven't been measured yet, so the price is a starting point. Measuring the cost per call comes before charging real money.
+
+## Plans for future versions
+
+1. **Family profiles.** Save each family member's doctors and preferences, so "book Mom's cardiologist, mornings" is enough. Relay would show which details it will share before each call.
+2. **Supervised pilot.** Make 100 test calls to businesses that agreed to take part, and open up only when at least 90% finish the task without help.
+3. **Listen live.** Let the user hear a call as it happens and stop it.
+4. **Calendar.** Put confirmed appointments on the user's calendar.

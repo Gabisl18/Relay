@@ -1,0 +1,22 @@
+project:
+  type: book
+  output-dir: _book
+
+book:
+  title: "Relay: Project Documentation"
+  author: "Gabriel Slepoy"
+  chapters:
+    - index.md
+    - prd.md
+    - user-guide.md
+    - installation-guide.md
+    - developer-guide.md
+    - part: "Specs for changes"
+      chapters:
+        - specs/000-template.md
+    - releases.md
+
+format:
+  html:
+    theme: cosmo
+    toc: true

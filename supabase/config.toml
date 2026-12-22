@@ -1,0 +1,17 @@
+project_id = "relay-app"
+
+[db]
+major_version = 17
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+# Stripe has no Relay login, so this function can't require one.
+# It checks Stripe's signature instead.
+[functions.stripe-webhook]
+verify_jwt = false
+
+# Twilio has no Relay login either. This function checks the secret key in its address.
+[functions.call-turn]
+verify_jwt = false

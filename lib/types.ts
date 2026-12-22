@@ -1,0 +1,25 @@
+export type Profile = { user_id: string; full_name: string; credits: number };
+
+export type Call = {
+  call_id: string;
+  business_name: string;
+  phone_number: string | null;
+  task: string;
+  status: "planned" | "calling" | "completed" | "failed";
+  mode: "practice" | "real" | null;
+  opening_line: string;
+  instructions: string;
+  outcome: "done" | "partly done" | "not done" | null;
+  summary: string | null;
+  details: string[];
+  next_steps: string[];
+  transcript: string | null;
+  error: string | null;
+  report_path: string | null;
+  created_at: string;
+};
+
+export type CallRow = Pick<Call, "call_id" | "business_name" | "task" | "status" | "mode" | "outcome" | "created_at">;
+export type Chat = { chat_id: string; title: string; created_at: string };
+export type Message = { message_id: number; sender: "user" | "relay"; body: string; call_id: string | null };
+export type Template = { template_id: number; title: string; business_name: string; task: string };
