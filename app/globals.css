@@ -23,7 +23,7 @@
 
 @layer components {
   .btn { @apply inline-flex items-center justify-center rounded-lg bg-pine px-4 py-2.5 font-medium text-white transition-colors hover:bg-pine-dark disabled:opacity-60; }
-  .btn-sun { @apply inline-flex items-center justify-center rounded-lg bg-sun px-5 py-2.5 font-semibold text-ink transition-colors hover:bg-sun/85 disabled:bg-white/20 disabled:text-white/80; }
+  .btn-white { @apply inline-flex items-center justify-center rounded-lg bg-white px-5 py-2.5 font-semibold text-pine-dark transition-colors hover:bg-white/85 disabled:bg-white/20 disabled:text-white/80; }
   .btn-dark { @apply inline-flex items-center justify-center rounded-lg border border-white/40 px-4 py-2.5 font-medium text-white transition-colors hover:bg-white/10 disabled:opacity-60; }
   .btn-plain { @apply inline-flex items-center justify-center rounded-lg border border-line bg-white px-4 py-2.5 font-medium transition-colors hover:bg-wash disabled:opacity-60; }
   .field { @apply mt-1.5 block w-full rounded-lg border border-line bg-white px-3 py-2.5 placeholder:text-soft/70; }

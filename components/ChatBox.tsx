@@ -77,7 +77,7 @@ export function ChatBox({ chatId }: { chatId?: string }) {
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send(); }
           }} />
-        <button className={chatId ? "btn" : "btn-sun"} disabled={!!sending || !draft.trim()}>Send</button>
+        <button className={chatId ? "btn" : "btn-white"} disabled={!!sending || !draft.trim()}>Send</button>
       </form>
       <p className={`mt-2 text-sm ${chatId ? "text-soft" : "text-white/80"}`}>Leave out card numbers, Social Security numbers and private health details.</p>
     </>

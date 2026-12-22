@@ -37,7 +37,7 @@ export default function Home() {
             <p className="mt-5 max-w-md text-lg text-white/85">
               The doctor, the bill, the friend you have to cancel on. Tell Relay what you need. You check the plan, then its AI makes the call and writes down what happened.
             </p>
-            <button className="btn-sun mt-8" onClick={() => void signIn()}>Continue with Google</button>
+            <button className="btn-white mt-8" onClick={() => void signIn()}>Continue with Google</button>
             <p className="mt-3 text-sm text-white/80">Your first 3 calls are free.</p>
             {error && <div ref={notice} className="mt-6 rounded-lg bg-white text-ink"><Notice>{error}</Notice></div>}
           </div>

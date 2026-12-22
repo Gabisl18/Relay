@@ -141,11 +141,11 @@ export function TalkCall({ callId, saved, onEnded }: { callId: string; saved: st
             <input aria-label="What the other person says" className="field !mt-0 flex-1 text-ink" maxLength={1000} value={draft} disabled={busy}
               placeholder={mic ? "Speak, or type here" : "Type your answer"}
               onChange={(event) => { if (phase !== "waiting") { next(); setPhase("waiting"); } setDraft(event.target.value); }} />
-            <button className="btn-sun" disabled={busy || !draft.trim()}>Say it</button>
+            <button className="btn-white" disabled={busy || !draft.trim()}>Say it</button>
           </form>
         )}
         <div className="flex flex-wrap gap-3">
-          {!over && mic && phase === "waiting" && <button className="btn-sun gap-2" onClick={hear}><Icon name="mic" />Speak</button>}
+          {!over && mic && phase === "waiting" && <button className="btn-white gap-2" onClick={hear}><Icon name="mic" />Speak</button>}
           {!over && phase === "speaking" && <button className="btn-dark" onClick={hear}>Skip to my turn</button>}
           {phase !== "ending" && <button className="btn-dark" disabled={busy} onClick={() => void end()}>End call</button>}
         </div>

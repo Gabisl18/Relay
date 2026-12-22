@@ -55,7 +55,7 @@ function Choice({ icon, title, children, main = false, disabled, onClick }: {
   return (
     <button disabled={disabled} onClick={onClick}
       className={`flex w-full items-center gap-4 rounded-xl p-4 text-left transition-colors disabled:opacity-60 ${main ? "bg-pine text-white hover:bg-pine-dark" : "bg-wash hover:bg-line/70"}`}>
-      <span className={`grid size-11 shrink-0 place-items-center rounded-full ${main ? "bg-sun text-ink" : "bg-white text-pine"}`}><Icon name={icon} /></span>
+      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white text-pine"><Icon name={icon} /></span>
       <span>
         <span className="block font-semibold">{title}</span>
         <span className={`block text-sm ${main ? "text-white/85" : "text-soft"}`}>{children}</span>
