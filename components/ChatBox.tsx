@@ -88,12 +88,12 @@ export function ChatBox({ chatId }: { chatId?: string }) {
         {sending && <p role="status" className="text-sm text-soft">Relay is writing…</p>}
       </div>
       {!chatId && !sending && examples.length > 0 && (
-        <div className="mt-6 flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-soft">Try an example:</span>
+        <div className="mt-6 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4" role="group" aria-label="Try an example">
           {examples.map((item) => (
-            <button key={item.template_id} type="button" className="rounded-full border border-line px-3 py-1.5 hover:bg-wash"
+            <button key={item.template_id} type="button" className="rounded-2xl border border-line p-3.5 text-left transition-colors hover:bg-wash"
               onClick={() => { setDraft(`Call ${item.business_name}. ${item.task}`); input.current?.focus(); }}>
-              {item.title}
+              <span className="block text-[0.9375rem] font-semibold leading-snug">{item.title}</span>
+              <span className="mt-0.5 block text-soft">{item.business_name}</span>
             </button>
           ))}
         </div>

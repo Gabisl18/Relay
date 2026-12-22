@@ -3,7 +3,7 @@
 ## Sign in
 
 1. Open Relay and choose **Continue with Google**.
-2. Pick your Google account. A new chat opens, and you have 3 free credits.
+2. Pick your Google account. A new chat opens, and you have 3 free credits. Below the message box, the page explains how Relay works and the ways to run a call.
 
 ## Chat with Relay
 

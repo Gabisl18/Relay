@@ -32,7 +32,7 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 | Folder | Holds |
 |---|---|
 | `app/` | The pages: home, `dashboard` (a new chat), `chats/[id]`, `calls`, `calls/[id]`, `credits` |
-| `components/` | Shared parts. `ChatBox` is the chat, `CallView` is a call in the chat or on its own page, `TalkCall` is the talking practice call, `Transcript` shows what was said and reads it aloud with the browser's built-in voices, and `AccountProvider` knows who is signed in and their credits |
+| `components/` | Shared parts. `ChatBox` is the chat, `CallView` is a call in the chat or on its own page, `TalkCall` is the talking practice call, `Transcript` shows what was said and reads it aloud with the browser's built-in voices, `HowItWorks` is the three steps, `CallGuide` is the explanations under a new chat, `Main` sets the page width, and `AccountProvider` signs people in and knows their credits |
 | `lib/` | The Supabase connection and the types |
 | `supabase/migrations/` | Tables, security rules and database functions, in order |
 | `supabase/functions/` | One folder per Edge Function |

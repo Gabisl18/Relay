@@ -10,3 +10,4 @@ Newest first. Each release is a Git tag.
 - Listen to a finished call, read aloud by the browser.
 - Play the business in a practice call and talk with Relay out loud.
 - Buy call credits with Stripe, in test mode.
+- A fuller home page and new chat page that explain how Relay works, what it costs and how you stay in control.
