@@ -46,7 +46,7 @@ To cut in while Relay is talking, check **Let me interrupt Relay by talking**. W
 
 If Relay asks to take written notes, answer yes to go on. If you say no, or end the call before you say anything, you get your credit back. Speaking works best in Chrome or Edge. Your browser may use its maker's service, such as Google or Microsoft, to turn your voice into text. Relay saves only the text.
 
-Relay's natural voice comes from Google Gemini. If it isn't available, your browser's own voice takes over for the rest of your visit.
+Relay's usual voice comes from Google Gemini. If it isn't available, your browser's own voice takes over for the rest of your visit.
 
 ## Make a real call
 
@@ -64,6 +64,16 @@ There is a short pause before each answer. A call has at most 9 turns for Relay,
 
 If nobody answers, you get your credit back.
 
+### Choose Relay's voice
+
+1. Choose **Voice** at the top of the page.
+2. Press **Hear** next to a name.
+3. Press **Use this voice**. The first time, it downloads about 65 MB to this device. Keep the page open until it says the voice is ready.
+
+Relay uses this voice on practice calls. Your own device makes it, so Relay's words don't leave it for that. If the voice isn't ready within 4 seconds, the usual voice speaks that sentence. Relay says that it's an AI in every voice.
+
+One-click calls from Relay's own number use the closest Google voice. The phone app uses your choice once the voice is on the phone, as explained below.
+
 ### Call with the Relay Phone app
 
 This is new and still being tested. It needs an Android phone with the test app in `android/`, set up as its README explains. It calls any normal US number from your own number, and your phone plan's prices apply.
@@ -75,7 +85,9 @@ This is new and still being tested. It needs an Android phone with the test app 
 
 If Relay recognizes voicemail, it leaves no message and you get your credit back. Many phones send unknown callers straight to voicemail, so ask people you know to save your number. If their phone asks who is calling, Relay says it's an AI calling for you and why, then waits for them to pick up.
 
-To change the voice, press **Choose Relay's voice** in the app and tap a voice to hear it. Online voices often sound more natural, and send Relay's words to the maker of the voice app.
+To change the voice, press **Choose Relay's voice** in the app and tap a name to hear it. Then press **Use this voice**. The first time, it downloads about 65 MB, so use Wi-Fi. A voice chosen in the app counts only on that phone. Choose **The voice I chose on Relay's website** to follow the website again. If the phone is too busy to make the voice in time, its own voice takes over for the rest of the call.
+
+The phone's own voices are at the end of the list. Online ones send Relay's words to the maker of the voice app.
 
 If people can't hear Relay, do a sound check with someone you know:
 

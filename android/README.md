@@ -10,12 +10,13 @@ An Android app that makes Relay's calls through your own SIM, without a phone co
 
 ## Put it on your phone
 
-1. In Android Studio, open this folder and wait until it finishes loading.
-2. Turn on **Developer options** and **USB debugging** on the phone, and connect it with a cable or with **Pair Devices Using Wi-Fi**.
-3. Press **Run**.
-4. Install Shizuku on the phone, and start it.
-5. Open Relay Phone and press **Check this phone**. Allow what it asks for. It doesn't call anyone.
-6. Press **Open Relay**, plan a call, and press its call button.
+1. In the main folder, run `npm install`. The app takes the voice's program from there.
+2. In Android Studio, open this folder and wait until it finishes loading.
+3. Turn on **Developer options** and **USB debugging** on the phone, and connect it with a cable or with **Pair Devices Using Wi-Fi**.
+4. Press **Run**.
+5. Install Shizuku on the phone, and start it.
+6. Open Relay Phone and press **Check this phone**. Allow what it asks for. It doesn't call anyone.
+7. Press **Open Relay**, plan a call, and press its call button.
 
 If the build says "Unable to establish loopback connection" on Windows, set `JAVA_TOOL_OPTIONS` to `-Djdk.net.unixdomain.tmpdir=` and a short folder path without spaces.
 
@@ -25,7 +26,7 @@ To run the tests: `./gradlew testDebugUnitTest`.
 
 To hear how the phone copes with a whole conversation, without calling anyone, run `adb shell am start -n com.relay.phone/.PretendCall` and read the log with `adb logcat -s RelayPretend`. It plays a person, a business, a voicemail greeting, call screening, a noisy line, people talking nearby and someone who talks over Relay, all in the quality of a phone line. Add `--es stories noise,interrupt` to play only some. The `check` story plays a sound check.
 
-To see how fast each voice on the phone is, run `adb shell am start -n com.relay.phone/.VoiceList` and read the same log.
+To see how fast each voice on the phone is, run `adb shell am start -n com.relay.phone/.VoiceList` and read the same log. For the human voices, run `adb shell am start-foreground-service -n com.relay.phone/.VoiceSpeed --es speaker Zoey`. It opens nothing on the screen and plays no sound.
 
 ## How it works
 
@@ -38,6 +39,7 @@ To see how fast each voice on the phone is, run `adb shell am start -n com.relay
 - `Turns.kt`: decides when the other person is done talking, by silence or by no new words.
 - `TalkOver.kt`: notices when the other person talks over Relay, so it stops and listens.
 - `PhoneLine.kt`: the real call's sound. `PhoneVoice.kt` turns speech into text and text into speech, on the phone, with the voice the user chose.
+- `HumanVoice.kt`: downloads the human voices and makes them, with Phonon in a hidden web view.
 - `RelayServer.kt`: asks Relay online what to say next. The AI and the rules are there, not in the app.
 - `CallSound.kt`: the helper. Shizuku runs it with developer permissions, and `Helper.kt` connects to it. It waits for the answer, passes sound both ways and hangs up.
 - `Voice.kt`: small sound and phone number functions. It also finds the first sentence, so Relay can start talking before the rest is ready.

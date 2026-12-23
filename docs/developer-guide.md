@@ -36,12 +36,12 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 
 | Folder | Holds |
 |---|---|
-| `app/` | The pages: home, `dashboard` (a new chat), `chats/[id]`, `calls`, `calls/[id]`, `credits` |
-| `components/` | Shared parts. `ChatBox` is the chat, `CallView` is a call in the chat or on its own page, `NumberChoices` is the businesses Google found, on the plan, `TalkCall` is a call that the browser listens to and speaks on, `Transcript` shows what was said and reads it aloud, `HowItWorks` is the three steps, `CallGuide` is the explanations under a new chat, `RelayNumber` is the monthly number, `Main` sets the page width and shows the footer, and `AccountProvider` signs people in and knows their credits |
-| `lib/` | The Supabase connection, the types, `speech.ts`, which plays voices and listens, and `interrupt.ts`, which notices when someone talks over Relay |
+| `app/` | The pages: home, `dashboard` (a new chat), `chats/[id]`, `calls`, `calls/[id]`, `voice`, `credits` |
+| `components/` | Shared parts. `ChatBox` is the chat, `CallView` is a call in the chat or on its own page, `NumberChoices` is the businesses Google found, on the plan, `TalkCall` is a call that the browser listens to and speaks on, `Transcript` shows what was said and reads it aloud, `HowItWorks` is the three steps, `CallGuide` is the explanations under a new chat, `RelayNumber` is the monthly number, `VoiceChoice` is the list of voices, `Main` sets the page width and shows the footer, and `AccountProvider` signs people in and knows their credits |
+| `lib/` | The Supabase connection, the types, `speech.ts`, which plays voices and listens, `human-voice.ts`, which makes the voice the user chose, and `interrupt.ts`, which notices when someone talks over Relay |
 | `supabase/migrations/` | Tables, security rules and database functions, in order |
 | `supabase/functions/` | One folder per Edge Function |
-| `supabase/functions/_shared/` | `rules.ts` safety rules, `calling-rules.ts` what is allowed by purpose and state, `area-codes.ts` area codes by state, `ai.ts` AI requests, `report.ts` the PDF, `places.ts` the Google business search, `talking.ts` turns on calls without Twilio, `voice.ts` natural voices, `twilio.ts` phone calls and numbers, `payments.ts` Stripe, `server.ts` sign-in check and database |
+| `supabase/functions/_shared/` | `rules.ts` safety rules, `calling-rules.ts` what is allowed by purpose and state, `area-codes.ts` area codes by state, `ai.ts` AI requests, `report.ts` the PDF, `places.ts` the Google business search, `talking.ts` turns on calls without Twilio, `voice.ts` natural voices, `voices.ts` the voices to choose from, `twilio.ts` phone calls and numbers, `payments.ts` Stripe, `server.ts` sign-in check and database |
 | `tests/` | Automated tests |
 | `android/` | A test app that calls through the phone's own SIM. See its README and [spec 005](specs/005-phone-app.md) |
 
@@ -59,13 +59,14 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 | `phone-call` | The plan, Relay's next words and the end of a call that the phone app makes | The app, proved by a secret key for that one call |
 | `create-checkout` | Opens Stripe Checkout | A signed-in user |
 | `rent-number` | Opens Stripe Checkout for a monthly Relay number, stops it or keeps it | A signed-in user. Starting one needs an approved email and `RELAY_NUMBERS_LIMIT` |
+| `choose-voice` | Saves the user's choice of voice, if it's on our list | A signed-in user |
 | `stripe-webhook` | Adds paid credits. Gets a paid number from Twilio, and gives it back when the subscription ends | Stripe only, proved by its signature |
 
 ## Database
 
 | Table | One row is | The browser may |
 |---|---|---|
-| `profiles` | A user: name and credits | Read its own |
+| `profiles` | A user: name, credits and chosen voice | Read its own |
 | `calls` | A call: task, plan, phone number and where it came from (`number_source`: typed or lookup), Google's matches (`number_choices`), status, result, transcript | Read its own. Delete its own unless it is in progress |
 | `chats` | A conversation, its title and what Relay has understood | Read and delete its own |
 | `messages` | One message in a chat, with its call plan if it has one | Read its own |
@@ -113,6 +114,7 @@ Before Relay has real users or real payments, a security professional should rev
 
 ## Decisions
 
+- **2026-12-23: human voices made on the user's device.** People said Relay sounded robotic. We chose [Phonon](https://github.com/gradium-ai/xn-ptts) because it is small, starts almost at once, has no key or cost per call, and its license allows a business to use it. On a Pixel 11 the first sound came after about 0.1 seconds. When the phone was busy it couldn't always keep up, so the app keeps a short buffer that grows, and the phone's own voice takes over after two sentences with gaps. The list of voices is in `_shared/voices.ts`. The app has a copy, and a test compares them. See [spec 008](specs/008-voices.md).
 - **2026-12-23: ask a slow AI again.** Most AI answers on a call arrive quickly, but a few take seconds. After 1.3 seconds, or when an answer fails, `quickest` in `_shared/ai.ts` asks a second time and uses the first answer. This costs a few more AI requests. The phone app also asks for functions in the database's region, which saves time on every answer.
 - **2026-12-23: phone numbers come from the user or from Google, never from the AI.** An AI asked for a number may make up one that looks real, and Relay would call a stranger. With no number, Relay searches Google Places and the user chooses the match; the AI only writes the search words. We chose Google Places because it has the most complete business numbers and uses the Google Cloud project we already have. OpenStreetMap is free, but often has no phone number.
 - **2026-12-23: migration 10 sorts before 1.** The Supabase CLI orders migrations by file name as text, so no number after 9 sorts last. `10_number_lookup.sql` only adds columns, so its place doesn't matter, but `db push` on an existing project may need `--include-all` once. A later change could switch to timestamp names.

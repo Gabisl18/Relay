@@ -1,6 +1,6 @@
 # 008: Human voices that the user chooses
 
-**Status:** planned
+**Status:** built. Still to check on the phone: whole pretend calls, and a real call.
 
 ## Goal
 
@@ -9,14 +9,14 @@ Relay should sound like a person, not a robot, and each user should be able to c
 ## What the user sees
 
 - The website and the app both have **Relay's voice**: about 12 American voices, each with a name and a button to hear it.
-- One choice counts everywhere. It is saved in the account, so a voice chosen on the website is also the voice in the app.
+- The choice is saved in the account, so a voice chosen on the website is also the voice in the app, once the app has downloaded it. A voice chosen in the app counts only on that phone, because the app has no Relay login.
 - The first use downloads the voice once, about 65 MB, and shows the progress. Until it's ready, or on a device that can't use it, Relay speaks with today's voices.
 - A call never waits for the voice. If it is too slow on a phone, the phone's own voice takes over.
 - Relay still says it's an AI at the start of every call.
 
 ## The voice
 
-[Phonon 31M](https://huggingface.co/gradium/phonon-31m-en) makes the sound on the user's own device, so there is no key, no daily limit and no cost for each call. The model and [its voices](https://huggingface.co/gradium/phonon-voices) are Apache-2.0, and [the program that runs it](https://github.com/gradium-ai/xn-ptts) is MIT or Apache-2.0, so a business may use them. Its makers measured 68 milliseconds until the first sound on a Raspberry Pi 5. Nobody has measured it on our Pixel yet, so that is the first step.
+[Phonon 31M](https://huggingface.co/gradium/phonon-31m-en) makes the sound on the user's own device, so there is no key, no daily limit and no cost for each call. The model and [its voices](https://huggingface.co/gradium/phonon-voices) are Apache-2.0, and [the program that runs it](https://github.com/gradium-ai/xn-ptts) is MIT or Apache-2.0, so a business may use them. Its makers measured 68 milliseconds until the first sound on a Raspberry Pi 5. On our Pixel, with nothing on the screen, the first sound came after 46 to 113 milliseconds and a sentence took about a third of its own length to make. In an earlier run on a busy phone it fell up to 3.6 seconds behind, so the app keeps a buffer that grows and falls back to the phone's own voice.
 
 We don't copy the voice of a real person who hasn't agreed to it.
 
