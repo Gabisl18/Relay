@@ -29,6 +29,7 @@ Newest first. Each release is a Git tag.
 - Calls can go on for 40 turns instead of 9 once Twilio is upgraded, with no setting to change.
 - Put Relay on your phone's home screen, and see a picture when someone shares its link.
 - A new look, part 1: a green menu with your past chats and Relay's voice, a first page that fits on one screen, and a message box with the microphone and Send inside. Computers and phones each have their own layout.
+- A new look, part 2: the call plan is shorter, with one main button, and on a wide screen it's next to the chat. The list of calls stays next to the call you open.
 - Choose light or dark colors in Settings, or let Relay follow your device.
 - Relay talks in shorter sentences on calls, one thought at a time.
 - Relay reacts to what people say before it goes on, also while it waits for a yes to written notes.

@@ -43,6 +43,7 @@ async function practice(page: Page, mayGoLive = true) {
       : { transcript: `${opening}\nBusiness: Yes\nRelay: Usual voice.`, words: "Usual voice.", finished: false };
   } });
   await page.goto("/calls/live");
+  await page.getByRole("button", { name: "Practice first" }).click();
   await page.getByRole("button", { name: "Talk to Relay yourself" }).click();
   await expect(page.getByLabel("What the other person says")).toBeVisible();
   return { asked, google, choice: page.getByRole("checkbox", { name: "Try the live voice" }) };

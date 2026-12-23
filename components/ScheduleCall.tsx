@@ -45,9 +45,7 @@ export function ScheduleCall({ call, app, personAgreed, disabled, reload }: {
   }
 
   return (
-    <details className="rounded-xl border border-line px-4 py-3">
-      <summary className="cursor-pointer font-semibold">Schedule it for later</summary>
-      <form className="mt-3 space-y-3" onSubmit={(event) => { event.preventDefault(); void set(); }}>
+    <form className="space-y-3 rounded-xl border border-line p-4" onSubmit={(event) => { event.preventDefault(); void set(); }}>
         <div>
           <label htmlFor={id} className="font-medium">Day and time, on your clock</label>
           <input id={id} type="datetime-local" required className="field max-w-xs" value={time}
@@ -62,7 +60,6 @@ export function ScheduleCall({ call, app, personAgreed, disabled, reload }: {
         {disabled && !busy && <p className="text-sm text-soft">Check the box above first.</p>}
         {error && <Notice>{error}</Notice>}
       </form>
-    </details>
   );
 }
 

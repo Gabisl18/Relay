@@ -9,7 +9,7 @@ test("a call can wait for a time, from a Relay number", async ({ page }) => {
   await signIn(page);
   await pretend(page, { "schedule-call": (body) => { sent.push(body); return { ok: true }; } });
   await page.goto("/calls/planned");
-  await page.getByText("Schedule it for later").click();
+  await page.getByRole("button", { name: "Schedule it for later" }).click();
   await expect(page.getByText("your phone and this page can be off")).toBeVisible();
   const time = `${inTwoDays()}13:30`;
   await page.getByLabel("Day and time, on your clock").fill(time);
@@ -24,7 +24,7 @@ test.describe("in California", () => {
     await signIn(page);
     await pretend(page);
     await page.goto("/calls/planned"); // A California number.
-    await page.getByText("Schedule it for later").click();
+    await page.getByRole("button", { name: "Schedule it for later" }).click();
     await page.getByLabel("Day and time, on your clock").fill(`${inTwoDays()}09:00`);
     await expect(page.getByText("It will be about 6:00 AM where this number is from.")).toBeVisible();
     await page.getByLabel("Day and time, on your clock").fill(`${inTwoDays()}12:00`);
@@ -37,14 +37,14 @@ test("a friend's call needs the box first, and a scheduled call can be canceled"
   await signIn(page);
   await pretend(page, { "schedule-call": (body) => { sent.push(body); return { ok: true }; } });
   await page.goto("/calls/personal");
-  await page.getByText("Schedule it for later").click();
+  await page.getByRole("button", { name: "Schedule it for later" }).click();
   await page.getByLabel("Day and time, on your clock").fill(`${inTwoDays()}13:30`);
   await expect(page.getByRole("button", { name: "Schedule the call" })).toBeDisabled();
   await page.getByRole("checkbox").check();
   await expect(page.getByRole("button", { name: "Schedule the call" })).toBeEnabled();
   await page.goto("/calls/later");
   await expect(page.getByText(/Relay will call Dr\. Kim on .*Jan/)).toBeVisible();
-  await expect(page.getByText("Schedule it for later")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Schedule it for later" })).toHaveCount(0);
   await page.getByRole("button", { name: "Cancel this time" }).click();
   await expect.poll(() => sent).toEqual([{ callId: "later", action: "cancel" }]);
   await page.goto("/calls/missed");
@@ -58,7 +58,7 @@ test.describe("on a phone with the app", () => {
     await signIn(page);
     await pretend(page, { "schedule-call": (body) => { sent.push(body); return { appKey: "a1" }; } });
     await page.goto("/calls/planned?app=1");
-    await page.getByText("Schedule it for later").click();
+    await page.getByRole("button", { name: "Schedule it for later" }).click();
     await page.getByLabel("Day and time, on your clock").fill(`${inTwoDays()}13:30`);
     await page.getByRole("button", { name: "Schedule the call" }).click();
     await expect.poll(() => sent.map((body) => body.way)).toEqual(["phone"]);

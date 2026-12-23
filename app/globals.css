@@ -53,6 +53,13 @@
 .composer textarea { field-sizing: content; }
 [data-theme="dark"] .composer { background: var(--color-wash); }
 
+/* The plan or call that a chat is about. On a wide screen it's next to the chat, and elsewhere it's a card in it. */
+@media (min-width: 80rem) {
+  .page:has(.beside) { padding-right: 25rem; }
+  .beside { position: fixed; inset: 0 0 0 auto; display: flex; flex-direction: column; width: 25rem; overflow-y: auto; padding: 1.75rem 1.5rem 1.5rem; border-left: 1px solid var(--color-line); background: var(--color-paper); scrollbar-width: thin; }
+  .beside > article { flex: 1; border: 0; border-radius: 0; padding: 0; }
+}
+
 /* The menu on a phone. */
 .drawer { margin: 0; height: 100dvh; max-height: none; width: min(19rem, 85vw); max-width: none; background: var(--color-pine-dark); color: #fff; }
 .drawer::backdrop { background: #0009; }

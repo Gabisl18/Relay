@@ -16,7 +16,7 @@ export function Brief({ brief }: { brief: Known }) {
   return (
     <section aria-label="What Relay knows so far" className="rounded-2xl bg-wash p-5">
       <h2>What Relay knows so far</h2>
-      <dl className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+      <dl className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-1">
         {rows.map(([name, value, missing]) => (
           <div key={name}>
             <dt className="text-sm text-soft">{name}</dt>

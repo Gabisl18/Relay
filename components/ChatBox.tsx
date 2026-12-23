@@ -7,6 +7,7 @@ import { useAccount } from "@/components/AccountProvider";
 import { Brief } from "@/components/Brief";
 import { CallView } from "@/components/CallView";
 import { Icon } from "@/components/Icon";
+import { Logo } from "@/components/Logo";
 import { Notice } from "@/components/Notice";
 import { askForContacts, callTo, clean, findPerson, nameIn, type Person, pickPerson, withPerson } from "@/lib/contacts";
 import { chatPath, IN_APP } from "@/lib/store-app";
@@ -18,12 +19,16 @@ const DOING: Record<Exclude<Phase, "off">, string> = { listening: "Relay is list
 let goesOn: string | null = null; // A chat that started by talking. Its own page goes on talking.
 const drafts = new Map<string, string>(); // What isn't sent yet, for someone who looks at another page and comes back.
 
-function Bubble({ sender, children }: { sender: Message["sender"]; children: React.ReactNode }) {
-  const relay = sender === "relay";
+/** What the user said is in a bubble. Relay's answers are plain text, because they can be long. */
+function Words({ sender, children }: { sender: Message["sender"]; children: React.ReactNode }) {
+  if (sender === "user") return (
+    <p className="ml-auto w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-3xl rounded-br-md bg-wash px-4 py-2.5"><span className="sr-only">You: </span>{children}</p>
+  );
   return (
-    <p className={`w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-2.5 ${relay ? "rounded-bl-sm bg-pine text-white" : "ml-auto rounded-br-sm bg-wash"}`}>
-      <span className="sr-only">{relay ? "Relay: " : "You: "}</span>{children}
-    </p>
+    <div className="flex gap-3">
+      <Logo green className="size-6 shrink-0" />
+      <p className="min-w-0 whitespace-pre-wrap break-words"><span className="sr-only">Relay: </span>{children}</p>
+    </div>
   );
 }
 
@@ -185,12 +190,12 @@ export function ChatBox({ chatId }: { chatId?: string }) {
   const fine = <p className="pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 text-center text-sm text-balance text-soft">{!chatId && "You'll check the plan before Relay calls anyone. "}Leave out card numbers, Social Security numbers and private health details.</p>;
   const writing = sending ? (
     <>
-      <Bubble sender="user">{sending}</Bubble>
-      <p role="status" className="text-sm text-soft">Relay is writing…</p>
+      <Words sender="user">{sending}</Words>
+      <div className="flex gap-3 text-soft"><Logo green className="size-6 shrink-0 motion-safe:animate-pulse" /><p role="status">Relay is writing…</p></div>
     </>
   ) : asking && (
     <>
-      <Bubble sender="user">{asking.message}</Bubble>
+      <Words sender="user">{asking.message}</Words>
       <div ref={question} className="scroll-mb-48 rounded-2xl border border-line p-5" role="group" aria-label={asking.choices ? "Who do you mean?" : "Relay and your contacts"}>
         {asking.choices ? (
           <>
@@ -241,23 +246,24 @@ export function ChatBox({ chatId }: { chatId?: string }) {
 
   return (
     <section className="flex flex-1 flex-col">
-      <div className="space-y-4" role="log" aria-label="Chat with Relay">
+      <div className="space-y-6" role="log" aria-label="Chat with Relay">
         {messages.map((item) => (
           <div key={item.message_id} className="space-y-4">
-            <Bubble sender={item.sender}>{item.body}</Bubble>
-            {item.call_id && <CallView id={item.call_id} inChat replaced={item.message_id !== lastPlan} onLoaded={showLatest} />}
+            {/* On a wide screen the plan isn't below the message, but next to it. */}
+            <Words sender={item.sender}>{item.call_id ? item.body.replace("the plan below", "the plan") : item.body}</Words>
+            {item.call_id && <div className={item.message_id === lastPlan ? "beside" : ""}><CallView id={item.call_id} inChat replaced={item.message_id !== lastPlan} onLoaded={showLatest} /></div>}
           </div>
         ))}
         {writing}
       </div>
-      {!sending && !asking && knows && (
+      {!asking && knows && (
         <div className="mt-4 space-y-4">
-          {knows.suggestions.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {knows.suggestions.map((words) => <button key={words} type="button" className="btn-plain" onClick={() => void send(words)}>{words}</button>)}
+          {!sending && knows.suggestions.length > 0 && (
+            <div className="flex flex-wrap gap-2 sm:pl-9">
+              {knows.suggestions.map((words) => <button key={words} type="button" className="chip" onClick={() => void send(words)}>{words}</button>)}
             </div>
           )}
-          <Brief brief={knows} />
+          <div className="beside"><Brief brief={knows} /></div>
         </div>
       )}
       {error && <div className="mt-4"><Notice>{error}</Notice></div>}

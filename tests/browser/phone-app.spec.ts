@@ -10,7 +10,7 @@ test("one press starts the call for the app", async ({ page, context }) => {
   await pretend(page, { talk: (body) => { sent.push(body); return { transcript: "", finished: false, appKey: "a1" }; } });
   await page.goto("/calls/planned?app=1");
   await expect(page.getByRole("button", { name: "Call from my phone" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Call Luna Trattoria now" }).click();
+  await page.getByRole("button", { name: "Call now" }).click();
   await expect.poll(() => sent).toEqual([{ callId: "planned", action: "start", onPhone: true, personAgreed: false }]);
   // The browser remembers the app without ?app=1. A new tab, because the first one is busy opening the app.
   const tab = await context.newPage();

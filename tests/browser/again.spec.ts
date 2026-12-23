@@ -8,7 +8,7 @@ for (const [from, button] of [["failed", "Try again"], ["done", "Plan the real c
   await page.goto(`/calls/${from}`);
   await page.getByRole("button", { name: button }).click();
   await expect(page).toHaveURL(/\/calls\/planned$/);
-  await expect(page.getByText("Relay will open with")).toBeVisible();
+  await expect(page.getByText("Relay's first words")).toBeVisible();
   expect(sent).toEqual([`plan ${from}`]);
 });
 

@@ -64,7 +64,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </dialog>
         </>
       )}
-      <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
+      <div className="page flex min-h-dvh min-w-0 flex-1 flex-col">
         {inside ? (
           <header className="sticky top-0 z-20 flex items-center justify-between bg-paper px-2 pb-1 pt-[calc(0.25rem+env(safe-area-inset-top))] lg:hidden">
             <button className="btn-round" aria-label="Open the menu" aria-haspopup="dialog" onClick={() => setOpen(true)}><Icon name="menu" className="size-6" /></button>
@@ -73,7 +73,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </header>
         ) : <Header />}
         <main id="page" className={home ? "flex-1" : `mx-auto w-full flex-1 px-4 ${!inside ? "max-w-4xl py-10"
-          : chatting ? "flex max-w-[52rem] flex-col pt-3 lg:pt-8" : "max-w-5xl pb-[calc(2.5rem+env(safe-area-inset-bottom))] pt-4 lg:px-10 lg:pt-10"}`}>{children}</main>
+          : chatting ? "flex max-w-[52rem] flex-col pt-3 lg:pt-8" : `${path.startsWith("/calls/") ? "max-w-5xl xl:max-w-[90rem]" : "max-w-5xl"} pb-[calc(2.5rem+env(safe-area-inset-bottom))] pt-4 lg:px-10 lg:pt-10`}`}>{children}</main>
         {!inside && (
           <footer className="border-t border-line pb-[env(safe-area-inset-bottom)] text-sm text-soft">
             <div className={`mx-auto flex flex-wrap items-center justify-between gap-4 px-4 py-6 ${home ? "max-w-5xl" : "max-w-4xl"}`}>

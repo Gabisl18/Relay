@@ -14,10 +14,10 @@ The green menu has everything else: **New chat**, **Calls**, **Relay's voice**, 
 
 1. Type who to call and what you need. It can be any call you don't want to make: a doctor's office, a bill, a friend you have to cancel on. You can also choose an idea such as **Reserve a table**. Say so if the call is for someone else, such as your mother.
 2. Press Enter or the round button with the arrow, **Send**. Relay works out what kind of call it is and asks for what it needs to finish without you: the goal, the backup if that isn't possible, anything it shouldn't say or agree to, and the state the person is in. Tap a suggested answer, type your own, or say "skip". **What Relay knows so far** shows what it has understood.
-3. When Relay knows enough, a plan appears in the chat. Read the opening sentence, and open **Everything Relay will be told** for the full instructions.
+3. When Relay knows enough, a plan appears: next to the chat on a wide screen, and in the chat on a phone. Read Relay's first words, and open **Everything Relay will be told** for the full instructions.
 4. To change something, just say so. Relay makes a new plan.
 
-The plan also shows **What's allowed on this call**. Relay works out the purpose from what you wrote and the likely state from the area code or from what you said. In some states, or when the state is unknown, Relay asks before it takes notes and saves nothing the other person says until they agree. People keep their number when they move, so treat the state as a guess. This isn't legal advice.
+The plan also says how Relay handles this call. Choose **See what's allowed on this call** for all of it. Relay works out the purpose from what you wrote and the likely state from the area code or from what you said. In some states, or when the state is unknown, Relay asks before it takes notes and saves nothing the other person says until they agree. People keep their number when they move, so treat the state as a guess. This isn't legal advice.
 
 Before a real call to a person you know, check the box that says they told you a call from an AI is OK. Sales calls, surveys, fundraising and debt collection are practice only.
 
@@ -54,11 +54,11 @@ Leave out card numbers, Social Security numbers and private health details. Rela
 
 ## Run a practice call
 
-Choose **Run a practice call**. AI plays both Relay and the business, so nobody's phone rings and nothing is booked. It uses 1 credit.
+Choose **Practice first**, then **Run a practice call**. AI plays both Relay and the business, so nobody's phone rings and nothing is booked. It uses 1 credit.
 
 ## Talk to Relay yourself
 
-Choose **Talk to Relay yourself** to play the person who answers in a practice call. It uses 1 credit, and nobody's phone rings.
+Choose **Practice first**, then **Talk to Relay yourself** to play the person who answers in a practice call. It uses 1 credit, and nobody's phone rings.
 
 1. Relay speaks first. Allow the microphone if your browser asks.
 2. When you see "Relay is listening", answer as that person would. You can type your answer instead.
@@ -80,7 +80,7 @@ You see these choices only once the plan has a phone number. Relay can only prac
 
 Relay can call normal US numbers, up to 5 times a day for each user and twice a day to the same phone. There's also a daily limit for the whole site. You need to be signed in with Google.
 
-1. Choose the green **Call … now** button. The phone rings right away, so read the plan first. The other person sees Relay's number, and your phone isn't used.
+1. Choose the green **Call now** button. The phone rings right away, so read the plan first. The other person sees Relay's number, and your phone isn't used.
 2. Relay says that it's an AI. Then it tells the other person it's taking notes, or asks first, as shown on the plan. If they answer with something else, such as "Who is this?", Relay answers that and asks again, up to two times. If they say no, Relay ends the call, keeps nothing they said and returns your credit.
 3. Keep the page open to read the conversation as it happens, or come back later for the result.
 
@@ -94,7 +94,7 @@ If someone tells Relay not to call again, Relay can't call that number anymore, 
 
 ### Schedule a call for later
 
-1. On the plan, open **Schedule it for later** and choose a day and a time on your own clock, up to 30 days ahead. Relay warns you when it's very early or late where the number is from.
+1. On the plan, choose **Schedule it for later** and choose a day and a time on your own clock, up to 30 days ahead. Relay warns you when it's very early or late where the number is from.
 2. Choose **Schedule the call**. The plan and the **Calls** page then show the time.
 3. To change your mind, choose **Cancel this time**. You can also run the call right away.
 
@@ -125,7 +125,7 @@ This is new and still being tested. It needs an Android phone with the test app 
 
 1. Open **Relay Phone** and choose **Check this phone**. It tests the voice, the listening and the connection without calling anyone.
 2. Choose **Open Relay** in the app, and plan your call in the chat as usual.
-3. Choose the green **Call … now** button. The first time, the app asks whether to connect this phone to your account. After that, one press starts the call.
+3. Choose the green **Call now** button. The first time, the app asks whether to connect this phone to your account. After that, one press starts the call.
 4. Relay waits for a hello, talks, and hangs up. The page shows the conversation and the summary.
 
 If Relay recognizes voicemail, it leaves no message and you get your credit back. Many phones send unknown callers straight to voicemail, so ask people you know to save your number. If their phone asks who is calling, Relay says it's an AI calling for you and why, then waits for them to pick up.
@@ -167,7 +167,7 @@ The result appears in the chat: the outcome, what happened, key details and what
 
 ![The result in the chat](images/chat-result.png)
 
-**Calls**, in the menu, lists all your calls. Your past chats are below it.
+**Calls**, in the menu, lists all your calls. On a wide screen the list stays next to the call you open. Your past chats are below it.
 
 AI can make mistakes. Check important dates and prices against the transcript.
 

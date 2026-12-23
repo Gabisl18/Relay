@@ -9,7 +9,7 @@ const PAGES = [
   { path: "/dashboard", shows: "Reserve a table", signedIn: true },
   { path: "/chats/c1", shows: "Book dinner at Luna Trattoria.", signedIn: true },
   { path: "/chats/c2", shows: "What Relay knows so far", signedIn: true },
-  { path: "/calls/personal", shows: "Florida, from what you said", signedIn: true },
+  { path: "/calls/personal", shows: "Likely Florida.", signedIn: true },
   { path: "/calls", shows: "Luna Trattoria", signedIn: true },
   { path: "/calls/planned", shows: "What's allowed on this call", signedIn: true },
   { path: "/calls/done", shows: "What happened", signedIn: true },

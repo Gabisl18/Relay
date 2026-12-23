@@ -18,9 +18,9 @@ test("a real personal call waits for the person's yes, then takes one click", as
   await signIn(page);
   await pretend(page, { "place-call": (body) => { sent.push(body); return { ok: true }; } });
   await page.goto("/calls/personal");
-  const real = page.getByRole("button", { name: "Call Maya now" });
+  const real = page.getByRole("button", { name: "Call now" });
   await expect(real).toBeDisabled();
-  await expect(real).toContainText("Check the box above first.");
+  await expect(real).toHaveAccessibleDescription(/^Check the box above first\./);
   await page.getByRole("checkbox").check();
   await real.click();
   await expect.poll(() => sent).toEqual([{ callId: "personal", mode: "real", personAgreed: true }]);
@@ -31,7 +31,7 @@ for (const height of [900, 600]) test(`a refused call says why, right under the 
   await signIn(page);
   await pretend(page); // Every function answers with an error.
   await page.goto("/calls/planned");
-  const button = page.getByRole("button", { name: "Call Luna Trattoria now" });
+  const button = page.getByRole("button", { name: "Call now" });
   await button.click();
   const error = page.getByText("Not in this test.");
   await expect(error).toBeInViewport();
