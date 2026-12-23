@@ -49,7 +49,7 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 
 | Function | What it does | Who may call it |
 |---|---|---|
-| `chat` | Answers a message and makes a plan when it can | A signed-in user, 60 messages a day |
+| `chat` | Answers a message and makes a plan when it can | A signed-in user, 200 messages a day |
 | `choose-number` | Puts the business the user chose from Google's matches into the plan. The browser sends only which match | Its owner, while the call is planned |
 | `place-call` | Runs a planned call | Its owner. Real calls need a Google account and stay inside the daily limits, or need an approved email and number while `REAL_CALLS_PER_DAY` isn't set |
 | `check-call` | Checks a call in progress | Its owner |
@@ -107,7 +107,7 @@ These database functions do a check and a change together, so two requests at on
 | A fake payment message | The webhook checks Stripe's signature |
 | Someone fakes what was said on a call | `call-turn` needs that call's secret key and works only while the call is going |
 | Another website makes the user's phone dial | The app takes a call only with a key from Relay's server, and asks before it works for a new account |
-| High AI costs | 60 messages and 200 voice lines a day per user, and each call costs a credit. `speak` takes a line number, not words, so nobody can use it to read other text |
+| High AI costs | 200 messages and 200 voice lines a day per user, and each call costs a credit. `speak` takes a line number, not words, so nobody can use it to read other text |
 | Card or Social Security numbers in a message | The server refuses them |
 
 Before Relay has real users or real payments, a security professional should review it.

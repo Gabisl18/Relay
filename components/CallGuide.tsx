@@ -29,7 +29,7 @@ export function CallGuide() {
       <section className="rounded-2xl border border-line bg-wash p-6">
         <h2 className="text-2xl tracking-tight">Good to know</h2>
         <ul className="mt-3 list-disc space-y-1.5 pl-5 text-soft">
-          <li>Chatting is free, up to 60 messages a day. Only calls use credits.</li>
+          <li>Chatting is free, up to 200 messages a day. Only calls use credits.</li>
           <li>If a call doesn&apos;t go through, you get your credit back.</li>
           <li>AI can make mistakes, so check important dates and prices against the transcript.</li>
           <li>You can delete your chats and calls at any time.</li>
