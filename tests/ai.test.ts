@@ -1,6 +1,6 @@
 import { PDFDocument } from "pdf-lib";
 import { expect, test } from "vitest";
-import { BEFORE_PLAN, chat, planCall, practiceCall, summarizeCall } from "../supabase/functions/_shared/ai";
+import { BEFORE_PLAN, wrongNumber, chat, planCall, practiceCall, summarizeCall } from "../supabase/functions/_shared/ai";
 import { buildReport } from "../supabase/functions/_shared/report";
 
 // A stand-in for the AI service, so the tests need no key and cost nothing.
@@ -91,4 +91,13 @@ test("the goal, the backup and the limits reach the call even if the AI's plan l
   expect(instructions).toContain("Goal: Cancel today\nDon't say or agree to: Don't accept an offer");
   expect(instructions).not.toContain("Skipped");
   expect(instructions.indexOf("RULES THAT ALWAYS APPLY")).toBeGreaterThan(instructions.indexOf("Goal:")); // The rules come last.
+});
+
+test("a wrong phone number stops the plan until the user fixes it or skips it", async () => {
+  const answer = { reply: "Ready.", ready: true, business_name: "Dana", task: "Remind Dana to submit", purpose: "personal", goal: "Remind", backup: "None", phone_number: "+1212555012" };
+  const first = [{ sender: "user" as const, body: "Call me at 212555012" }];
+  expect(await chat({ openai: "k" }, "Dana", first, fakeAi(answer).fetcher)).toMatchObject({ ready: false, reply: wrongNumber(9) });
+  const next = (body: string) => chat({ openai: "k" }, "Dana", [...first, { sender: "relay", body: wrongNumber(9) }, { sender: "user", body }], fakeAi(answer).fetcher);
+  expect((await next("212 555 0123")).ready).toBe(true);
+  expect((await next("Practice without a number")).ready).toBe(true);
 });

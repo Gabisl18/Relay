@@ -1,6 +1,6 @@
 // The AI features: chat, plan a call, act out a practice call, talk on a real call, and summarize a call.
 // Uses OpenAI when OPENAI_API_KEY is set, and Google Gemini otherwise.
-import { PURPOSES, QUESTIONS, readPurpose, readState, rulesFor, stricterPurpose, type Purpose } from "./calling-rules.ts";
+import { phoneIn, PURPOSES, QUESTIONS, readPurpose, readState, rulesFor, stricterPurpose, type Purpose } from "./calling-rules.ts";
 import { agreedToNotes, ASK_LINE, linesOf, NOT_SAVED, NOTES_LINE, openingLine, safetyRules, saidGoodbye, UserError } from "./rules.ts";
 
 export type AiKeys = { openai?: string; gemini?: string; openaiModel?: string; geminiModel?: string };
@@ -100,7 +100,8 @@ Step 3. When you know who and the goal, and have asked about the rest once, make
 Rules for the chat:
 - Talk like a helpful person, not a form. Keep replies to one to three short sentences, with at most two questions. Don't ask for things the user already said, and don't guess them.
 - You can also answer questions about calls: what usually happens, what to say, what the options are, what you may do. Say when you aren't sure. For anything unrelated to a call, say briefly what you can help with.
-- The phone number is needed only for a real call, not for a practice call.
+- The phone number is needed only for a real call, not for a practice call. If the user already typed one, don't ask for it again.
+- If the user asks you to call them ("call me"), they are the person to call and they agree to it. Don't ask who it is, whether they agree, or whether to mention their name.
 - Set ready to true when the plan can be made (step 3), or when the user changes an earlier plan. A plan card with buttons then appears under your reply. Otherwise set ready to false. After a plan or a finished call, set it to true again only if the user wants a change or another call.
 - You can't start a call. Only the user can, with the buttons on the plan card. Never offer to call or ask whether you should call now. When ready is true, end with: "Check the plan below, then choose a button to start." Never say that a call is happening or happened unless a [Call record] says so.
 - Never ask for card, bank or Social Security numbers, full account numbers, passwords or private health details.
@@ -116,6 +117,10 @@ Fields, always about the call you are preparing now. Use an empty string for any
 
 /** Asked by code when the AI wants to plan at once, so the user hears about the backup and the limits. */
 export const BEFORE_PLAN = "One thing before I plan it, because you won't be on the call: what should I accept if that isn't possible, and is there anything I shouldn't say or agree to?";
+
+/** Code checks the number, because the AI doesn't notice a missing digit. */
+export const wrongNumber = (digits: number) =>
+  `That phone number doesn't look right${digits === 10 ? "" : `: it has ${digits} digits`}. US numbers have 10 digits, like 212 555 0123. What's the full number?`;
 
 export async function chat(keys: AiKeys, userName: string, turns: ChatTurn[], fetcher?: typeof fetch): Promise<ChatReply> {
   const history = turns.map((turn) => `${turn.sender === "user" ? "User" : "Relay"}: ${turn.body}`).join("\n");
@@ -145,6 +150,12 @@ export async function chat(keys: AiKeys, userName: string, turns: ChatTurn[], fe
     ready = false;
     reply = BEFORE_PLAN;
     brief.suggestions = ["Skip"];
+  }
+  const phone = phoneIn(turns[turns.length - 1].body);
+  if (phone && "wrong" in phone) {
+    ready = false;
+    reply = wrongNumber(phone.wrong);
+    brief.suggestions = ["Practice without a number"];
   }
   if (ready) brief.suggestions = [];
   return { reply, businessName, task, brief, phoneNumber: asText(result.phone_number), ready };

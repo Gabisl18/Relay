@@ -4,6 +4,7 @@
 // - Recording: https://recordinglaw.com/united-states-recording-laws/ and
 //   https://ktslaw.com/en/Blog/GlobalPrivacy-and-CybersecurityLaw/2024/7/Wiretap-Laws-in-the-United-States
 // - AI voices and sales calls: https://www.law.cornell.edu/cfr/text/47/64.1200
+import { numberFromUser } from "./rules.ts";
 import { AREA_CODES } from "./area-codes.ts";
 
 export const PURPOSES = {
@@ -54,6 +55,34 @@ const TOLL_FREE = ["800", "833", "844", "855", "866", "877", "888"];
 export function isUsNumber(number: string): boolean {
   const [, area, exchange] = number.match(/^\+1(\d{3})([2-9]\d{2})\d{4}$/) ?? [];
   return !!area && exchange !== "976" && (TOLL_FREE.includes(area) || Object.values(AREA_CODES).some((codes) => codes.split(" ").includes(area)));
+}
+
+const NOT_A_PHONE = /\b(account|reference|confirmation|policy|order|case|member|ticket|invoice|id|zip|code)\b[^\d]*$/i;
+
+/** Looks for a phone number in one message. "wrong" means it looks like one, but can't be right, such as one with a digit missing. */
+export function phoneIn(message: string): { number: string } | { wrong: number } | null {
+  let wrong: number | null = null;
+  const words = message.replace(/\b\d{1,4}([/-])\d{1,2}\1\d{1,4}\b/g, " "); // Dates aren't phone numbers.
+  for (const match of words.matchAll(/\+?\(?\d[\d\s().-]{5,}\d/g)) {
+    const digits = match[0].replace(/\D/g, "");
+    if (digits.length > 15 || NOT_A_PHONE.test(words.slice(0, match.index).slice(-40))) continue;
+    if (match[0].startsWith("+") && !digits.startsWith("1")) return { number: `+${digits}` };
+    const number = `+${digits.length === 10 ? "1" : ""}${digits}`;
+    if (isUsNumber(number)) return { number };
+    wrong ??= digits.length;
+  }
+  return wrong ? { wrong } : null;
+}
+
+/** The number to call: the AI's reading if the user really typed it and it can exist, or else the last good one they typed. */
+export function phoneFromChat(found: string, userMessages: string[]): string | null {
+  const read = numberFromUser(found, userMessages);
+  if (read && (!read.startsWith("+1") || isUsNumber(read))) return read;
+  for (const message of [...userMessages].reverse()) {
+    const typed = phoneIn(message);
+    if (typed && "number" in typed) return typed.number;
+  }
+  return null;
 }
 
 export type Rules = {

@@ -184,7 +184,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
         <p className="mt-2 max-w-2xl text-soft">{call.task}</p>
       </div>
 
-      {error && <Notice>{error}</Notice>}
+      {error && call.status !== "planned" && <Notice>{error}</Notice>}
 
       {call.status === "planned" && replaced && <p className="text-sm text-soft">There&apos;s a newer plan below.</p>}
 
@@ -207,6 +207,9 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
           ) : (
             <div>
               <h2>Choose how to run it</h2>
+              {!call.phone_number && rules.realCall && (
+                <p className="mt-3 rounded-lg bg-sun/30 px-4 py-3">This plan has no phone number, so Relay can&apos;t make a real call. {inChat ? "Send the full number below, like 212 555 0123." : "Go back to the chat and send the full number, like 212 555 0123."}</p>
+              )}
               <div className="mt-3 space-y-2">
                 {real && rules.needsYes && (
                   <label className="flex items-start gap-3 px-4 pb-2">
@@ -227,6 +230,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
                   </Choice>
                 )}
               </div>
+              {error && <div className="mt-3"><Notice>{error}</Notice></div>}
               {placing && (
                 <p role="status" className="mt-4 rounded-lg bg-sun/30 px-4 py-3">
                   {placing === "practice" ? "The practice call is running. You'll be able to listen to it when it ends." : "Relay is dialing…"}

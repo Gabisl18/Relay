@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { firstWords, planCall, takeTurn } from "../supabase/functions/_shared/ai";
 import { AREA_CODES } from "../supabase/functions/_shared/area-codes";
-import { isUsNumber, readState, rulesFor, stricterPurpose } from "../supabase/functions/_shared/calling-rules";
+import { isUsNumber, phoneFromChat, phoneIn, readState, rulesFor, stricterPurpose } from "../supabase/functions/_shared/calling-rules";
 import { agreedToNotes, ASK_LINE, NOTES_LINE } from "../supabase/functions/_shared/rules";
 
 const ai = (result: unknown) =>
@@ -87,4 +87,19 @@ test("the stricter of the two purposes counts, and personal calls need the perso
 test("calls Relay pays for go only to normal US numbers", () => {
   for (const good of ["+12125550123", "+18005550123"]) expect(isUsNumber(good)).toBe(true);
   for (const bad of ["+19005550123", "+12129765555", "+14165550123", "+447700900123", "+1911", "+12121550123"]) expect(isUsNumber(bad)).toBe(false);
+});
+
+test("a phone number with a missing digit is noticed, and other numbers aren't mistaken for one", () => {
+  expect(phoneIn("Call me at 212555012 and remind me")).toEqual({ wrong: 9 });
+  expect(phoneIn("Call me at +1 212 555 012")).toEqual({ wrong: 10 });
+  for (const good of ["Call (212) 555-0123 today", "2125550123", "1-212-555-0123", "it's +12125550123."]) expect(phoneIn(good)).toEqual({ number: "+12125550123" });
+  expect(phoneIn("+44 7700 900123")).toEqual({ number: "+447700900123" });
+  for (const none of ["A table for 4 at 7 on 2026-12-23", "My account number is 123456789", "Friday, 6:30 or 7:30", "12/23/2026 at 7"]) expect(phoneIn(none)).toBeNull();
+});
+
+test("the call goes to a number that can exist and that the user typed", () => {
+  expect(phoneFromChat("+1212555012", ["Call me at 212555012", "sorry, 212 555 0123"])).toBe("+12125550123");
+  expect(phoneFromChat("", ["Call 212 555 0123", "Skip"])).toBe("+12125550123");
+  expect(phoneFromChat("+1212555012", ["Call me at 212555012", "Skip"])).toBeNull();
+  expect(phoneFromChat("+13105550123", ["Call the restaurant"])).toBeNull();
 });
