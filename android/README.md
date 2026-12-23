@@ -1,12 +1,10 @@
 # Relay Phone (test)
 
-A small Android app that answers one question: can Relay speak and listen on a call made through your own SIM?
-
-It calls a number and waits for a hello. If voicemail answers, it hangs up without a message. Otherwise it says it's an AI, listens for 6 seconds and repeats what it heard. If the other person hears both, it works.
+An Android app that makes Relay's calls through your own SIM, without a phone company in between. You plan the call on Relay's website, and the app calls, listens and talks.
 
 ## What you need
 
-- An Android phone with Android 14 or newer. The method was reported to work on a Pixel 11 Pro. On a Pixel 11, calling and speaking into the line worked. We haven't talked with a person yet.
+- An Android phone with Android 14 or newer. The method was reported to work on a Pixel 11 Pro. On a Pixel 11, calling and speaking into the line worked. We haven't finished a conversation with a person yet.
 - [Android Studio](https://developer.android.com/studio), to put the app on the phone.
 - [Shizuku](https://shizuku.rikka.app/), which gives the app the extra permission for call sound. Start it again after each phone restart.
 
@@ -15,7 +13,9 @@ It calls a number and waits for a hello. If voicemail answers, it hangs up witho
 1. In Android Studio, open this folder and wait until it finishes loading.
 2. Turn on **Developer options** and **USB debugging** on the phone, and connect it with a cable or with **Pair Devices Using Wi-Fi**.
 3. Press **Run**.
-4. Install Shizuku on the phone, start it, and allow Relay Phone when it asks.
+4. Install Shizuku on the phone, and start it.
+5. Open Relay Phone and press **Check this phone**. Allow what it asks for. It doesn't call anyone.
+6. Press **Open Relay**, plan a call, and press its call button.
 
 If the build says "Unable to establish loopback connection" on Windows, set `JAVA_TOOL_OPTIONS` to `-Djdk.net.unixdomain.tmpdir=` and a short folder path without spaces.
 
@@ -23,17 +23,21 @@ To run the tests: `./gradlew testDebugUnitTest`.
 
 ## How it works
 
-- `MainActivity.kt`: the screen. It checks the number, makes Relay's voice, and places the call.
-- `CallSound.kt`: the helper. Shizuku runs it with developer permissions. It waits for the answer, speaks, listens and hangs up.
-- `Voice.kt`: small sound and phone number functions, with tests in `VoiceTest.kt`.
+- `MainActivity.kt`: the screen. It takes a call from the website, checks the phone and starts the call.
+- `CallService.kt`: runs one call from start to end.
+- `Conversation.kt`: whose turn it is, and when to stop.
+- `PhoneLine.kt`: turns the call's sound into turns. `PhoneVoice.kt` turns speech into text and text into speech, on the phone.
+- `RelayServer.kt`: asks Relay online what to say next. The AI and the rules are there, not in the app.
+- `CallSound.kt`: the helper. Shizuku runs it with developer permissions, and `Helper.kt` connects to it. It waits for the answer, passes sound both ways and hangs up.
+- `Voice.kt`: small sound and phone number functions.
 
 ## Rules
 
 - Every call opens by saying it's an AI.
 - Only call people who said yes to a call from an AI.
 - The app refuses 911 and other short numbers.
-- Nothing the other person says is saved.
-- A person presses Call. The app never calls by itself.
+- The app saves no sound and no words. Relay's website saves the transcript, if the person allowed notes.
+- A call starts only after a press on the website. A new account also needs a yes in the app.
 
 ## Limits
 

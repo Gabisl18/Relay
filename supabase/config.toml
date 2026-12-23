@@ -15,3 +15,7 @@ verify_jwt = false
 # Twilio has no Relay login either. This function checks the secret key in its address.
 [functions.call-turn]
 verify_jwt = false
+
+# The phone app has no Relay login either. This function checks the key for the one call it names.
+[functions.phone-call]
+verify_jwt = false

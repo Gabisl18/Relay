@@ -4,7 +4,7 @@ import { type AiKeys, summarizeCall } from "./ai.ts";
 import { buildReport } from "./report.ts";
 import { rulesFor } from "./calling-rules.ts";
 import { agreedToNotes, linesOf, numberToCall, UserError } from "./rules.ts";
-import type { TwilioKeys } from "./twilio.ts";
+import { callKey, type TwilioKeys } from "./twilio.ts";
 
 export const env = (name: string) => Deno.env.get(name)?.trim() || undefined;
 
@@ -52,23 +52,45 @@ export const reply = (body: unknown, status = 200) =>
 
 type Context = { user: User; db: SupabaseClient; body: Record<string, unknown> };
 
-/** Runs a function only for a signed-in user, and turns errors into clear replies. */
-export function serveUser(handler: (context: Context) => Promise<unknown>) {
+/** Answers POST requests, and turns errors into clear replies. */
+function serve(handler: (request: Request, db: SupabaseClient) => Promise<unknown>) {
   Deno.serve(async (request) => {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     try {
       if (request.method !== "POST") throw new UserError("Use POST.", 405);
-      const db = adminClient();
-      const token = request.headers.get("Authorization")?.replace(/^Bearer /i, "") ?? "";
-      const { data, error } = await db.auth.getUser(token);
-      if (error || !data.user) throw new UserError("Please sign in again.", 401);
-      const body = await request.json().catch(() => ({}));
-      return reply(await handler({ user: data.user, db, body: body ?? {} }));
+      return reply(await handler(request, adminClient()));
     } catch (error) {
       if (error instanceof UserError) return reply({ error: error.message }, error.status);
       console.error(error);
       return reply({ error: "Something went wrong on our side. Try again." }, 500);
     }
+  });
+}
+
+const bodyOf = async (request: Request): Promise<Record<string, unknown>> => (await request.json().catch(() => null)) ?? {};
+
+/** Runs a function only for a signed-in user. */
+export function serveUser(handler: (context: Context) => Promise<unknown>) {
+  serve(async (request, db) => {
+    const token = request.headers.get("Authorization")?.replace(/^Bearer /i, "") ?? "";
+    const { data, error } = await db.auth.getUser(token);
+    if (error || !data.user) throw new UserError("Please sign in again.", 401);
+    return handler({ user: data.user, db, body: await bodyOf(request) });
+  });
+}
+
+/** Lets the phone app work on one call. Only our server can make this key. */
+export const appKey = (callId: string) => callKey(secretKey(), `app:${callId}`);
+
+/** Runs a function only for the phone app, with the key for the call it names. */
+export function serveApp(handler: (context: { call: Record<string, any>; db: SupabaseClient; body: Record<string, unknown> }) => Promise<unknown>) {
+  serve(async (request, db) => {
+    const body = await bodyOf(request);
+    const callId = typeof body.callId === "string" ? body.callId : "";
+    if (!/^[0-9a-f-]{36}$/.test(callId) || body.key !== await appKey(callId)) throw new UserError("This phone isn't allowed to make that call.", 403);
+    const call = must(await db.from("calls").select("*").eq("call_id", callId).maybeSingle());
+    if (!call) throw new UserError("That call doesn't exist.", 404);
+    return handler({ call, db, body });
   });
 }
 

@@ -2,6 +2,7 @@
 
 import type { Session } from "@supabase/supabase-js";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { noticePhoneApp } from "@/lib/phone-app";
 import { messageOf, supabase } from "@/lib/supabase";
 import type { Profile } from "@/lib/types";
 
@@ -28,6 +29,8 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [error, setError] = useState<string | null>(null);
   const userId = session?.user.id;
+
+  useEffect(noticePhoneApp, []); // Before signing in, which drops the rest of the address.
 
   useEffect(() => {
     try {

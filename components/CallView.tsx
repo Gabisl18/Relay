@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useAccount } from "@/components/AccountProvider";
+import { AppCall } from "@/components/AppCall";
 import { Icon } from "@/components/Icon";
 import { Notice } from "@/components/Notice";
 import { StatusLabel } from "@/components/StatusLabel";
 import { startOnPhone, startTalking, TalkCall } from "@/components/TalkCall";
 import { Transcript } from "@/components/Transcript";
+import { appLink, hasPhoneApp, saveKey } from "@/lib/phone-app";
 import { callFunction, messageOf, supabase } from "@/lib/supabase";
 import type { Call } from "@/lib/types";
 import { rulesFor, type Rules } from "@/supabase/functions/_shared/calling-rules";
@@ -78,6 +80,8 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
   const [error, setError] = useState<string | null>(null);
   const [agreed, setAgreed] = useState(false);
   const [hangUp, setHangUp] = useState(false);
+  const [app, setApp] = useState(false); // The Relay Phone app is on this phone.
+  useEffect(() => setApp(hasPhoneApp()), []);
 
   const load = useCallback(async () => {
     const { data, error: problem } = await supabase().from("calls").select("*").eq("call_id", id).maybeSingle();
@@ -146,6 +150,17 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
       await Promise.all([load(), refreshProfile()]);
     }
     if (inChat) router.push(`/calls/${id}`); // The chat's own message box would be confusing during a call.
+  });
+
+  /** One press: the app opens and calls right away. */
+  const callInApp = () => act(async () => {
+    try {
+      const { appKey } = await startOnPhone(id, agreed);
+      saveKey(id, appKey);
+      window.location.href = appLink(id, appKey, window.location.origin);
+    } finally {
+      await Promise.all([load(), refreshProfile()]);
+    }
   });
 
   const download = () => act(async () => {
@@ -218,13 +233,13 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
                   </label>
                 )}
                 {real && (
-                  <Choice main icon="phone" title={`Call ${call.business_name} now`} disabled={busy || waiting} onClick={() => void place("real")}>
-                    {waiting ? "Check the box above first." : `Rings ${call.phone_number} right away. Relay does all the talking, and your phone isn't used.`}
+                  <Choice main icon="phone" title={`Call ${call.business_name} now`} disabled={busy || waiting} onClick={() => void (app ? callInApp() : place("real"))}>
+                    {waiting ? "Check the box above first." : `Rings ${call.phone_number} right away${app ? " from your own number. Relay does all the talking." : ". Relay does all the talking, and your phone isn't used."}`}
                   </Choice>
                 )}
                 <Choice main={!real} icon="mic" title="Talk to Relay yourself" disabled={busy} onClick={() => void talk()}>Practice: you play the person who answers, out loud or by typing. Nobody&apos;s phone rings.</Choice>
                 <Choice icon="play" title="Run a practice call" disabled={busy} onClick={() => void place("practice")}>The AI plays both sides, and you listen to it afterwards. Nobody&apos;s phone rings.</Choice>
-                {real && (
+                {real && !app && (
                   <Choice icon="phone" title="Call from my phone" disabled={busy || waiting} onClick={() => void talk(true)}>
                     {waiting ? "Check the box above first." : "They see your number. You start the call yourself, on a phone connected to this computer. Still being tested."}
                   </Choice>
@@ -242,7 +257,9 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
         </section>
       )}
 
-      {talking && (inChat
+      {talking && (app && call.mode === "real"
+        ? <AppCall callId={id} name={call.business_name} text={call.transcript!} reload={load} />
+        : inChat
         ? <Link href={`/calls/${id}`} className="btn">Go to the call</Link>
         : <TalkCall callId={id} saved={call.transcript!} phone={call.mode === "real" ? call.phone_number! : undefined}
             onEnded={() => { setHangUp(call.mode === "real"); return load(); }} />)}

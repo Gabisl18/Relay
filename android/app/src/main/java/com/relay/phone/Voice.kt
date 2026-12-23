@@ -2,12 +2,12 @@ package com.relay.phone
 
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.sin
 
 /** Sound on the call: 16,000 numbers a second, one channel, 2 bytes each. */
 const val RATE = 16_000
+const val FRAME = RATE / 50 * 2 // 20 milliseconds of sound.
+const val TAG = "RelayPhone"
 
 /** Returns +1 and 10 digits for a normal US number, or null. This also refuses 911 and other short numbers. */
 fun usNumber(text: String): String? {
@@ -88,7 +88,29 @@ class AnswerCheck {
     }
 }
 
-fun beep(): ByteArray = toBytes(ShortArray(RATE / 4) { (sin(2 * PI * 660 * it / RATE) * 6000).toInt().toShort() })
+/**
+ * Finds where the other person starts and stops talking, 20 milliseconds at a time.
+ * It learns how loud the line is when nobody talks, so a noisy street doesn't count as words.
+ */
+class TalkDetector {
+    enum class Change { START, END }
+
+    private var noise = 100.0
+    private var loud = 0
+    private var quiet = 0
+    private var talking = false
+
+    fun add(loudness: Int): Change? {
+        val talk = loudness > maxOf(TALKING.toDouble(), noise * 3)
+        // Noise is learned slowly while it's quiet, and even slower during talk, in case the talk is really noise.
+        noise += (loudness - noise) * (if (talk) 0.002 else 0.05)
+        loud = if (talk) loud + 1 else maxOf(0, loud - 1)
+        quiet = if (talk) 0 else quiet + 1
+        if (!talking && loud >= 5) { talking = true; return Change.START }
+        if (talking && quiet >= 45) { talking = false; loud = 0; return Change.END } // 900 milliseconds.
+        return null
+    }
+}
 
 fun silence(milliseconds: Int) = ByteArray(RATE * 2 * milliseconds / 1000 / 2 * 2)
 

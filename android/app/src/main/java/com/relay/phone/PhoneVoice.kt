@@ -1,0 +1,111 @@
+package com.relay.phone
+
+import android.content.Context
+import android.content.Intent
+import android.media.AudioFormat
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.ParcelFileDescriptor
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import java.io.File
+import java.io.IOException
+import java.util.Locale
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
+
+/** The phone's own voice and hearing. Both are free. Use them from a background thread: each call waits for its result. */
+class PhoneVoice(private val context: Context) {
+    private val main = Handler(Looper.getMainLooper())
+    private val speaker: TextToSpeech
+    private var recognizer: SpeechRecognizer? = null
+    /** True when the words are understood on the phone, without sending the sound anywhere. */
+    val onDevice = SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
+
+    init {
+        val ready = CompletableFuture<Int>()
+        speaker = TextToSpeech(context) { ready.complete(it) }
+        if (ready.get(10, TimeUnit.SECONDS) != TextToSpeech.SUCCESS) throw IOException("This phone's voice didn't start.")
+        speaker.setLanguage(Locale.US)
+    }
+
+    /** Turns Relay's words into sound for the call. */
+    fun make(words: String): ByteArray {
+        val file = File.createTempFile("words", ".wav", context.cacheDir)
+        try {
+            val done = CompletableFuture<Boolean>()
+            speaker.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(id: String) = Unit
+                override fun onDone(id: String) { if (id == file.name) done.complete(true) }
+                @Deprecated("Android still requires it") override fun onError(id: String) { done.complete(false) }
+            })
+            speaker.synthesizeToFile(words, Bundle(), file, file.name)
+            if (!done.get(20, TimeUnit.SECONDS)) throw IOException("The phone couldn't make Relay's voice.")
+            return wavToCallSound(file.readBytes())
+        } finally {
+            file.delete()
+        }
+    }
+
+    /** Turns the other person's sound into words. Returns "" when there were none. */
+    fun understand(sound: ByteArray): String {
+        val heard = CompletableFuture<String>()
+        val (read, write) = ParcelFileDescriptor.createPipe()
+        thread(name = "relay-hearing") {
+            // The phone may stop reading early, and that's fine.
+            runCatching { ParcelFileDescriptor.AutoCloseOutputStream(write).use { it.write(sound); it.write(silence(600)) } }
+        }
+        val ask = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US")
+            .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, read)
+            .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1)
+            .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
+            .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, RATE)
+        main.post {
+            try {
+                val ears = recognizer ?: (if (onDevice) SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+                    else SpeechRecognizer.createSpeechRecognizer(context)).also { recognizer = it }
+                ears.setRecognitionListener(object : RecognitionListener {
+                    override fun onResults(results: Bundle?) {
+                        heard.complete(results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: "")
+                    }
+                    override fun onError(error: Int) {
+                        if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) heard.complete("")
+                        else heard.completeExceptionally(IOException("The phone couldn't turn speech into words (code $error)."))
+                    }
+                    override fun onReadyForSpeech(params: Bundle?) = Unit
+                    override fun onBeginningOfSpeech() = Unit
+                    override fun onRmsChanged(rmsdB: Float) = Unit
+                    override fun onBufferReceived(buffer: ByteArray?) = Unit
+                    override fun onEndOfSpeech() = Unit
+                    override fun onPartialResults(partialResults: Bundle?) = Unit
+                    override fun onEvent(eventType: Int, params: Bundle?) = Unit
+                })
+                ears.startListening(ask)
+            } catch (e: RuntimeException) {
+                heard.completeExceptionally(e)
+            }
+        }
+        try {
+            return heard.get(15, TimeUnit.SECONDS).trim()
+        } catch (e: java.util.concurrent.ExecutionException) {
+            throw IOException(e.cause?.message ?: "The phone couldn't turn speech into words.")
+        } catch (e: java.util.concurrent.TimeoutException) {
+            main.post { recognizer?.cancel() }
+            throw IOException("The phone took too long to turn speech into words.")
+        } finally {
+            read.close()
+        }
+    }
+
+    fun close() {
+        speaker.shutdown()
+        main.post { recognizer?.destroy(); recognizer = null }
+    }
+}

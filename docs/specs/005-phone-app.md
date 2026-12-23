@@ -8,29 +8,30 @@ Relay calls any number from the user's own phone and number, with one button and
 
 ## What the user sees
 
-- The test app has a name, a phone number, a box to confirm the person said yes, and **Call now**.
-- Relay waits for a hello. If voicemail answers, it hangs up without a message. Otherwise it says it's an AI, listens, and repeats what it heard.
+- The user opens Relay's website on the phone and plans a call in the chat. **Call … now** opens the app, which calls right away.
+- The first call from each Relay account needs a yes in the app. After that, one press is enough.
+- Relay waits for a hello. If voicemail answers, it hangs up without a message. Otherwise it holds the conversation and hangs up.
+- The website shows the conversation, then the summary.
+- **Check this phone** tests everything except a real call.
 
 ## Changes
 
 - Database: none.
-- Code: a separate Android app in `android/`. The website doesn't use it yet.
+- App: `android/` calls, finds where each person starts and stops talking, and uses the phone's own speech recognition and voice.
+- Functions: `talk` returns a key when a real call starts. The new `phone-call` lets the app get the plan, send what it heard and end the call. The key works for that one call, only while it's going.
+- Website: a browser opened by the app remembers it, and its call button uses the app.
 - Services and keys: none. The phone needs [Shizuku](https://shizuku.rikka.app/), which gives the app permission to use the call's sound.
 
 ## What we know
 
 - On a Pixel 11 with Android 17, the app places calls through the SIM and sends its voice into the line.
-- Not proven yet: a conversation with a person. The first four calls were probably answered by voicemail.
+- Not proven yet: hearing the other person well enough, and a whole conversation with a person.
 - Google Play won't accept an app that works this way. A version for many people still needs a phone company.
-
-## Steps
-
-1. A person answers, hears Relay, and hears their own words back.
-2. The app listens and answers with Relay's AI, under the same rules as other calls.
-3. A call planned in the chat starts on the phone with one button.
 
 ## How to check it
 
-- A person who says hello hears the whole test.
-- Voicemail gets no message.
+- **Check this phone** says the phone is ready.
+- A person who says hello can finish a short call with Relay, and the summary appears on the website.
+- Voicemail gets no message, and the credit comes back.
 - 911, short numbers and numbers with a missing digit are refused.
+- A link from another account doesn't call without a yes in the app.

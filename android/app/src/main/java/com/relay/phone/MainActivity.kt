@@ -2,219 +2,192 @@ package com.relay.phone
 
 import android.Manifest
 import android.app.Activity
-import android.content.ComponentName
-import android.content.ServiceConnection
+import android.app.AlertDialog
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
-import android.os.IBinder
 import android.os.Looper
-import android.speech.tts.TextToSpeech
-import android.speech.tts.UtteranceProgressListener
-import android.telecom.TelecomManager
-import android.text.InputType
+import android.os.SystemClock
 import android.view.View
 import android.view.WindowInsets
-import android.view.WindowManager
 import android.widget.Button
 import android.widget.CheckBox
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import java.io.File
-import java.util.Locale
-import org.json.JSONObject
+import kotlin.concurrent.thread
 import rikka.shizuku.Shizuku
 
-/** One test call: Relay says a sentence, listens, and repeats what it heard. */
+/** The website opens this screen with one planned call. It checks the phone, then starts the call. */
 class MainActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
-    private lateinit var name: EditText
-    private lateinit var number: EditText
-    private lateinit var agreed: CheckBox
+    private val settings by lazy { getSharedPreferences("relay", MODE_PRIVATE) }
+    private lateinit var message: TextView
     private lateinit var otherMethod: CheckBox
-    private lateinit var call: Button
+    private lateinit var check: Button
     private lateinit var answered: Button
     private lateinit var hangUp: Button
-    private lateinit var message: TextView
-    private var voice: TextToSpeech? = null
-    private var helper: ICallSound? = null
-    private var busy = false
+    private var waiting: RelayServer? = null // The call from the website, until it starts.
+    private var checking = false
 
-    private val helperPlace by lazy {
-        val info = packageManager.getPackageInfo(packageName, 0)
-        Shizuku.UserServiceArgs(ComponentName(packageName, CallSound::class.java.name))
-            .daemon(false).processNameSuffix("sound").tag("relay-sound")
-            .version((info.lastUpdateTime / 1000 % Int.MAX_VALUE).toInt()) // A new install never uses an old helper.
-    }
-
-    private val connection = object : ServiceConnection {
-        override fun onServiceConnected(place: ComponentName, binder: IBinder?) {
-            helper = binder?.takeIf { it.pingBinder() }?.let { ICallSound.Stub.asInterface(it) }
-            if (helper == null) stop("Relay's helper didn't start. Restart Shizuku and try again.")
-            else if (busy) prepareVoice()
-        }
-
-        override fun onServiceDisconnected(place: ComponentName) {
-            helper = null
-            if (busy) stop("Relay's helper stopped. If the call is still open, end it in your Phone app.")
-        }
-    }
-
-    private val shizukuAnswer = Shizuku.OnRequestPermissionResultListener { _, result ->
-        if (result == PackageManager.PERMISSION_GRANTED) show("Shizuku is allowed. Press Call again.")
-        else show("Relay needs Shizuku to use the call's sound. Open Shizuku and allow Relay Phone.")
+    private val shizukuAnswer = Shizuku.OnRequestPermissionResultListener { _, answer ->
+        if (answer == PackageManager.PERMISSION_GRANTED) go() else show("Relay can't use the call's sound without Shizuku. Allow Relay Phone in Shizuku, then try again.")
     }
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setContentView(screen())
         Shizuku.addRequestPermissionResultListener(shizukuAnswer)
+        if (state == null) take(intent)
     }
 
-    override fun onDestroy() {
-        Shizuku.removeRequestPermissionResultListener(shizukuAnswer)
-        main.removeCallbacksAndMessages(null)
-        voice?.shutdown()
-        super.onDestroy()
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        take(intent)
     }
+
+    override fun onResume() { super.onResume(); follow() }
+    override fun onPause() { main.removeCallbacksAndMessages(null); super.onPause() }
+    override fun onDestroy() { Shizuku.removeRequestPermissionResultListener(shizukuAnswer); super.onDestroy() }
 
     override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, results: IntArray) {
         super.onRequestPermissionsResult(code, permissions, results)
-        val yes = results.firstOrNull() == PackageManager.PERMISSION_GRANTED
-        show(if (yes) "Relay may make calls. Press Call again." else "Relay can't call without the Phone permission.")
+        if (needed().isEmpty()) go() else show("Relay needs the Phone and Microphone permissions to talk on a call. You can allow them in the phone's Settings.")
     }
 
-    // 1. Check everything, and only then connect to the helper.
-    private fun begin() {
-        if (busy) return
-        when {
-            name.text.isBlank() -> return show("Type your name, so Relay can say who it's calling for.")
-            usNumber(number.text.toString()) == null -> return show("That isn't a full US number. It needs 10 digits.")
-            !agreed.isChecked -> return show("Only call someone who said yes to a call from an AI. Then check the box.")
-            checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED ->
-                return requestPermissions(arrayOf(Manifest.permission.CALL_PHONE), 1)
-            !Shizuku.pingBinder() -> return show("Shizuku isn't running. Open Shizuku, press Start, and come back.")
-            Shizuku.isPreV11() || Shizuku.getVersion() < 13 -> return show("Update Shizuku, then try again.")
-            Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED -> return Shizuku.requestPermission(2)
+    /** relay://call/ID, with the key for that call. */
+    private fun take(intent: Intent) {
+        val callId = intent.data?.takeIf { it.scheme == "relay" && it.host == "call" }?.lastPathSegment ?: return
+        val key = intent.getStringExtra("key") ?: return
+        intent.data = null // Opening the app again must not call again.
+        intent.removeExtra("key")
+        if (!Regex("[0-9a-f-]{36}").matches(callId) || !Regex("[0-9a-f]{64}").matches(key)) return
+        if (CallService.busy) return show("Relay is already on a call.")
+        waiting = RelayServer(callId, key)
+        go()
+    }
+
+    private fun needed() = listOf(Manifest.permission.CALL_PHONE, Manifest.permission.RECORD_AUDIO)
+        .filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+
+    /** Asks for what's missing, one thing at a time. Then it starts the waiting call, or the check. */
+    private fun go() {
+        if (waiting == null && !checking) return
+        if (needed().isNotEmpty()) return requestPermissions(arrayOf(*needed().toTypedArray(), Manifest.permission.POST_NOTIFICATIONS), 1)
+        if (Shizuku.pingBinder() && !Shizuku.isPreV11() && Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED && !Shizuku.shouldShowRequestPermissionRationale()) return Shizuku.requestPermission(2)
+        Helper.missing()?.let { return show(it) }
+        val server = waiting ?: return test()
+        show("Getting the call from Relay…")
+        background("The call didn't start") {
+            val plan = server.open()
+            main.post { if (settings.getString("account", null) == plan.accountId) start(plan) else askAccount(plan) }
         }
-        busy = true
-        call.isEnabled = false
-        show("Getting ready…")
-        if (helper?.asBinder()?.pingBinder() == true) prepareVoice()
-        else try {
-            Shizuku.bindUserService(helperPlace, connection)
-        } catch (e: RuntimeException) {
-            stop("Relay's helper didn't start: ${e.message}")
-        }
     }
 
-    // 2. Make both spoken lines with the phone's own voice, before anyone's phone rings.
-    private fun prepareVoice() {
-        voice?.shutdown()
-        voice = TextToSpeech(this) { result -> main.post { if (result == TextToSpeech.SUCCESS) makeLines() else stop("This phone's voice didn't start.") } }
+    /** Another website or account can't use this phone: the first call from each account needs a yes here. */
+    private fun askAccount(plan: Plan) {
+        AlertDialog.Builder(this)
+            .setTitle("Connect this phone to ${plan.accountName}'s Relay?")
+            .setMessage("Relay will call ${plan.name} at ${plan.number} now. After this, calls start as soon as you press the button on Relay's website. Your phone plan's prices apply.")
+            .setPositiveButton("Connect and call") { _, _ -> settings.edit().putString("account", plan.accountId).apply(); start(plan) }
+            .setNegativeButton("Cancel") { _, _ -> cancel() }
+            .setOnCancelListener { cancel() }
+            .show()
     }
 
-    private fun makeLines() {
-        val speaker = voice ?: return
-        speaker.setLanguage(Locale.US)
-        val files = listOf(File(cacheDir, "greeting.wav"), File(cacheDir, "goodbye.wav"))
-        speaker.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-            override fun onStart(id: String) = Unit
-            override fun onDone(id: String) { if (id == "goodbye") main.post { placeCall(files) } }
-            @Deprecated("Android still requires it") override fun onError(id: String) { main.post { stop("The phone couldn't make Relay's voice.") } }
-        })
-        // Every call opens by saying it's an AI. Don't change that.
-        val opening = "Hi, I'm an AI assistant, calling for ${name.text.trim()}. This is a short test, and nothing is saved. " +
-            "After the beep, please say a few words, and I'll repeat them back to you."
-        speaker.synthesizeToFile(opening, Bundle(), files[0], "greeting")
-        speaker.synthesizeToFile("That was your voice. The test is done. Thank you, and goodbye!", Bundle(), files[1], "goodbye")
+    private fun cancel() {
+        val server = waiting ?: return
+        waiting = null
+        show("Nobody was called. Your credit was returned.")
+        thread { runCatching { server.end() } }
     }
 
-    // 3. Give the lines to the helper, then call like the normal Phone app does.
-    private fun placeCall(files: List<File>) {
-        if (!busy) return
+    private fun start(plan: Plan) {
+        waiting = null
         try {
-            val sound = helper ?: return stop("Relay's helper stopped. Try again.")
-            sound.reset()
-            files.forEachIndexed { i, file ->
-                wavToCallSound(file.readBytes()).asList().chunked(64_000).forEach { sound.addVoice(i == 0, it.toByteArray()) }
-                file.delete()
+            CallService.start(this, plan, otherMethod.isChecked)
+            follow()
+        } catch (e: RuntimeException) {
+            show("The call didn't start: ${e.message}")
+        }
+    }
+
+    /** Tries everything except a real call, so problems show up before anyone's phone rings. */
+    private fun test() {
+        checking = false
+        show("Checking…")
+        background("The check stopped") {
+            Helper.connect(this).status()
+            val voice = PhoneVoice(this)
+            try {
+                val words = "Hello, this is a test. I would like a table for four."
+                val sound = voice.make(words)
+                val start = SystemClock.elapsedRealtime()
+                val heard = voice.understand(sound)
+                val time = SystemClock.elapsedRealtime() - start
+                val online = RelayServer.canReach()
+                val good = heard.contains("table", ignoreCase = true) && online
+                main.post {
+                    show((if (good) "Your phone is ready for calls." else "Something isn't working yet.") +
+                        "\n\nRelay said: $words\nIt understood: ${heard.ifEmpty { "nothing" }}\nTime: $time ms, ${if (voice.onDevice) "on this phone" else "online"}\nRelay's website: ${if (online) "reached" else "not reached"}")
+                }
+            } finally {
+                voice.close()
             }
-            val to = usNumber(number.text.toString()) ?: return stop("The number changed. Check it and try again.")
-            sound.start(otherMethod.isChecked)
-            getSystemService(TelecomManager::class.java).placeCall(Uri.fromParts("tel", to, null), Bundle())
-            answered.visibility = View.VISIBLE
-            hangUp.visibility = View.VISIBLE
-            main.post(::follow)
-        } catch (e: Exception) {
-            runCatching { helper?.hangUp() }
-            stop("The call didn't start: ${e.message}")
         }
     }
 
-    // 4. Show how it's going. The helper ends the call by itself.
+    private fun background(problem: String, work: () -> Unit) {
+        check.isEnabled = false
+        thread {
+            try { work() } catch (e: Exception) { main.post { show("$problem: ${e.message}") } } finally { runOnUiThread { check.isEnabled = true } }
+        }
+    }
+
+    /** Shows how the call is going while this screen is open. */
     private fun follow() {
-        if (!busy) return
-        val now = try { JSONObject(helper?.status() ?: return) } catch (e: Exception) { return stop("Relay's helper stopped: ${e.message}") }
-        val details = "\n\nDetails: ${now.getString("method").ifEmpty { "no sound yet" }}, loudness ${now.getInt("loudest")}"
-        when (now.getString("step")) {
-            "waiting" -> show("Ringing… If they answered and Relay stays quiet, press They answered.")
-            "checking" -> show("Answered. Relay is checking if it's a person or voicemail.")
-            "talking" -> show("Relay is talking.")
-            "listening" -> show("Relay is listening. The other person should say a few words.")
-            "repeating" -> show("Relay is repeating what it heard.")
-            "failed" -> return stop(now.getString("problem") + details)
-            "done" -> return stop(
-                (if (now.getInt("loudest") > TALKING) "Relay heard a voice! Now ask the other person: did you hear Relay, and then your own words?"
-                else "Relay spoke, but it heard almost nothing. Ask the other person if they heard Relay. Then try again with the other sound method.") + details)
-        }
-        main.postDelayed(::follow, 400)
+        main.removeCallbacksAndMessages(FOLLOW)
+        val busy = CallService.busy
+        if (CallService.status.isNotEmpty() && (busy || answered.visibility == View.VISIBLE)) show(CallService.status)
+        for (button in listOf(answered, hangUp)) button.visibility = if (busy) View.VISIBLE else View.GONE
+        check.visibility = if (busy) View.GONE else View.VISIBLE
+        if (busy) main.postDelayed(::follow, FOLLOW, 400)
     }
 
-    private fun stop(text: String) {
-        busy = false
-        call.isEnabled = true
-        answered.visibility = View.GONE
-        hangUp.visibility = View.GONE
-        show(text)
+    private fun show(text: String) {
+        if (message.text.toString() != text) message.text = text
+        check.text = if (waiting == null) "Check this phone" else "Try the call again"
     }
-
-    private fun show(text: String) { message.text = text }
 
     private fun screen(): View {
         val space = (20 * resources.displayMetrics.density).toInt()
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         fun <T : View> add(view: T) = view.also { list.addView(it, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = space / 2 }) }
         fun text(words: String, size: Float) = add(TextView(this).apply { text = words; textSize = size })
-        fun field(label: String, type: Int): EditText {
-            val title = text(label, 14f)
-            return add(EditText(this).apply { id = View.generateViewId(); inputType = type; isSingleLine = true; title.labelFor = id })
-        }
         fun button(words: String, press: () -> Unit) = add(Button(this).apply { text = words; isAllCaps = false; setOnClickListener { press() } })
 
-        text("Relay Phone test", 26f)
-        text("Relay calls through your own SIM, says a sentence, listens, and repeats what it heard. Your phone plan's normal prices apply.", 15f)
-        name = field("Your name", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PERSON_NAME)
-        number = field("Phone number to call", InputType.TYPE_CLASS_PHONE)
-        agreed = add(CheckBox(this).apply { text = "This person said yes to a call from an AI." })
-        otherMethod = add(CheckBox(this).apply { text = "Use the other sound method (only if the first one is silent)." })
-        call = button("Call now", ::begin)
-        answered = button("They answered") { runCatching { helper?.answered() } }.apply { visibility = View.GONE }
-        hangUp = button("Hang up") { runCatching { helper?.hangUp() } }.apply { visibility = View.GONE }
-        message = text("Start Shizuku first, then fill this in.", 16f)
+        text("Relay Phone", 28f)
+        text("Relay makes calls from your own number. Plan a call on Relay's website on this phone, then press its call button.", 16f)
+        // This address tells the website that the app is on this phone.
+        button("Open Relay") { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$SITE/dashboard?app=1"))) }
+        check = button("Check this phone") { checking = true; go() }
+        answered = button("They answered") { CallService.answered() }.apply { visibility = View.GONE }
+        hangUp = button("Hang up") { CallService.hangUp() }.apply { visibility = View.GONE }
+        otherMethod = add(CheckBox(this).apply { text = "Use the other sound method, if calls are silent" })
+        message = text("Press Check this phone before your first call. It doesn't call anyone.", 17f)
         message.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
 
         return ScrollView(this).apply {
             addView(list)
             setOnApplyWindowInsetsListener { view, insets ->
-                val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime())
+                val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
                 view.setPadding(bars.left + space, bars.top + space, bars.right + space, bars.bottom + space)
                 insets
             }
         }
     }
+
+    private companion object { val FOLLOW = Any() }
 }

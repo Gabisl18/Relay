@@ -56,6 +56,17 @@ There is a short pause before each answer. A call has at most 9 turns for Relay,
 
 If nobody answers, you get your credit back.
 
+### Call with the Relay Phone app
+
+This is new and still being tested. It needs an Android phone with the test app in `android/`, set up as its README explains. It calls any normal US number from your own number, and your phone plan's prices apply.
+
+1. Open **Relay Phone** and choose **Check this phone**. It tests the voice, the listening and the connection without calling anyone.
+2. Choose **Open Relay** in the app, and plan your call in the chat as usual.
+3. Choose the green **Call … now** button. The first time, the app asks whether to connect this phone to your account. After that, one press starts the call.
+4. Relay waits for a hello, talks, and hangs up. If voicemail answers, it leaves no message. The page shows the conversation and the summary.
+
+Relay turns off your phone's microphone during the call, so the other person hears only Relay. If the call never started, choose **The call didn't happen** to get your credit back.
+
 ### Call from my phone
 
 This works for every account and every number. The other person sees your own number, and your phone plan's prices apply. You need a computer connected to your phone, for example with Phone Link on Windows. Use Chrome or Edge.

@@ -35,9 +35,9 @@ export async function startTalking(callId: string) {
   justStarted.add(callId);
 }
 
-/** Starts a call that the user's own phone makes. The next screen has the link that dials. */
+/** Starts a call that the user's own phone makes. The key lets the phone app take over this one call. */
 export const startOnPhone = (callId: string, personAgreed: boolean) =>
-  callFunction("talk", { callId, action: "start", onPhone: true, personAgreed });
+  callFunction<{ appKey: string }>("talk", { callId, action: "start", onPhone: true, personAgreed });
 
 /** A call that this browser listens to and speaks on. With a phone number, the user's own phone makes a real call,
  *  and Relay talks through the computer that the phone is connected to. Without one, the user plays the person who answers. */

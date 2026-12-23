@@ -24,6 +24,7 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
    - Practice: the AI writes both sides, and the function finishes the call.
    - Practice with the user: `talk` runs instead of `place-call`. The browser turns speech into text and reads Relay's words aloud. `talk` saves each turn and asks the AI for the next words, the same way as a real call.
    - Real, from the user's phone: `talk` again, after `realCallNumber` checks the purpose and the person's yes. The page opens a `tel:` link, the user's phone makes the call, and the browser listens and speaks through the computer. These calls have the mode `real` and no `phone_call_id`.
+   - Real, from the Relay Phone app: `talk` starts the call the same way and returns a key for this one call. The page opens the app with it. The app calls through the SIM, turns speech into text on the phone, and asks `phone-call` for Relay's next words. The page reads the transcript every 3 seconds.
    - Real, from Relay's number: Twilio dials and asks `call-turn` what to say. Each time the other person talks, Twilio turns it into text and sends it to `call-turn`, which saves it, asks the AI for the next words and sends them back to be read aloud. The page calls `check-call` every 5 seconds until Twilio says the call ended.
    - All live calls: `takeTurn` handles each exchange. Where `rulesFor` says to ask first, it saves `(not saved)` in place of the other person's words until they agree to notes. The AI judges whether they agreed, and code decides what to keep. After two unclear answers, or any no, it says goodbye and erases what they said.
 5. **Finish.** `endCall` returns the credit if nobody talked or agreed to notes. Otherwise `finishCall` asks the AI for a summary, builds the PDF, stores it, and sets the status to `completed`.
@@ -38,7 +39,7 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 | `lib/` | The Supabase connection, the types, `speech.ts`, which plays voices and listens, and `interrupt.ts`, which notices when someone talks over Relay |
 | `supabase/migrations/` | Tables, security rules and database functions, in order |
 | `supabase/functions/` | One folder per Edge Function |
-| `supabase/functions/_shared/` | `rules.ts` safety rules, `calling-rules.ts` what is allowed by purpose and state, `area-codes.ts` area codes by state, `ai.ts` AI requests, `report.ts` the PDF, `voice.ts` natural voices, `twilio.ts` phone calls, `server.ts` sign-in check and database |
+| `supabase/functions/_shared/` | `rules.ts` safety rules, `calling-rules.ts` what is allowed by purpose and state, `area-codes.ts` area codes by state, `ai.ts` AI requests, `report.ts` the PDF, `talking.ts` turns on calls without Twilio, `voice.ts` natural voices, `twilio.ts` phone calls, `server.ts` sign-in check and database |
 | `tests/` | Automated tests |
 | `android/` | A test app that calls through the phone's own SIM. See its README and [spec 005](specs/005-phone-app.md) |
 
@@ -52,6 +53,7 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 | `talk` | Starts, continues and ends a call where the browser listens and speaks: practice with the user, or a real call from the user's phone | Its owner |
 | `speak` | Reads one line of a call aloud, up to 200 lines a day per user | Its owner |
 | `call-turn` | Relay's next words in a real call | Twilio only, proved by a secret key in each call's address |
+| `phone-call` | The plan, Relay's next words and the end of a call that the phone app makes | The app, proved by a secret key for that one call |
 | `create-checkout` | Opens Stripe Checkout | A signed-in user |
 | `stripe-webhook` | Adds paid credits | Stripe only, proved by its signature |
 
@@ -97,6 +99,7 @@ These database functions do a check and a change together, so two requests at on
 | A user changes their credits or the price | The browser has no write access, and the price is in `rules.ts` on the server |
 | A fake payment message | The webhook checks Stripe's signature |
 | Someone fakes what was said on a call | `call-turn` needs that call's secret key and works only while the call is going |
+| Another website makes the user's phone dial | The app takes a call only with a key from Relay's server, and asks before it works for a new account |
 | High AI costs | 60 messages and 200 voice lines a day per user, and each call costs a credit. `speak` takes a line number, not words, so nobody can use it to read other text |
 | Card or Social Security numbers in a message | The server refuses them |
 
@@ -106,6 +109,7 @@ Before Relay has real users or real payments, a security professional should rev
 
 - **2026-12-22: limits instead of an approved list.** Approving every number by hand can't work for a real product. Payments are still in test mode, so credits alone don't limit the cost, and the site has its own daily limit.
 - **2026-12-22: Relay's own call is the main button, and takes one click.** We tried a call from a user's phone. The call went through, but Relay received none of the other person's words. It also needed two devices and several clicks. A call through a phone company needs neither, and it worked on the first real call. The user has already read the plan, so there is no second question. A call to a person still needs the box checked first.
+- **2026-12-22: an Android app that replaces Twilio for the user's own phone.** Normal apps can't use a call's sound, so the app gets that permission from Shizuku. Speech and voice run on the phone, which is free. The AI and every rule stay on the server. Google Play doesn't allow this method, so a version for many people would still need a phone company.
 - **2026-12-22: calls from the user's own phone, without Twilio.** A website can't make a phone dial by itself, but it can open a `tel:` link in an app that is connected to the phone, and then talk through the computer. We chose this because it needs nothing new to install. [agent-bluetooth](https://github.com/Hormold/agent-bluetooth) connects a phone directly over Bluetooth, but runs only on Mac and Linux. The server can't see whether the number dialed is the one it approved, because the phone makes the call.
 - **2026-12-22: a natural voice on real calls.** The first real call worked, but Twilio's older Joanna voice sounded robotic. Calls now use a Google voice through Twilio, `Google.en-US-Chirp3-HD-Kore`, the same character as on the website. It [costs](https://www.twilio.com/en-us/voice/pricing/us) $0.013 per 100 characters instead of $0.0008, or about $0.13 for each 1,000 characters Relay says. Twilio calls these voices a public beta, so the `TWILIO_VOICE` secret can switch to another one without new code.
 - **2026-12-22: the chat collects everything before the call, because the user won't be on it.** The questions for each kind of call are in `calling-rules.ts`. A state the user names can make the rules stricter, never looser, because the area code may be the correct one. A real call to a person the user knows needs a checked box saying that person agreed to a call from an AI. Relay can't check that it's true.

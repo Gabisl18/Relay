@@ -4,7 +4,6 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VoiceTest {
@@ -26,7 +25,7 @@ class VoiceTest {
 
     @Test fun `loudness tells silence from sound`() {
         assertEquals(0, loudness(silence(100)))
-        assertTrue(loudness(beep()) > 5000)
+        assertEquals(1000, loudness(byteArrayOf(0, 0, 0x18, 0xFC.toByte())))
     }
 
     /** Plays pairs of loudness and milliseconds until the check decides. */
@@ -48,6 +47,17 @@ class VoiceTest {
     }
 
     @Test fun `it waits while someone is still talking`() = assertNull(answer(4000 to 2000, 50 to 500))
+
+    @Test fun `talk starts and ends, and noise isn't talk`() {
+        val detector = TalkDetector()
+        fun hear(loudness: Int, time: Int) = (0 until time / 20).mapNotNull { detector.add(loudness) }
+        assertEquals(emptyList<Any>(), hear(150, 1000))
+        assertEquals(listOf(TalkDetector.Change.START), hear(5000, 1000))
+        assertEquals(emptyList<Any>(), hear(150, 600)) // A short break isn't the end.
+        assertEquals(emptyList<Any>(), hear(5000, 1000))
+        assertEquals(listOf(TalkDetector.Change.END), hear(150, 1200))
+        assertEquals(emptyList<Any>(), hear(5000, 60)) // A click isn't talk.
+    }
 
     private fun wav(rate: Int, samples: ShortArray): ByteArray {
         val out = ByteBuffer.allocate(44 + samples.size * 2).order(ByteOrder.LITTLE_ENDIAN)
