@@ -109,3 +109,14 @@ test("the chat returns the search words, and is told never to make up a number",
     .toMatchObject({ search: "Mike's Pizza, New Haven, CT", phoneNumber: "" });
   expect(JSON.stringify(requests[0].body)).toContain("Never write, guess or remember a phone number yourself");
 });
+
+test("the chat offers the Google lookup only when it's set up", async () => {
+  const instructions = async (canLookUp?: boolean) => {
+    const { fetcher, requests } = fakeAi({ reply: "Which town?" });
+    await chat({ openai: "k" }, "Dana", [{ sender: "user", body: "call Luna" }], fetcher, canLookUp);
+    return JSON.stringify(requests[0].body);
+  };
+  expect(await instructions(true)).toContain("look it up on Google");
+  expect(await instructions()).not.toContain("look it up on Google");
+  expect(await instructions()).toContain("You can't look up phone numbers");
+});

@@ -38,13 +38,14 @@ serveUser(async ({ user, db, body }) => {
   turns.push({ sender: "user", body: message });
 
   // Ask the AI before saving, so a failed reply doesn't leave half a conversation.
-  const answer = await chat(aiKeys(), profile!.full_name, turns);
+  const placesKey = env("GOOGLE_PLACES_API_KEY");
+  const answer = await chat(aiKeys(), profile!.full_name, turns, undefined, !!placesKey);
   let callId: string | null = null;
   if (answer.ready) {
     const userMessages = turns.filter((turn) => turn.sender === "user").map((turn) => turn.body);
     const plan = await planCall(aiKeys(), profile!.full_name, { task: answer.task, businessName: answer.businessName, brief: answer.brief });
     const typed = phoneFromChat(answer.phoneNumber, userMessages);
-    const choices = plan.purpose === "personal" ? null : await choicesFor(env("GOOGLE_PLACES_API_KEY"), answer.search || answer.businessName, typed, !!answer.search);
+    const choices = plan.purpose === "personal" ? null : await choicesFor(placesKey, answer.search || answer.businessName, typed, !!answer.search);
     const call = must(await db.from("calls").insert({
       user_id: user.id,
       task: answer.task,

@@ -24,7 +24,7 @@ Users often don't know a business's number. Without one, a plan can only be prac
   - `chat`: after the plan is made, saves the matches with it. Typed numbers are still read by `phoneFromChat`.
   - `choose-number` (new Edge Function): the plan's owner sends only which match they chose (0 to 4). It checks the plan is still `planned` and copies that match's number. "Keep" changes nothing on the server, so the browser just hides the warning.
   - `NumberChoices` (new component) on the plan card, in `CallView`.
-- **Services and keys:** `GOOGLE_PLACES_API_KEY` in the Supabase secrets, from the Google Cloud project used for sign-in, with Places API (New) turned on and a billing account. Without the key, nothing is searched and the app works as before. Searches happen only when a plan is made, which the 60-messages-a-day limit already caps.
+- **Services and keys:** `GOOGLE_PLACES_API_KEY` in the Supabase secrets, from the Google Cloud project used for sign-in, with Places API (New) turned on and a billing account. Without the key, nothing is searched, Relay doesn't offer the lookup in the chat, and the app works as before. Searches happen only when a plan is made, which the 60-messages-a-day limit already caps.
 
 ## How to check it
 

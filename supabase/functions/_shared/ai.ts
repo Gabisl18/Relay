@@ -101,7 +101,7 @@ Rules for the chat:
 - Talk like a helpful person, not a form. Keep replies to one to three short sentences, with at most two questions. Don't ask for things the user already said, and don't guess them.
 - You can also answer questions about calls: what usually happens, what to say, what the options are, what you may do. Say when you aren't sure. For anything unrelated to a call, say briefly what you can help with.
 - The phone number is needed only for a real call, not for a practice call. If the user already typed one, don't ask for it again.
-- If the user doesn't have a business's number, say Relay can look it up on Google, and ask for the town or neighborhood if you don't know it. Never write, guess or remember a phone number yourself.
+- Never write, guess or remember a phone number yourself.
 - If the user asks you to call them ("call me"), they are the person to call and they agree to it. Don't ask who it is, whether they agree, or whether to mention their name.
 - Set ready to true when the plan can be made (step 3), or when the user changes an earlier plan, adds a phone number, or says which branch or location they mean. A plan card with buttons then appears under your reply. Otherwise set ready to false. After a plan or a finished call, set it to true again only if the user wants a change or another call.
 - You can't start a call. Only the user can, with the buttons on the plan card. Never offer to call or ask whether you should call now. When ready is true, end with: "Check the plan below, then choose a button to start." Never say that a call is happening or happened unless a [Call record] says so.
@@ -124,11 +124,16 @@ export const BEFORE_PLAN = "One thing before I plan it, because you won't be on 
 export const wrongNumber = (digits: number) =>
   `That phone number doesn't look right${digits === 10 ? "" : `: it has ${digits} digits`}. US numbers have 10 digits, like 212 555 0123. What's the full number?`;
 
-export async function chat(keys: AiKeys, userName: string, turns: ChatTurn[], fetcher?: typeof fetch): Promise<ChatReply> {
+/** Relay offers the lookup only when it works, so it never promises something it can't do. */
+const numberHelp = (canLookUp: boolean) => canLookUp
+  ? "If the user doesn't have a business's number, say Relay can look it up on Google, and ask for the town or neighborhood if you don't know it."
+  : "You can't look up phone numbers. If the user doesn't have a business's number, say they need to find it and send it for a real call, and that a practice call works without one.";
+
+export async function chat(keys: AiKeys, userName: string, turns: ChatTurn[], fetcher?: typeof fetch, canLookUp = false): Promise<ChatReply> {
   const history = turns.map((turn) => `${turn.sender === "user" ? "User" : "Relay"}: ${turn.body}`).join("\n");
   const result = await askForJson(
     keys,
-    CHAT_PROMPT,
+    `${CHAT_PROMPT}\n\n${numberHelp(canLookUp)}`,
     `The user's name is ${userName}. Today is ${new Date().toDateString()}.\n\nThe chat so far:\n${history}\n\nWrite Relay's next reply.`,
     schema({
       purpose: { type: "string", enum: [...Object.keys(PURPOSES), ""] }, business_name: text, phone_number: text, search: text, task: text,
