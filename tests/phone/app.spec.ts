@@ -42,6 +42,18 @@ test("a page still opens when the phone reloads the app there", async ({ page })
   await expect(page.getByRole("navigation", { name: "Main pages" })).toBeVisible();
 });
 
+test("without internet the app says so, and one press tries again", async ({ page }) => {
+  await signIn(page);
+  await pretend(page);
+  await page.route("**/rest/v1/calls**", (route) => route.abort());
+  await page.goto("/calls");
+  await expect(page.getByText("Couldn't load your calls.")).toBeVisible({ timeout: 20_000 });
+  await page.unroute("**/rest/v1/calls**");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("link", { name: /Luna Trattoria/ }).first()).toBeVisible();
+  await expect(page).toHaveURL(/\/calls$/);
+});
+
 test("a visitor sees no price in the app", async ({ page }) => {
   await pretend(page);
   await page.goto("/");
