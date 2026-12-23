@@ -46,7 +46,8 @@ class Voice implements Speaking {
     this.#until = 0;
     this.#half = null;
   }
-  wake = () => this.#context.resume();
+  /** Without a speaker, some browsers never answer. */
+  wake = () => Promise.race([this.#context.resume(), new Promise((_, fail) => setTimeout(() => fail(new Error("This browser can't play sound right now.")), 3_000))]);
   close() { if (this.#context.state !== "closed") { this.stop(); void this.#context.close(); } }
 }
 

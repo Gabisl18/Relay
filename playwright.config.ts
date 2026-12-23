@@ -8,6 +8,7 @@ export default defineConfig({
   fullyParallel: true,
   workers: 2,
   timeout: 30_000,
+  reporter: process.env.GITHUB_ACTIONS ? [["list"], ["github"]] : "list", // On GitHub, a failed test is named on the commit.
   use: { baseURL: `http://localhost:${PORT}`, channel: process.platform === "win32" ? "msedge" : "chrome", trace: "off" },
   webServer: {
     command: `npm run build && npm run start -- -p ${PORT}`,
