@@ -3,7 +3,7 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { firstWords } from "./ai.ts";
 import { hasBridge, liveResult } from "./bridge.ts";
 import { isScreening, isVoicemail, VOICEMAIL_ANSWERED } from "./greeting.ts";
-import { agreedToNotes, heardWords, linesOf, MAX_TURNS, NOT_SAVED, saidGoodbye } from "./rules.ts";
+import { agreedToNotes, heardWords, linesOf, MAX_LONG_TURNS, MAX_TURNS, NOT_SAVED, saidGoodbye } from "./rules.ts";
 import { must } from "./server.ts";
 import { MAX_LIVE_TURNS, mayUseLive, sayOnCall } from "./talking.ts";
 
@@ -15,10 +15,11 @@ export type Step =
 
 const wordsOf = (line = "") => line.slice(line.indexOf(": ") + 2);
 
-export async function nextStep(db: SupabaseClient, call: Record<string, any>, turn: number, live: string | null, spoken: unknown): Promise<Step> {
+export async function nextStep(db: SupabaseClient, call: Record<string, any>, turn: number, live: string | null, spoken: unknown, long = false): Promise<Step> {
   const said = linesOf(call.transcript, "Relay");
   const last = wordsOf(said.at(-1));
-  const most = live ? MAX_LIVE_TURNS : MAX_TURNS;
+  const usual = long ? MAX_LONG_TURNS : MAX_TURNS;
+  const most = live ? MAX_LIVE_TURNS : usual;
   const say = (words: string, finished: boolean, interruptible = true): Step => ({ do: "say", words, next: finished ? null : said.length + 1, interruptible });
   const save = async (words: string) => must(await db.from("calls").update({ transcript: call.transcript ? `${call.transcript}\nRelay: ${words}` : `Relay: ${words}` }).eq("call_id", call.call_id).eq("status", "calling"));
 
@@ -65,7 +66,7 @@ export async function nextStep(db: SupabaseClient, call: Record<string, any>, tu
   }
   if (heard) {
     const mayGoLive = !live && !agreedToNotes(call.transcript) && hasBridge() && await mayUseLive(db, call.user_id);
-    const { words, finished } = await sayOnCall(db, call, heard, mayGoLive || !!live);
+    const { words, finished } = await sayOnCall(db, call, heard, mayGoLive || !!live, usual);
     if (!words) return { do: "live", heard, turn: said.length };
     return say(words, finished || said.length >= most - 1);
   }

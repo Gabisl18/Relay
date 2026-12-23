@@ -53,7 +53,7 @@ export async function pretend(page: Page, functions: Record<string, (body: Recor
     if (kind === "auth") return route.fulfill({ headers, json: user });
     const id = url.searchParams.get("call_id")?.replace("eq.", "");
     const chat = url.searchParams.get("chat_id")?.replace("eq.", "");
-    const rows = name === "calls" ? calls.filter((call) => !id || call.call_id === id)
+    const rows = name === "calls" ? ((data.calls as Call[]) ?? calls).filter((call) => !id || call.call_id === id)
       : name === "chats" ? tables.chats.filter((item) => !chat || (item as { chat_id: string }).chat_id === chat)
       : name === "messages" && chat === "c2" ? [{ message_id: 1, sender: "relay", body: "When would you like to meet them?", call_id: null }]
       : data[name] ?? tables[name] ?? [];

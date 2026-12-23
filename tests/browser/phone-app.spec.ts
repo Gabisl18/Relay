@@ -53,6 +53,7 @@ test("an Android phone can always choose the app, even in a browser that doesn't
   await signIn(page);
   await pretend(page, { talk: (body) => { sent.push(body); return { transcript: "", finished: false, appKey: "a1" }; } });
   await page.goto("/calls/planned");
+  await page.getByText("Other ways to call").click();
   await page.getByRole("button", { name: "Call with the Relay Phone app" }).click();
   await expect.poll(() => sent.map((body) => body.onPhone)).toEqual([true]);
 });

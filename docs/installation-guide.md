@@ -138,6 +138,8 @@ To let every user call any US number:
 2. Put that number in `TWILIO_PHONE_NUMBER`.
 3. Set `REAL_CALLS_PER_DAY`, for example to 20. Set it to 0 to stop at any time.
 
+Relay notices the upgrade by itself. Calls can then go on longer, and reach numbers that aren't verified.
+
 To offer users their own number for $5 a month:
 
 1. Use a paid Twilio account. Each number costs you $1.15 a month, even when the user pays with a test card.

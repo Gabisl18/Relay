@@ -30,7 +30,9 @@ book:
         - specs/013-add-to-calendar.md
         - specs/014-live-voice-in-practice.md
         - specs/015-light-and-dark.md
+        - specs/018-call-again.md
     - releases.md
+    - going-back.md
 
 format:
   html:

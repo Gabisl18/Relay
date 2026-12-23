@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { readable } from "@/lib/phone-number";
 import type { Call } from "@/lib/types";
 
 /**
@@ -28,11 +29,11 @@ export function NumberChoices({ call, busy, onChoose }: { call: Call; busy: bool
       {typedWarning ? (
         <div className="max-w-2xl rounded-lg border border-signal/40 bg-signal/5 px-4 py-3" role="alert">
           <p>
-            The number you typed, {call.phone_number}, isn&apos;t the one Google lists for {call.business_name}.
+            The number you typed, {readable(call.phone_number!)}, isn&apos;t the one Google lists for {call.business_name}.
             Check for a typo, then choose which number Relay should call.
           </p>
           <button className="btn-plain mt-3" disabled={busy} onClick={() => setKeepTyped(true)}>
-            Keep {call.phone_number}
+            Keep {readable(call.phone_number!)}
           </button>
         </div>
       ) : (
@@ -50,7 +51,7 @@ export function NumberChoices({ call, busy, onChoose }: { call: Call; busy: bool
             <li key={index} className={`rounded-lg border px-4 py-3 ${chosen ? "border-leaf bg-wash" : "border-line"}`}>
               <p className="font-medium">{match.name}</p>
               {match.address && <p className="text-sm text-soft">{match.address}</p>}
-              <p className="mt-1">{match.number}</p>
+              <p className="mt-1">{readable(match.number)}</p>
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 {chosen
                   ? <span className="text-sm font-medium text-leaf" role="status">Relay will call this one</span>

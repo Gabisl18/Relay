@@ -11,6 +11,8 @@ const body = Figtree({ subsets: ["latin"], variable: "--font-body" });
 export const metadata: Metadata = {
   title: "Relay: the calls you don't want to make",
   description: "Tell Relay what you need. An AI assistant makes the phone call and reports back.",
+  openGraph: { type: "website", siteName: "Relay" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

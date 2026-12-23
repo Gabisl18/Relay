@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAccount } from "@/components/AccountProvider";
 import { AppCall } from "@/components/AppCall";
 import { Icon } from "@/components/Icon";
@@ -13,7 +13,9 @@ import { StatusLabel } from "@/components/StatusLabel";
 import { startOnPhone, startTalking, TalkCall } from "@/components/TalkCall";
 import { Transcript } from "@/components/Transcript";
 import { calendarFile, eventDay } from "@/lib/calendar";
+import { askToNotify, canNotify, noticeEnded, willNotify } from "@/lib/call-ended";
 import { appLink, hasPhoneApp, onAndroid, rememberPhoneApp, saveKey } from "@/lib/phone-app";
+import { readable } from "@/lib/phone-number";
 import { callFunction, messageOf, supabase } from "@/lib/supabase";
 import type { Call } from "@/lib/types";
 import { rulesFor, type Rules } from "@/supabase/functions/_shared/calling-rules";
@@ -68,6 +70,15 @@ function Choice({ icon, title, children, main = false, disabled, onClick }: {
       </span>
     </button>
   );
+}
+
+/** Offers a notice for when the call ends, so nobody has to watch the page. */
+function TellMe() {
+  const [state, setState] = useState<"ask" | "on" | null>(null);
+  useEffect(() => setState(willNotify() ? "on" : canNotify() ? "ask" : null), []);
+  if (!state) return null;
+  if (state === "on") return <span className="mt-1 block text-sm text-soft">You can look at something else. We&apos;ll tell you when it ends, as long as this page stays open.</span>;
+  return <button className="mt-2 block font-medium text-leaf hover:underline" onClick={() => void askToNotify().then((yes) => setState(yes ? "on" : null))}>Tell me when it ends</button>;
 }
 
 /** A call: its plan, its progress and its result. In a chat it is a card; on its own page it shows everything. */
@@ -133,6 +144,13 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
     if (call?.status === "completed" || call?.status === "failed") void refreshProfile();
   }, [call?.status, refreshProfile]);
 
+  const status = call?.status;
+  const before = useRef(status);
+  useEffect(() => {
+    if (before.current === "calling" && (status === "completed" || status === "failed")) noticeEnded(id, status === "failed");
+    before.current = status;
+  }, [status, id]);
+
   async function act(action: () => Promise<void>) {
     setBusy(true);
     setError(null);
@@ -153,6 +171,11 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
       await Promise.all([load(), refreshProfile()]);
       setPlacing(null);
     }
+  });
+
+  const again = () => act(async () => {
+    const { callId } = await callFunction<{ callId: string }>("repeat-call", { callId: id });
+    router.push(`/calls/${callId}`);
   });
 
   const choose = (choice: number) => act(async () => {
@@ -216,6 +239,17 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
   const rules = rulesFor(call);
   const real = !!call.phone_number && rules.realCall;
   const waiting = rules.needsYes && !agreed;
+  const otherWays = [
+    ...(app && ownNumber ? [<Choice key="number" icon="phone" title="Call from my Relay number" disabled={busy || waiting} onClick={() => void place("real")}>
+      {waiting ? "Check the box above first." : `They see ${readable(ownNumber)}, and your phone isn't used.`}
+    </Choice>] : []),
+    ...(!app && android ? [<Choice key="app" icon="phone" title="Call with the Relay Phone app" disabled={busy || waiting} onClick={() => void callInApp()}>
+      {waiting ? "Check the box above first." : "They see your number, and Relay does all the talking. The app has to be on this phone."}
+    </Choice>] : []),
+    ...(!app && !android ? [<Choice key="phone" icon="phone" title="Call from my phone" disabled={busy || waiting} onClick={() => void talk(true)}>
+      {waiting ? "Check the box above first." : "They see your number. You start the call yourself, on a phone connected to this computer. Still being tested."}
+    </Choice>] : []),
+  ];
 
   return (
     <article className={inChat ? "space-y-5 rounded-2xl border border-line p-5" : "space-y-8"}>
@@ -266,29 +300,20 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
                 )}
                 {real && (
                   <Choice main icon="phone" title={`Call ${call.business_name} now`} disabled={busy || waiting} onClick={() => void (app ? callInApp() : place("real"))}>
-                    {waiting ? "Check the box above first." : `Rings ${call.phone_number} right away${app ? " from your own number. Relay does all the talking."
-                      : `. Relay does all the talking, and your phone isn't used. They see ${ownNumber && ownNumber !== call.phone_number ? `your Relay number, ${ownNumber}` : "Relay's number"}.`}`}
+                    {waiting ? "Check the box above first." : `Rings ${readable(call.phone_number!)} right away${app ? " from your own number. Relay does all the talking."
+                      : `. Relay does all the talking, and your phone isn't used. They see ${ownNumber && ownNumber !== call.phone_number ? `your Relay number, ${readable(ownNumber)}` : "Relay's number"}.`}`}
                   </Choice>
                 )}
                 <Choice main={!real} icon="mic" title="Talk to Relay yourself" disabled={busy} onClick={() => void talk()}>Practice: you play the person who answers, out loud or by typing. Nobody&apos;s phone rings.</Choice>
                 <Choice icon="play" title="Run a practice call" disabled={busy} onClick={() => void place("practice")}>The AI plays both sides, and you listen to it afterwards. Nobody&apos;s phone rings.</Choice>
-                {real && app && ownNumber && (
-                  <Choice icon="phone" title="Call from my Relay number" disabled={busy || waiting} onClick={() => void place("real")}>
-                    {waiting ? "Check the box above first." : `They see ${ownNumber}, and your phone isn't used.`}
-                  </Choice>
-                )}
-                {real && !app && android && (
-                  <Choice icon="phone" title="Call with the Relay Phone app" disabled={busy || waiting} onClick={() => void callInApp()}>
-                    {waiting ? "Check the box above first." : "They see your number, and Relay does all the talking. The app has to be on this phone."}
-                  </Choice>
-                )}
-                {real && !app && !android && (
-                  <Choice icon="phone" title="Call from my phone" disabled={busy || waiting} onClick={() => void talk(true)}>
-                    {waiting ? "Check the box above first." : "They see your number. You start the call yourself, on a phone connected to this computer. Still being tested."}
-                  </Choice>
-                )}
               </div>
-              {real && !ownNumber && <p className="mt-3 text-sm">Don&apos;t want to use your phone&apos;s number? <Link href="/credits#number" className="font-medium text-leaf underline">Get your own Relay number</Link></p>}
+              {real && otherWays.length > 0 && (
+                <details className="mt-3">
+                  <summary className="cursor-pointer text-sm font-medium text-leaf">Other ways to call</summary>
+                  <div className="mt-2 space-y-2">{otherWays}</div>
+                </details>
+              )}
+              {real && !ownNumber && <p className="mt-3 text-sm">{app ? <>Don&apos;t want to use your phone&apos;s number?</> : <>Want people to see the same number every time?</>} <Link href="/credits#number" className="font-medium text-leaf underline">Get your own Relay number</Link></p>}
               {error && <div className="mt-3"><Notice>{error}</Notice></div>}
               {real && !call.scheduled_at && <div className="mt-3"><ScheduleCall call={call} app={app} personAgreed={agreed} disabled={busy || waiting} reload={load} /></div>}
               {placing && (
@@ -315,9 +340,15 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
           {call.mode === "real" ? "Relay is on the phone. This page updates when the call ends." : "The practice call is running. This page updates when it ends."}
         </p>
       )}
+      {calling && !talking && call.mode === "real" && <TellMe />}
       {calling && !talking && call.transcript && <Transcript callId={id} text={call.transcript} live />}
 
-      {call.status === "failed" && <Notice>{call.error ?? "The call didn't go through. Your credit was returned."}</Notice>}
+      {call.status === "failed" && (
+        <div className="space-y-4">
+          <Notice>{call.error ?? "The call didn't go through. Your credit was returned."}</Notice>
+          <button className="btn" disabled={busy} onClick={() => void again()}>Try again</button>
+        </div>
+      )}
 
       {call.status === "completed" && (
         <>
@@ -340,6 +371,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
             </div>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
               {call.report_path && <button className="btn-plain" disabled={busy} onClick={() => void download()}>Download the PDF report</button>}
+              <button className="btn-plain" disabled={busy} onClick={() => void again()}>{call.mode === "practice" && real ? "Plan the real call" : "Call again"}</button>
               {inChat && <Link href={`/calls/${id}`} className="font-medium text-leaf hover:underline">Read the transcript</Link>}
             </div>
           </section>

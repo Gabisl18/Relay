@@ -52,9 +52,9 @@ test("a free trial that refuses the time limit is asked again without it, and on
       ? Response.json({ code: 0, message: "Invalid or disallowed parameters provided - trial accounts have limited parameter access" }, { status: 400 })
       : Response.json({ sid: "CA9" }, { status: 201 });
   }) as unknown as typeof fetch;
-  expect(await dial({ sid: "AC1", token: "t" }, "+12125550123", "https://x.co", trial)).toBe("CA9");
+  expect(await dial({ sid: "AC1", token: "t" }, "+12125550123", "https://x.co?call=1&long=1", trial)).toBe("CA9");
   expect(sent).toHaveLength(2);
-  expect(Object.fromEntries(new URLSearchParams(sent[1]))).toEqual({ To: "+12125550123", Url: "https://x.co" });
+  expect(Object.fromEntries(new URLSearchParams(sent[1]))).toEqual({ To: "+12125550123", Url: "https://x.co?call=1" }); // Also without the longer talk.
 });
 
 /** A pretend Twilio with free numbers in some area codes. */

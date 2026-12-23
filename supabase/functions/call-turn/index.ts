@@ -14,6 +14,7 @@ Deno.serve(async (request) => {
   const query = new URL(request.url).searchParams;
   const callId = query.get("call") ?? "";
   const live = query.get("live");
+  const long = query.get("long") === "1";
   const token = env("TWILIO_AUTH_TOKEN");
   if (request.method !== "POST" || !token || query.get("key") !== await callKey(token, callId)) {
     return new Response("Not allowed", { status: 403 });
@@ -25,8 +26,8 @@ Deno.serve(async (request) => {
     voice ??= phoneVoice(call?.profiles?.voice);
     if (!call || call.status !== "calling" || call.mode !== "real") return xml(twilioSpeak("Goodbye.", null, true, voice));
 
-    const address = (turn: number, used?: "ended" | "before") => turnUrl(env("SUPABASE_URL")!, token, callId, turn, used);
-    const step = await nextStep(db, call, Number(query.get("turn")), live, (await request.formData().catch(() => null))?.get("SpeechResult"));
+    const address = (turn: number, used?: "ended" | "before") => turnUrl(env("SUPABASE_URL")!, token, callId, turn, used, long);
+    const step = await nextStep(db, call, Number(query.get("turn")), live, (await request.formData().catch(() => null))?.get("SpeechResult"), long);
     if (step.do === "hang up") return xml(HANG_UP);
     if (step.do === "live") {
       const { url, details } = await soundTo(callId, step.heard);

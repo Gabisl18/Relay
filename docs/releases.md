@@ -18,6 +18,10 @@ Newest first. Each release is a Git tag.
 - Website calls recognize voicemail, hang up and return the credit.
 - Being tested, for approved accounts: try the live voice in a practice call, on your computer.
 - Built, but turned off until Twilio is upgraded: the live voice on website calls. It hears how people talk and stops when they interrupt.
+- Call again with one press after a call that failed, a practice call or a real one.
+- A notice on your computer when a call ends.
+- Calls can go on for 40 turns instead of 9 once Twilio is upgraded, with no setting to change.
+- Put Relay on your phone's home screen, and see a picture when someone shares its link.
 - Choose light or dark colors at the bottom of any page, or let Relay follow your device.
 - Relay talks in shorter sentences on calls, one thought at a time.
 - Relay reacts to what people say before it goes on, also while it waits for a yes to written notes.

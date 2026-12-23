@@ -28,9 +28,9 @@ test("a user sees their number, on the plan too, and can stop it", async ({ page
   await signIn(page);
   await pretend(page, { "rent-number": (body) => { sent.push(body); return { open: true }; } }, { relay_numbers: [mine] });
   await page.goto("/credits");
-  await expect(page.getByText("+12125550199")).toBeVisible();
+  await expect(page.getByText("(212) 555-0199")).toBeVisible();
   await page.getByRole("button", { name: "Stop at the end of the month" }).click();
   await expect.poll(() => sent).toContainEqual({ action: "stop", area: "" });
   await page.goto("/calls/planned");
-  await expect(page.getByText("They see your Relay number, +12125550199.")).toBeVisible();
+  await expect(page.getByText("They see your Relay number, (212) 555-0199.")).toBeVisible();
 });

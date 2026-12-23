@@ -103,3 +103,12 @@ test("a phone that asks who is calling hears the opening again, once", async () 
   expect(asked).toEqual([]);
   expect(await nextStep(database(), { ...call, transcript: db.saved[0] }, 2, null, "Please state your name")).not.toMatchObject({ interruptible: false });
 });
+
+test("with an upgraded Twilio account, a call isn't cut short after 9 turns", async () => {
+  settings.LIVE_BRIDGE_URL = undefined;
+  online(null);
+  const turns = (count: number) => ({ ...call, transcript: [opening, ...Array.from({ length: count - 1 }, (_, i) => `Business: Yes ${i}\nRelay: And number ${i}?`)].join("\n") });
+  expect(await nextStep(database(), turns(8), 8, null, "Yes")).toMatchObject({ do: "say", next: null });
+  expect(await nextStep(database(), turns(8), 8, null, "Yes", true)).toMatchObject({ do: "say", next: 9 });
+  expect(await nextStep(database(), turns(39), 39, null, "Yes", true)).toMatchObject({ do: "say", next: null });
+});

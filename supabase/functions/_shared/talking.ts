@@ -50,13 +50,13 @@ export async function startTalkedCall(db: SupabaseClient, call: Record<string, a
 }
 
 /** Saves what the other person said and returns the transcript, and Relay's next words. The words can hold more than the transcript. */
-export async function sayOnCall(db: SupabaseClient, call: Record<string, any>, words: unknown, live = false) {
+export async function sayOnCall(db: SupabaseClient, call: Record<string, any>, words: unknown, live = false, usual = MAX_TURNS) {
   // The live voice failed after these words were saved, so Relay answers them in the usual way.
   const lines = (call.transcript as string).split("\n");
   if (agreedToNotes(call.transcript) && lines.at(-1) === `Business: ${heardWords(words)}`) call = { ...call, transcript: lines.slice(0, -1).join("\n") };
   const said = linesOf(call.transcript, "Relay");
   // The live voice talks in short turns, so a call that goes on without it can have more of them.
-  const most = live && agreedToNotes(call.transcript) ? MAX_LIVE_TURNS : MAX_TURNS;
+  const most = live && agreedToNotes(call.transcript) ? MAX_LIVE_TURNS : usual;
   if (said.length >= most || saidGoodbye(said[said.length - 1])) return { transcript: call.transcript as string, words: said[said.length - 1].slice("Relay: ".length), finished: true };
   let heard = heardWords(words);
   if (!heard) throw new UserError("Relay didn't hear anything. Try again.");
