@@ -12,6 +12,7 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.util.Log
 import java.io.File
 import java.io.IOException
 import java.util.Locale
@@ -52,8 +53,19 @@ class PhoneVoice(private val context: Context) {
         }
     }
 
-    /** Turns the other person's sound into words. Returns "" when there were none. */
+    /**
+     * Turns the other person's sound into words. Returns "" when there were none. The phone's recognizer can stop working
+     * in the middle of a call, so it gets a second try with a new one before Relay says it didn't hear them.
+     */
     fun understand(sound: ByteArray): String {
+        repeat(2) {
+            try { return tryToUnderstand(sound) } catch (e: IOException) { Log.w(TAG, "hearing: ${e.message}") }
+            main.post { recognizer?.destroy(); recognizer = null }
+        }
+        return ""
+    }
+
+    private fun tryToUnderstand(sound: ByteArray): String {
         val heard = CompletableFuture<String>()
         val words = HeardWords()
         fun wordsIn(results: Bundle?) = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
@@ -104,7 +116,6 @@ class PhoneVoice(private val context: Context) {
         } catch (e: java.util.concurrent.ExecutionException) {
             throw IOException(e.cause?.message ?: "The phone couldn't turn speech into words.")
         } catch (e: java.util.concurrent.TimeoutException) {
-            main.post { recognizer?.cancel() }
             throw IOException("The phone took too long to turn speech into words.")
         } finally {
             read.close()

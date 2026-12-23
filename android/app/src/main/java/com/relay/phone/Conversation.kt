@@ -4,8 +4,8 @@ package com.relay.phone
 interface Line {
     /** Null when the call ended first. */
     fun whoAnswered(): Answer?
-    /** Says the words, and waits until they were said. */
-    fun say(words: String)
+    /** Says the words, and waits until they were said or, if they [canInterrupt], until the other person talks over them. */
+    fun say(words: String, canInterrupt: Boolean = false)
     /** What the other person said, "" when they said nothing, or null when the call ended. */
     fun hear(): String?
 }
@@ -19,7 +19,7 @@ val SCREENED = End("Their phone asked who was calling. Relay told it, but nobody
 
 /**
  * One whole call. The intro says it's an AI and why it calls. The opening is the intro plus the question about notes,
- * and a person always hears it first.
+ * and a person always hears all of it first, even if they talk over it.
  */
 fun converse(line: Line, intro: String, opening: String, ask: (String) -> Reply): End {
     var answer = line.whoAnswered() ?: return OVER
@@ -36,7 +36,7 @@ fun converse(line: Line, intro: String, opening: String, ask: (String) -> Reply)
                 line.say("I can't hear anyone, so I'll hang up now. Goodbye.")
                 return End("The other person stopped answering, so Relay hung up.")
             }
-            line.say("Sorry, I didn't hear you. Are you still there?")
+            line.say("Sorry, I didn't hear you. Are you still there?", canInterrupt = true)
             continue
         }
         silences = 0
@@ -48,7 +48,7 @@ fun converse(line: Line, intro: String, opening: String, ask: (String) -> Reply)
             line.say("Sorry, something went wrong on my side. Goodbye.")
             return End("Relay lost its connection: ${e.message}")
         }
-        line.say(reply.words)
+        line.say(reply.words, canInterrupt = !reply.finished)
         if (reply.finished) return OVER
     }
 }

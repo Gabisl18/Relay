@@ -14,7 +14,10 @@ class PhoneLine(private val sound: ICallSound, voice: ParcelFileDescriptor, priv
     private val ready = first.associateWith(phone::make) // Made before the phone rings, so nobody waits.
     @Volatile private var over = false
     private val ears = Executors.newSingleThreadExecutor()
-    private val turns = Turns(::next) { sound -> ears.submit<String> { phone.understand(sound) } }
+    private val understand = { sound: ByteArray -> ears.submit<String> { phone.understand(sound) } }
+    private val early = ArrayDeque<ByteArray>() // What they started to say while Relay was talking.
+    private val level = Level()
+    private val turns = Turns(::next, level, understand)
 
     init {
         thread(name = "relay-ear") {
@@ -35,6 +38,7 @@ class PhoneLine(private val sound: ICallSound, voice: ParcelFileDescriptor, priv
 
     /** The next 20 milliseconds of their voice, or null when the call ended. */
     private fun next(): ByteArray? {
+        early.removeFirstOrNull()?.let { return it }
         while (true) {
             frames.poll(200, TimeUnit.MILLISECONDS)?.let { return it }
             if (over) return null
@@ -54,13 +58,28 @@ class PhoneLine(private val sound: ICallSound, voice: ParcelFileDescriptor, priv
         return answer
     }
 
-    override fun say(words: String) {
+    override fun say(words: String, canInterrupt: Boolean) {
         show("Relay is talking.")
         val voice = ready[words] ?: phone.make(words)
-        for (start in voice.indices step 64_000) sound.say(voice.copyOfRange(start, minOf(start + 64_000, voice.size)))
-        while (!over && sound.left() > 0) SystemClock.sleep(50)
-        SystemClock.sleep(200) // The last bit is still on its way.
+        early.clear()
         frames.clear()
+        val other = TalkOver(words, canInterrupt, level, understand)
+        val began = SystemClock.elapsedRealtime()
+        for (start in voice.indices step 64_000) sound.say(voice.copyOfRange(start, minOf(start + 64_000, voice.size)))
+        var last = began
+        // The last bit is still on its way for 200 milliseconds.
+        while (!over && SystemClock.elapsedRealtime() - last < 200) {
+            if (sound.left() > 0) last = SystemClock.elapsedRealtime()
+            val frame = frames.poll(50, TimeUnit.MILLISECONDS) ?: continue
+            if (other.interrupts(frame)) {
+                sound.stopTalking()
+                early.addAll(other.sound)
+                Log.i(TAG, "they talked over Relay, so it stopped after ${SystemClock.elapsedRealtime() - began} ms")
+                return
+            }
+        }
+        // An answer often starts just before Relay finishes. What they said earlier can't be an answer to the question.
+        early.addAll(other.unfinished(2_000))
     }
 
     override fun hear(): String? {

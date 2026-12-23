@@ -11,6 +11,8 @@ interface ICallSound {
     /** How many milliseconds of Relay's words are still waiting. */
     int left() = 4;
     void hangUp() = 5;
+    /** Forgets the words that are still waiting, because the other person is talking. */
+    void stopTalking() = 7;
     /** "ready", "waiting", "live" or "ended", then the reason if something went wrong. */
     String[] status() = 6;
 }

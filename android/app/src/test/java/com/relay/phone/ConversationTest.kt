@@ -8,9 +8,10 @@ import org.junit.Test
 class ConversationTest {
     private class PretendLine(val answer: Answer?, vararg heard: String?) : Line {
         val said = mutableListOf<String>()
+        val interruptible = mutableListOf<String>()
         private val heard = heard.toMutableList()
         override fun whoAnswered() = answer
-        override fun say(words: String) { said += words }
+        override fun say(words: String, canInterrupt: Boolean) { said += words; if (canInterrupt) interruptible += words }
         override fun hear(): String? = if (heard.isEmpty()) null else heard.removeAt(0)
     }
     private val intro = "Hi, I'm an AI assistant."
@@ -25,6 +26,7 @@ class ConversationTest {
         assertEquals(OVER, converse(line, opening) { asked += it; replies.removeFirst() })
         assertEquals(listOf(opening, "Is seven free?", "Thank you. Goodbye."), line.said)
         assertEquals(listOf("Yes, that's fine", "Seven works"), asked)
+        assertEquals("nobody can cut off the opening", listOf("Is seven free?"), line.interruptible)
     }
 
     @Test fun `voicemail gets no message`() {

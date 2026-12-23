@@ -30,7 +30,9 @@ class PretendCall : Activity() {
         }
     }
 
-    private class Story(val name: String, val lines: List<String>, vararg val replies: String, val hiss: Int = 0, val chatter: Boolean = false)
+    private val LONG = "I would like to book a table for four people on Friday evening at seven, and if that time is full then half past six or half past seven would be good as well."
+
+    private class Story(val name: String, val lines: List<String>, vararg val replies: String, val hiss: Int = 0, val chatter: Boolean = false, val over: Int = -1)
     private val stories = listOf(
         Story("person", listOf("Hello?", "Yes, that's fine.", "We are full at seven, but I have seven thirty.", "Yes, the name is on the list. See you Friday."),
             "I would like a table for four on Friday at seven.", "Seven thirty works. Can you put it under Dana?", "Thank you. Goodbye."),
@@ -39,6 +41,9 @@ class PretendCall : Activity() {
         Story("screening", listOf("Hi. If you record your name and reason for calling, I'll see if this person is available.", "Thanks. Please stay on the line.", "Hello?", "Yes, that's OK."), "Thank you. Goodbye."),
         Story("noise", listOf("Hello?", "Yes, that's fine.", "Thursday works. No, wait, Friday is better."), "Which night works for dinner?", "Friday it is. Goodbye.", hiss = 400),
         Story("chatter", listOf("Hello?", "Yes, that's fine.", "Thursday works. No, wait, Friday is better."), "Which night works for dinner?", "Friday it is. Goodbye.", chatter = true),
+        // The third line is said while Relay is still talking.
+        Story("interrupt", listOf("Hello?", "Yes, that's fine.", "Wait, sorry, we are closed on Friday.", "Saturday works."), LONG, "Is Saturday at seven free?", "Thank you. Goodbye.", over = 2),
+        Story("listening", listOf("Hello?", "Yes, that's fine.", "Uh-huh.", "Yes, we have a table."), LONG, "Thank you. Goodbye.", over = 2),
     )
 
     private fun talk() {
@@ -76,6 +81,7 @@ class PretendCall : Activity() {
                 if (now > end) { note("  pause before Relay talks: ${now - stopped} ms"); end = now; if (count < sounds.size) turns.add(sounds[count++]) }
                 end += part.size / 32
             }
+            override fun stopTalking() { note("  Relay stopped with ${left()} ms left"); end = SystemClock.elapsedRealtime() }
             override fun left() = (end - SystemClock.elapsedRealtime()).toInt().coerceAtLeast(0)
             override fun status() = arrayOf("live", "")
             override fun hangUp() = Unit
@@ -86,8 +92,10 @@ class PretendCall : Activity() {
                 ParcelFileDescriptor.AutoCloseOutputStream(mine).use { out ->
                     while (!over) {
                         val sound = turns.poll()
-                        while (line.left() > 0) send(out, noisy(onPhoneLine(silence(20))))
-                        send(out, noisy(onPhoneLine(silence(700))))
+                        val talksOver = sound != null && story.over >= 0 && sound === sounds[story.over]
+                        if (talksOver) send(out, noisy(onPhoneLine(silence(1500))))
+                        else while (line.left() > 0) send(out, noisy(onPhoneLine(silence(20))))
+                        if (!talksOver) send(out, noisy(onPhoneLine(silence(700))))
                         if (sound != null) { send(out, noisy(sound)); stopped = SystemClock.elapsedRealtime() }
                         // The person picks up some seconds after the phone said to wait.
                         if (sound != null && story.name == "screening" && count == 2) { send(out, noisy(onPhoneLine(silence(4000)))); turns.add(sounds[count++]) }

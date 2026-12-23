@@ -68,6 +68,8 @@ class CallSound(context: Context) : ICallSound.Stub() {
 
     override fun left(): Int = synchronized(words) { (words.sumOf { it.size } - used) / (FRAME / 20) }
 
+    override fun stopTalking() { synchronized(words) { words.clear(); used = 0 } }
+
     override fun hangUp() {
         if (!running) return // Never hang up a call that Relay didn't make.
         running = false
