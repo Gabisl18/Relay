@@ -4,6 +4,14 @@ import type { Line } from "./transcript.ts";
 
 const VOICES = { Relay: "Kore", Business: "Puck" };
 
+/** Sound as text, for a reply to the browser. */
+export function toBase64(sound: ArrayBuffer): string {
+  const bytes = new Uint8Array(sound);
+  let text = "";
+  for (let at = 0; at < bytes.length; at += 8192) text += String.fromCharCode(...bytes.subarray(at, at + 8192));
+  return btoa(text);
+}
+
 /** Turns one line of a call into sound: a WAV file, written as base64 text. */
 export async function voiceOf(key: string | undefined, line: Line, fetcher: typeof fetch = fetch, voice = VOICES[line.speaker]): Promise<string> {
   if (!key) throw new UserError("Natural voices aren't set up on this site.", 503);

@@ -33,7 +33,7 @@ export default function DeleteAccountPage() {
       <h1>Delete your Relay account</h1>
       <div>
         <h2>What is deleted</h2>
-        <p className="mt-1">Your account, chats, calls, transcripts, summaries, PDF reports and purchase list. A monthly Relay number stops right away, without a refund for the rest of the month. This can&apos;t be undone.</p>
+        <p className="mt-1">Your account, chats, calls, transcripts, summaries, PDF reports, purchase list and the copy of your own voice, if you made one. A monthly Relay number stops right away, without a refund for the rest of the month. This can&apos;t be undone.</p>
       </div>
       <div>
         <h2>What stays</h2>
@@ -41,7 +41,7 @@ export default function DeleteAccountPage() {
           <li>The numbers Relay called and when, without your name, so the call limits keep working.</li>
           <li>A fingerprint of your email address and how many credits you had. If you come back, you get those credits instead of new free ones.</li>
           <li>Numbers whose owner asked Relay not to call again.</li>
-          <li>What Google, Twilio and Stripe keep under their own rules.</li>
+          <li>What Google, Twilio, Stripe and ElevenLabs keep under their own rules.</li>
         </ul>
       </div>
       {error && <Notice>{error}</Notice>}

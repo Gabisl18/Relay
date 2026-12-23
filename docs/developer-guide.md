@@ -64,11 +64,13 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 | `talk` | Starts, continues and ends a call where the browser listens and speaks: practice with the user, or a real call from the user's phone | Its owner |
 | `speak` | Reads one line of a call aloud, up to 200 lines a day per user | Its owner |
 | `call-turn` | Relay's next words in a real call | Twilio only, proved by a secret key in each call's address |
+| `call-voice` | The sound of Relay's next words in the copy of the user's own voice | Twilio only. The words are locked into the address, and only our server can lock them |
 | `call-live` | Makes the key for the live voice on a website call and saves its words | The sound bridge, proved by a secret key for that one call |
 | `phone-call` | The plan, Relay's next words and the end of a call that the phone app makes. Starts the app's scheduled call at its time. Makes the key for the live voice and saves its words | The app, proved by a secret key for that one call |
 | `create-checkout` | Opens Stripe Checkout | A signed-in user |
 | `rent-number` | Opens Stripe Checkout for a monthly Relay number, stops it or keeps it | A signed-in user. Starting one needs an approved email and `RELAY_NUMBERS_LIMIT` |
 | `choose-voice` | Saves the user's choice of voice, if it's on our list | A signed-in user |
+| `own-voice` | Gives the user a text to read, checks the recording, makes the copy at ElevenLabs, plays a sample and deletes it | A signed-in user, for their own voice. Making one needs an approved email and `ELEVENLABS_API_KEY` |
 | `account` | Saves that the user agreed to how the AI is used, saves a report, up to 20 a day, and deletes the account | A signed-in user, for their own account |
 | `stripe-webhook` | Adds paid credits. Gets a paid number from Twilio, and gives it back when the subscription ends | Stripe only, proved by its signature |
 
@@ -85,6 +87,7 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 | `ai_usage` | One user's messages and voice lines on one day | Nothing |
 | `phone_call_log` | One call that Relay's phone account paid for, kept even if the call is deleted | Nothing |
 | `relay_numbers` | A phone number that a user pays for monthly | Read its own, without the Stripe and Twilio IDs |
+| `own_voices` | ElevenLabs' ID of a user's copied voice, the words to say in the next recording and today's tries. It must be empty before an account can be deleted | Nothing |
 | `reports` | A problem that a user wrote to us about, with the call or chat | Nothing |
 | `former_users` | A deleted account: a fingerprint of its email address and the credits left | Nothing |
 | `call_templates` | An example call | Read, when signed in |

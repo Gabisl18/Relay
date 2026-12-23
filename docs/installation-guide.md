@@ -35,6 +35,7 @@ Keep this table open. Later steps tell you when to use each one.
 | `REAL_CALLS_PER_DAY` | You choose: how many real calls the whole site may make in 24 hours. It opens real calls to every Google account and US number (optional) | Supabase secrets |
 | `RELAY_NUMBERS_LIMIT` | You choose: the most monthly Relay numbers the site may have at once. Without it, nobody can get one (optional) | Supabase secrets |
 | `ALLOWED_NUMBERS` | You choose: the only numbers Relay may dial while `REAL_CALLS_PER_DAY` isn't set, comma-separated (optional) | Supabase secrets |
+| `ELEVENLABS_API_KEY` | ElevenLabs, API keys (optional). Turns on **Your own voice** for the accounts in `REAL_CALLER_EMAILS` | Supabase secrets |
 | `REAL_CALLER_EMAILS` | You choose: the Google accounts that may start real calls (optional) | Supabase secrets |
 
 ## 4. Create the Supabase project and its database
@@ -157,6 +158,14 @@ This needs step 10 with an **upgraded** Twilio account, because the [free trial 
 4. Set the secret: `npx supabase secrets set LIVE_BRIDGE_URL=https://the-address`
 
 It works only for the accounts in `REAL_CALLER_EMAILS`. To turn it off, run `npx supabase secrets unset LIVE_BRIDGE_URL`.
+
+### Your own voice (a test)
+
+1. Make an [ElevenLabs](https://elevenlabs.io/pricing) account and choose the Starter plan or a higher one. The free plan can't copy a voice.
+2. Make an API key. Limit it to text to speech, speech to text and voices, and give it a credit limit.
+3. In Supabase, open **Edge Functions**, then **Secrets**. Save the key as `ELEVENLABS_API_KEY`.
+
+Only the accounts in `REAL_CALLER_EMAILS` see it, under **Relay's voice**. Before you remove the key, delete the voices, because Relay can't delete them without it.
 
 ## 11. Turn on phone number lookup (optional)
 

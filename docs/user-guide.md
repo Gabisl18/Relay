@@ -121,6 +121,19 @@ Relay uses this voice on practice calls. Your own device makes it, so Relay's wo
 
 One-click calls from Relay's own number use the closest Google voice. The phone app uses your choice once the voice is on the phone, as explained below.
 
+### Use your own voice
+
+This is a test for approved accounts, so most people don't see it. It works on the website, not in the phone apps.
+
+1. Open **Relay's voice**. Under **Your own voice**, read the box and check it.
+2. Press **Record my voice**, then **Start recording**. Read the whole text aloud in a quiet place, the way you talk on the phone. It takes about a minute.
+3. Press **I'm done reading**. Relay checks that you said today's five words, and ElevenLabs makes the copy.
+4. Press **Hear your voice**, then **Use this voice**.
+
+Relay uses the copy on practice calls with you and on calls from its own number. These calls start with "Hi, I'm an AI assistant with a copied voice, calling on behalf of" and your name. If ElevenLabs doesn't answer, Relay's usual voice says that sentence.
+
+Record only yourself. To remove the copy here and at ElevenLabs, press **Delete my voice**.
+
 ### Call with the Relay Phone app
 
 This is new and still being tested. It needs an Android phone with the test app in `android/`, set up as its README explains. It calls any normal US number from your own number, and your phone plan's prices apply.

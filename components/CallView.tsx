@@ -21,6 +21,7 @@ import { readable } from "@/lib/phone-number";
 import { callPath, canShare, IN_APP, openOver, saveFile, shareText } from "@/lib/store-app";
 import { callFunction, messageOf, supabase } from "@/lib/supabase";
 import type { Call } from "@/lib/types";
+import { OWN_VOICE, withCopiedVoice } from "@/lib/voices";
 import { rulesFor, type Rules } from "@/supabase/functions/_shared/calling-rules";
 
 function List({ title, items }: { title: string; items: string[] }) {
@@ -302,7 +303,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
         <section className={`flex flex-1 flex-col gap-5 ${inChat ? "" : "max-w-2xl"}`}>
           <div>
             <h2 className="text-sm font-normal text-soft">Relay&apos;s first words</h2>
-            <p>“{call.opening_line}”</p>
+            <p>“{profile?.voice === OWN_VOICE ? withCopiedVoice(call.opening_line) : call.opening_line}”</p>
           </div>
           <div className="divide-y divide-line border-y border-line">
             <Allowed rules={rules} hasNumber={!!call.phone_number} />

@@ -14,6 +14,7 @@ export default function PrivacyPage() {
         <li><strong>Your chats and calls:</strong> what you write, the call plans, phone numbers, summaries, PDF reports and the written transcript of a call.</li>
         <li><strong>Purchases:</strong> what you bought and when. Stripe handles the card, and Relay never sees its number.</li>
         <li><strong>A call log:</strong> which number was called and when, to keep to the call limits.</li>
+        <li><strong>A copy of your own voice, only if you make one:</strong> Relay sends your recording to ElevenLabs and doesn&apos;t keep it. It keeps only the copy&apos;s ID.</li>
         <li><strong>Problems you report.</strong></li>
       </ul>
       <p><strong>Your contacts, only in the apps:</strong> when you ask Relay to call someone by name, your phone looks up that name if you allow it. The contact list stays on your phone. Relay keeps only the name and number of the person you chose, as part of your message.</p>
@@ -28,6 +29,7 @@ export default function PrivacyPage() {
         <li><strong>Twilio:</strong> makes real calls. It gets the phone number and the sound, and turns speech into text.</li>
         <li><strong>Supabase and Vercel:</strong> store Relay&apos;s data and run the website.</li>
         <li><strong>Stripe:</strong> handles payments.</li>
+        <li><strong>ElevenLabs:</strong> only if you make a copy of your own voice. It gets the recording, checks the words in it, keeps the copy, and gets the words that Relay says with it. It deletes the copy when you press <strong>Delete my voice</strong>, or delete your account. What it keeps besides that follows its own rules.</li>
         <li><strong>Hugging Face:</strong> sends your device a voice, if you choose one of the voices on the voice page.</li>
         <li><strong>The maker of your browser or phone:</strong> may turn your speech into text when you talk to Relay instead of typing. It happens only after you press the microphone or start a practice call.</li>
       </ul>

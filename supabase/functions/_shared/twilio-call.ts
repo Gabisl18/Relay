@@ -2,6 +2,7 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { checkNotBlocked } from "./blocked.ts";
 import { isUsNumber } from "./calling-rules.ts";
+import { chooseOwnVoice } from "./own-voice.ts";
 import { CALL_LIMITS, checkRealCall, isOwner, OWNER_CALL_LIMITS, UserError } from "./rules.ts";
 import { env, must, realCallNumber, twilioKeys } from "./server.ts";
 import { dial, turnUrl } from "./twilio.ts";
@@ -51,6 +52,7 @@ export async function startTwilioCall(db: SupabaseClient, call: Record<string, a
   const own = must(await db.from("relay_numbers").select("phone_number").eq("user_id", call.user_id).eq("status", "active").maybeSingle())?.phone_number;
   if (own && own !== number) twilio.from = own;
 
+  await chooseOwnVoice(db, call);
   await startCall(db, call, "real");
   try {
     const phoneCallId = await dial(twilio, number, await turnUrl(env("SUPABASE_URL")!, twilio.token!, call.call_id, 0, undefined, true));

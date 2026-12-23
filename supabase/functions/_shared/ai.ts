@@ -1,6 +1,7 @@
 // The AI features: chat, plan a call, act out a practice call, talk on a real call, and summarize a call.
 // Uses OpenAI when OPENAI_API_KEY is set, and Google Gemini otherwise.
 import { phoneIn, PURPOSES, QUESTIONS, readPurpose, readState, rulesFor, stricterPurpose, type Purpose } from "./calling-rules.ts";
+import { withCopiedVoice } from "./voices.ts";
 import { agreedToNotes, ASK_LINE, linesOf, NOT_SAVED, NOTES_LINE, openingLine, safetyRules, saidGoodbye, UserError } from "./rules.ts";
 
 export type AiKeys = { openai?: string; gemini?: string; openaiModel?: string; geminiModel?: string };
@@ -298,12 +299,12 @@ export async function nextWords(
 }
 
 type LiveCall = {
-  opening_line: string; instructions: string; transcript: string | null; phone_number: string | null; purpose: string; stated_state?: string | null;
+  opening_line: string; instructions: string; transcript: string | null; phone_number: string | null; purpose: string; stated_state?: string | null; own_voice?: boolean;
 };
 
 /** What Relay says first. The calling rules decide whether it must ask before taking notes. */
 export const firstWords = (call: Omit<LiveCall, "transcript" | "instructions">) =>
-  `${call.opening_line} ${rulesFor(call).askFirst ? ASK_LINE : NOTES_LINE}`;
+  `${call.own_voice ? withCopiedVoice(call.opening_line) : call.opening_line} ${rulesFor(call).askFirst ? ASK_LINE : NOTES_LINE}`;
 
 export const ASK_AGAIN = ["Is it OK if I take written notes?", "I just need a yes or no first. Can I take written notes?"];
 

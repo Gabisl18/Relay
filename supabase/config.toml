@@ -16,6 +16,10 @@ verify_jwt = false
 [functions.call-turn]
 verify_jwt = false
 
+# Twilio gets a call's sound here. The words are locked into the address, and only our server can make one.
+[functions.call-voice]
+verify_jwt = false
+
 # The database's timer has no login. This function takes no input, and starts only calls that are due.
 [functions.run-scheduled]
 verify_jwt = false

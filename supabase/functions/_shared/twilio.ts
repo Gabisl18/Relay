@@ -16,6 +16,32 @@ export async function callKey(token: string, callId: string): Promise<string> {
   return [...new Uint8Array(signed)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
+const toUrl = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const fromUrl = (text: string) => Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/")), (letter) => letter.charCodeAt(0));
+const wordsKey = async (token: string, callId: string) =>
+  crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`relay-words:${callId}:${token}`)), "AES-GCM", false, ["encrypt", "decrypt"]);
+
+/** Locks words into an address, so logs can't show them and only our server can make one. */
+export async function lockWords(token: string, callId: string, words: string): Promise<string> {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const locked = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await wordsKey(token, callId), new TextEncoder().encode(words)));
+  return `${toUrl(iv)}.${toUrl(locked)}`;
+}
+
+/** The words again, or null if our server didn't lock them for this call. */
+export async function openWords(token: string, callId: string, locked: string): Promise<string | null> {
+  try {
+    const [iv, words] = locked.split(".").map(fromUrl);
+    return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv }, await wordsKey(token, callId), words));
+  } catch {
+    return null;
+  }
+}
+
+/** Where Twilio gets the sound of these words in the user's own voice. */
+export const soundUrl = async (site: string, token: string, callId: string, words: string) =>
+  `${site}/functions/v1/call-voice?call=${callId}&words=${await lockWords(token, callId, words)}`;
+
 const LONG = "&long=1";
 /** The address Twilio asks for Relay's next words. `live` says that the live voice just ended, or that it was used before. `long` allows more turns than a free trial does. */
 export async function turnUrl(site: string, token: string, callId: string, turn: number, live?: "ended" | "before", long = false): Promise<string> {
@@ -119,9 +145,9 @@ export const PHONE_VOICE = "Google.en-US-Chirp3-HD-Kore";
 /** The Google voice closest to the one the user chose. Twilio can't use the chosen one itself. */
 export const phoneVoice = (chosen: unknown) => PHONE_VOICE.replace("Kore", findVoice(chosen)?.twilio ?? "Kore");
 
-/** Twilio's instructions: say the words, then listen for an answer (or hang up when there is no next address). */
-export function speak(words: string, next: string | null, interruptible = true, voice = PHONE_VOICE): string {
-  const say = (line: string) => `<Say voice="${escapeXml(voice)}" language="en-US">${escapeXml(line)}</Say>`;
+/** Twilio's instructions: say the words, then listen for an answer (or hang up when there is no next address). With `sound`, Twilio plays that instead of saying the words. */
+export function speak(words: string, next: string | null, interruptible = true, voice = PHONE_VOICE, sound?: string): string {
+  const say = (line: string) => sound ? `<Play>${escapeXml(sound)}</Play>` : `<Say voice="${escapeXml(voice)}" language="en-US">${escapeXml(line)}</Say>`;
   const listen = (inside: string) =>
     `<Gather input="speech" language="en-US" speechTimeout="auto" timeout="7" actionOnEmptyResult="true" method="POST" action="${escapeXml(next!)}">${inside}</Gather>`;
   const body = !next ? `${say(words)}<Hangup/>` : interruptible ? listen(say(words)) : say(words) + listen("");

@@ -3,9 +3,11 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { firstWords, takeTurn } from "./ai.ts";
 import { blockIfAsked } from "./blocked.ts";
 import { addLines, clearYes, liveKey, NO_NOTES_GOODBYE } from "./live.ts";
+import { chooseOwnVoice } from "./own-voice.ts";
 import { agreedToNotes, hasSensitiveNumber, heardWords, isOwner, linesOf, MAX_TURNS, saidGoodbye, UserError } from "./rules.ts";
 import { aiKeys, env, googleEmail, must } from "./server.ts";
 import { startCall } from "./twilio-call.ts";
+import { COPIED_VOICE_RULE } from "./voices.ts";
 
 /** The most times Relay speaks in a call that the live voice was part of. Every call also ends after 10 minutes. */
 export const MAX_LIVE_TURNS = 60;
@@ -39,6 +41,8 @@ export function mustBeLive(call: Record<string, any>) {
 
 /** Starts a call that a browser or the phone app talks on. Returns Relay's first words. */
 export async function startTalkedCall(db: SupabaseClient, call: Record<string, any>, mode: "practice" | "real") {
+  // The user's phone makes real calls here with its own voice, so the copy is only for practice.
+  if (mode === "practice") await chooseOwnVoice(db, call);
   await startCall(db, call, mode);
   const transcript = `Relay: ${firstWords(call as Parameters<typeof firstWords>[0])}`;
   const { error } = await db.from("calls").update({ transcript, error: null }).eq("call_id", call.call_id);
@@ -72,7 +76,7 @@ export async function sayOnCall(db: SupabaseClient, call: Record<string, any>, w
     return { transcript, words: "", finished: false };
   }
   const answer = await takeTurn(aiKeys(), {
-    opening_line: call.opening_line, instructions: call.instructions, transcript: call.transcript, phone_number: call.phone_number, purpose: call.purpose, stated_state: call.stated_state,
+    opening_line: call.opening_line, instructions: call.own_voice ? `${call.instructions}\n\n${COPIED_VOICE_RULE}` : call.instructions, transcript: call.transcript, phone_number: call.phone_number, purpose: call.purpose, stated_state: call.stated_state,
   }, heard, said.length >= most - 1);
   const { finished } = answer;
   let { transcript, words: next } = answer;

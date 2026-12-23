@@ -46,6 +46,9 @@ test("the browser can't give itself credits, change calls, or run the server's f
     `select add_paid_credits('fake', '${dana}', 10, 500)`,
     `select claim_plan('${dana}', 99)`,
     `select claim_voice('${dana}', 99)`,
+    `select claim_own_voice('${dana}', 'amber', 99)`,
+    "select * from own_voices",
+    "update calls set own_voice = true",
     `select claim_phone_call('${dana}', '+12125550123', 9, 9, 9)`,
     `select * from phone_call_log`,
     `select fail_call('${id}', 'x')`,
@@ -192,6 +195,20 @@ test("only the server saves a user's voice, and only its owner can read it", asy
   expect(await as("authenticated", dana, "select voice from profiles")).toEqual([{ voice: "Zoey" }]);
   expect(await as("authenticated", sam, "select voice from profiles where user_id = $1", [dana])).toEqual([]);
   await expect(as("authenticated", dana, "update profiles set voice = 'Miles'")).rejects.toThrow("permission denied");
+});
+
+test("new words for a recording stop at the daily limit, and an account can't go while its voice is still at ElevenLabs", async () => {
+  const kim = await addUser("Kim");
+  const claim = (words: string) => server("select claim_own_voice($1, $2, 2)", [kim, words]);
+  expect(await claim("amber bridge")).toBe(true);
+  expect(await claim("candle dragon")).toBe(true);
+  expect(await claim("eagle forest")).toBe(false);
+  expect(await server("select words from own_voices where user_id = $1", [kim])).toBe("candle dragon");
+  await db.query("update own_voices set tries_day = current_date - 1, voice_id = 'v1' where user_id = $1", [kim]);
+  expect(await claim("garden hammer")).toBe(true);
+  await expect(server("select delete_account($1)", [kim])).rejects.toThrow("own_voices");
+  await db.query("delete from own_voices where user_id = $1", [kim]);
+  expect(await server("select delete_account($1)", [kim])).toBe("ok");
 });
 
 test("a scheduled call starts once, only from Relay's number, and not when it's late or canceled", async () => {

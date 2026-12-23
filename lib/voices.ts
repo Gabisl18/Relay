@@ -1,1 +1,1 @@
-export { findVoice, MODEL, VOICE_FILES, VOICES } from "../supabase/functions/_shared/voices.ts";
+export { findVoice, MODEL, OWN_VOICE, VOICE_FILES, VOICES, withCopiedVoice } from "../supabase/functions/_shared/voices.ts";

@@ -15,6 +15,9 @@ export type Step =
 
 const wordsOf = (line = "") => line.slice(line.indexOf(": ") + 2);
 
+/** The live voice is Google's, so a call in the user's own voice goes on without it. */
+const mayGoLiveOn = async (db: SupabaseClient, call: Record<string, any>) => !call.own_voice && hasBridge() && await mayUseLive(db, call.user_id);
+
 export async function nextStep(db: SupabaseClient, call: Record<string, any>, turn: number, live: string | null, spoken: unknown, long = false): Promise<Step> {
   const said = linesOf(call.transcript, "Relay");
   const last = wordsOf(said.at(-1));
@@ -27,14 +30,14 @@ export async function nextStep(db: SupabaseClient, call: Record<string, any>, tu
     const words = firstWords(call as Parameters<typeof firstWords>[0]);
     await save(words);
     // The first sentence says it's an AI, so nothing may cut it off.
-    return { ...say(words, false, false), prepare: hasBridge() && await mayUseLive(db, call.user_id) } as Step;
+    return { ...say(words, false, false), prepare: await mayGoLiveOn(db, call) } as Step;
   }
 
   let heard = heardWords(spoken);
   const newest = (call.transcript as string).split("\n").at(-1)!;
   const unanswered = newest.startsWith("Business: ") ? wordsOf(newest) : "";
   // Twilio asked again about the step that connects the live voice.
-  if (!live && unanswered && agreedToNotes(call.transcript) && hasBridge()) return { do: "live", heard: unanswered, turn: said.length };
+  if (!live && unanswered && agreedToNotes(call.transcript) && !call.own_voice && hasBridge()) return { do: "live", heard: unanswered, turn: said.length };
   if (live === "ended") {
     const result = await liveResult(call.call_id);
     if (result.next === "hang up") return { do: "hang up" };
@@ -65,7 +68,7 @@ export async function nextStep(db: SupabaseClient, call: Record<string, any>, tu
     }
   }
   if (heard) {
-    const mayGoLive = !live && !agreedToNotes(call.transcript) && hasBridge() && await mayUseLive(db, call.user_id);
+    const mayGoLive = !live && !agreedToNotes(call.transcript) && await mayGoLiveOn(db, call);
     const { words, finished } = await sayOnCall(db, call, heard, mayGoLive || !!live, usual);
     if (!words) return { do: "live", heard, turn: said.length };
     return say(words, finished || said.length >= most - 1);

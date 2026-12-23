@@ -26,4 +26,12 @@ export const VOICES: Voice[] = [
   voice("Miles", false, 6, "d9XCyhjo4JhkHF1d", "Charon"),
 ];
 
+/** Saved like the name of a voice when the user chose the copy of their own. */
+export const OWN_VOICE = "Your own";
+/** The opening on a call with that copy. Code writes it, so the AI can't leave it out. Without the usual start it changes nothing, and then the copy isn't used. */
+export const withCopiedVoice = (opening: string) => opening.replace(/^Hi, I'm an AI assistant calling on behalf of /, "Hi, I'm an AI assistant with a copied voice, calling on behalf of ");
+
+/** Added to the AI's instructions on that call. */
+export const COPIED_VOICE_RULE = "Your voice on this call is a copy of the voice of the person you call for. If anyone asks, or thinks they are talking to that person, say clearly that you are an AI with a copied voice. Never use the voice to prove who someone is.";
+
 export const findVoice = (name: unknown) => VOICES.find((item) => item.name === name);

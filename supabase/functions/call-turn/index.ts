@@ -3,7 +3,7 @@
 import { prepareLive, soundTo } from "../_shared/bridge.ts";
 import { nextStep } from "../_shared/phone-turn.ts";
 import { adminClient, env, must } from "../_shared/server.ts";
-import { callKey, connectSound, HANG_UP, phoneVoice, speak as twilioSpeak, turnUrl } from "../_shared/twilio.ts";
+import { callKey, connectSound, HANG_UP, phoneVoice, soundUrl, speak as twilioSpeak, turnUrl } from "../_shared/twilio.ts";
 
 declare const EdgeRuntime: { waitUntil(work: Promise<unknown>): void } | undefined;
 const xml = (body: string) => new Response(body, { headers: { "Content-Type": "text/xml" } });
@@ -37,7 +37,8 @@ Deno.serve(async (request) => {
       const preparing = prepareLive(callId);
       if (typeof EdgeRuntime !== "undefined") EdgeRuntime.waitUntil(preparing);
     }
-    return xml(twilioSpeak(step.words, step.next === null ? null : await address(step.next, live ? "before" : undefined), step.interruptible, voice));
+    const sound = call.own_voice ? await soundUrl(env("SUPABASE_URL")!, token, callId, step.words) : undefined;
+    return xml(twilioSpeak(step.words, step.next === null ? null : await address(step.next, live ? "before" : undefined), step.interruptible, voice, sound));
   } catch (error) {
     console.error(error);
     return xml(twilioSpeak("Sorry, something went wrong on my side. Someone will follow up. Goodbye.", null, true, voice));

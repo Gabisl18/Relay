@@ -15,7 +15,7 @@ serveUser(async ({ user, db, body }) => {
       if (body.personAgreed === true) must(await db.from("calls").update({ person_agreed: true }).eq("call_id", call.call_id));
     }
     const transcript = await startTalkedCall(db, call, onPhone ? "real" : "practice");
-    return { transcript, finished: false, ...(onPhone ? { appKey: await appKey(call.call_id) } : { mayGoLive: await mayUseLive(db, user.id) }) };
+    return { transcript, finished: false, ...(onPhone ? { appKey: await appKey(call.call_id) } : { mayGoLive: !call.own_voice && await mayUseLive(db, user.id) }) };
   }
 
   mustBeLive(call);
@@ -26,7 +26,7 @@ serveUser(async ({ user, db, body }) => {
 
   // The live voice, in practice calls only. For a real call, the phone app or the sound bridge asks for it.
   if (body.action === "live" || body.action === "lines" || body.live === true) {
-    if (call.mode !== "practice" || !await mayUseLive(db, user.id)) throw new UserError("Your account can't use the live voice yet.", 403);
+    if (call.mode !== "practice" || call.own_voice || !await mayUseLive(db, user.id)) throw new UserError("Your account can't use the live voice yet.", 403);
     if (body.action === "live") return { token: await liveToken(db, call) };
     if (body.action === "lines") return await saveLines(db, call, body.lines);
   }

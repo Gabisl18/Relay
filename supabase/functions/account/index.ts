@@ -1,4 +1,5 @@
 // The user's own account: agreeing to how the AI is used, reporting a problem, and deleting everything.
+import { forgetOwnVoice } from "../_shared/own-voice.ts";
 import { payments } from "../_shared/payments.ts";
 import { UserError } from "../_shared/rules.ts";
 import { must, ownCall, serveUser } from "../_shared/server.ts";
@@ -30,6 +31,8 @@ serveUser(async ({ user, db, body }) => {
     const going = must(await db.from("calls").select("call_id").eq("user_id", user.id).eq("status", "calling")
       .gt("started_at", new Date(Date.now() - 15 * 60_000).toISOString()).limit(1)) ?? [];
     if (going.length) throw new UserError("A call is still going. Wait until it ends, then delete your account.", 409);
+    await forgetOwnVoice(db, user.id); // If ElevenLabs can't delete the copy now, the account stays, so it can be tried again.
+    must(await db.from("own_voices").delete().eq("user_id", user.id));
     // Stop the monthly payment first. If that fails, the account stays, so nobody pays for a number they can't see.
     // Stripe then tells stripe-webhook, which gives the number back.
     if (number) {

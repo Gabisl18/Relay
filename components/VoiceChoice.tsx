@@ -4,9 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { useAccount } from "@/components/AccountProvider";
 import { Icon } from "@/components/Icon";
 import { Notice } from "@/components/Notice";
+import { OwnVoice } from "@/components/OwnVoice";
 import { loadHumanVoice, setHumanVoice } from "@/lib/human-voice";
 import { callFunction, messageOf } from "@/lib/supabase";
-import { VOICE_FILES, VOICES } from "@/lib/voices";
+import { OWN_VOICE, VOICE_FILES, VOICES } from "@/lib/voices";
 
 /** One choice for the website and the phone app. */
 export function VoiceChoice() {
@@ -40,7 +41,9 @@ export function VoiceChoice() {
     try {
       await callFunction("choose-voice", { voice: name });
       await refreshProfile();
-      if (name) {
+      if (name === OWN_VOICE) {
+        setNote("Saved. Relay uses the copy of your voice on practice calls and on calls from its own number.");
+      } else if (name) {
         setHumanVoice(name);
         setNote(`Saved. Getting ${name} ready on this device…`);
         await loadHumanVoice((percent) => setNote(`Saved. Getting ${name} ready on this device: ${percent}%`));
@@ -71,6 +74,7 @@ export function VoiceChoice() {
       </div>
       {error && <Notice>{error}</Notice>}
       <p role="status" className={note ? "rounded-lg bg-wash px-4 py-3" : "sr-only"}>{note}</p>
+      <OwnVoice choice={<Choice name={OWN_VOICE} label="Use this voice: your own" />} onStart={() => { player.current?.pause(); setPlaying(null); setNote(""); }} />
       {[true, false].map((woman) => (
         <section key={String(woman)}>
           <h2>{woman ? "Female voices" : "Male voices"}</h2>
