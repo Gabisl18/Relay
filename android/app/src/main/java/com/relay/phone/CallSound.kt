@@ -18,6 +18,7 @@ import android.util.Log
 import java.io.IOException
 import java.io.OutputStream
 import java.lang.reflect.InvocationTargetException
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 import kotlin.system.exitProcess
@@ -38,18 +39,19 @@ class CallSound(context: Context) : ICallSound.Stub() {
     @Volatile private var step = "ready"
     @Volatile private var problem = ""
     @Volatile private var running = false
+    @Volatile private var change: Change? = null
     private var ended = false
 
-    @Synchronized override fun start(otherMethod: Boolean): ParcelFileDescriptor {
+    @Synchronized override fun start(way: Int): ParcelFileDescriptor {
         check(!running) { "Relay is already on a call." }
         check(!inCall()) { "Finish the call you're on first." }
         val (theirs, mine) = ParcelFileDescriptor.createPipe()
         synchronized(words) { words.clear(); used = 0 }
-        problem = ""; ended = false; running = true; step = "waiting"
+        problem = ""; ended = false; change = null; running = true; step = "waiting"
         thread(name = "relay-call") {
             ParcelFileDescriptor.AutoCloseOutputStream(mine).use { out ->
                 try {
-                    if (waitForAnswer()) connect(open(otherMethod), out)
+                    if (waitForAnswer()) connect(Way.of(way), out)
                 } catch (e: Throwable) {
                     fail(explain(e))
                 } finally {
@@ -69,6 +71,13 @@ class CallSound(context: Context) : ICallSound.Stub() {
     override fun left(): Int = synchronized(words) { (words.sumOf { it.size } - used) / (FRAME / 20) }
 
     override fun stopTalking() { synchronized(words) { words.clear(); used = 0 } }
+
+    override fun use(way: Int): Boolean {
+        if (!running || step != "live") return false
+        val wanted = Change(Way.of(way))
+        change = wanted
+        return runCatching { wanted.done.get(5, TimeUnit.SECONDS) }.getOrDefault(false)
+    }
 
     override fun hangUp() {
         if (!running) return // Never hang up a call that Relay didn't make.
@@ -98,15 +107,24 @@ class CallSound(context: Context) : ICallSound.Stub() {
         return false
     }
 
-    private fun connect(sound: Sound, out: OutputStream) {
+    private fun connect(first: Way, out: OutputStream) {
         val end = SystemClock.elapsedRealtime() + LONGEST_MS
+        var way = first
+        var sound = open(way, orOther = true)
         try {
-            sound.record.startRecording()
-            sound.track.play()
-            mute(true)
+            begin(sound, way, out)
             step = "live"
-            thread(name = "relay-ear") { passOn(sound.record, out) }
             while (running && inCall() && SystemClock.elapsedRealtime() < end) {
+                change?.let { wanted ->
+                    change = null
+                    close(sound)
+                    SystemClock.sleep(300) // The phone needs a moment to let go of the line.
+                    val next = runCatching { open(wanted.way, orOther = false) }.getOrNull()
+                    if (next != null) way = wanted.way
+                    sound = next ?: open(way, orOther = true)
+                    begin(sound, way, out)
+                    wanted.done.complete(next != null)
+                }
                 val frame = nextFrame() // Silence between sentences keeps the line open.
                 var at = 0
                 while (running && at < FRAME) {
@@ -118,11 +136,25 @@ class CallSound(context: Context) : ICallSound.Stub() {
         } finally {
             running = false
             mute(false)
-            runCatching { sound.record.stop() }
-            runCatching { sound.track.stop() }
-            sound.record.release()
-            sound.track.release()
+            close(sound)
         }
+    }
+
+    private fun begin(sound: Sound, way: Way, out: OutputStream) {
+        sound.record.startRecording()
+        sound.track.play()
+        mute(way.microphoneOff)
+        sound.ear = thread(name = "relay-ear") { passOn(sound, out) }
+        Log.i(TAG, "sound way: $way")
+    }
+
+    private fun close(sound: Sound) {
+        sound.open = false
+        runCatching { sound.record.stop() }
+        runCatching { sound.track.stop() }
+        sound.ear?.join(1_000) // Never release what the ear is still reading.
+        sound.record.release()
+        sound.track.release()
     }
 
     /** Turns off the phone's own microphone, so they hear only Relay and not the room. */
@@ -147,12 +179,12 @@ class CallSound(context: Context) : ICallSound.Stub() {
     }
 
     /** Sends the other person's voice to the app. If the app is gone, the call ends. */
-    private fun passOn(record: AudioRecord, out: OutputStream) {
+    private fun passOn(sound: Sound, out: OutputStream) {
         val frame = ByteArray(FRAME)
         try {
-            while (running) {
-                val size = record.read(frame, 0, FRAME)
-                if (size <= 0) { if (running) fail("The phone stopped sending their voice (code $size)."); return }
+            while (running && sound.open) {
+                val size = sound.record.read(frame, 0, FRAME)
+                if (size <= 0) { if (running && sound.open) fail("The phone stopped sending their voice (code $size)."); return }
                 out.write(frame, 0, size)
             }
         } catch (e: IOException) {
@@ -160,10 +192,16 @@ class CallSound(context: Context) : ICallSound.Stub() {
         }
     }
 
-    private class Sound(val record: AudioRecord, val track: AudioTrack)
+    private class Sound(val record: AudioRecord, val track: AudioTrack) {
+        @Volatile var open = true
+        var ear: Thread? = null
+    }
 
-    private fun open(otherMethod: Boolean): Sound {
-        val ways = listOf("direct" to ::openDirect, "redirect" to ::openRedirect).let { if (otherMethod) it.reversed() else it }
+    private class Change(val way: Way) { val done = CompletableFuture<Boolean>() }
+
+    private fun open(way: Way, orOther: Boolean): Sound {
+        val ways = listOf("direct" to ::openDirect, "redirect" to ::openRedirect)
+            .let { if (way.direct) it else it.reversed() }.let { if (orOther) it else it.take(1) }
         val problems = ways.map { (name, make) ->
             try {
                 return make().also { Log.i(TAG, "sound method: $name") }

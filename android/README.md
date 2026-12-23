@@ -19,9 +19,11 @@ An Android app that makes Relay's calls through your own SIM, without a phone co
 
 If the build says "Unable to establish loopback connection" on Windows, set `JAVA_TOOL_OPTIONS` to `-Djdk.net.unixdomain.tmpdir=` and a short folder path without spaces.
 
+If people can't hear Relay, turn on the sound check in the app and call someone who can tell you what they hear. Relay says up to four numbers, and you choose the one they heard.
+
 To run the tests: `./gradlew testDebugUnitTest`.
 
-To hear how the phone copes with a whole conversation, without calling anyone, run `adb shell am start -n com.relay.phone/.PretendCall` and read the log with `adb logcat -s RelayPretend`. It plays a person, a business, a voicemail greeting, call screening, a noisy line, people talking nearby and someone who talks over Relay, all in the quality of a phone line. Add `--es stories noise,interrupt` to play only some.
+To hear how the phone copes with a whole conversation, without calling anyone, run `adb shell am start -n com.relay.phone/.PretendCall` and read the log with `adb logcat -s RelayPretend`. It plays a person, a business, a voicemail greeting, call screening, a noisy line, people talking nearby and someone who talks over Relay, all in the quality of a phone line. Add `--es stories noise,interrupt` to play only some. The `check` story plays a sound check.
 
 To see how fast each voice on the phone is, run `adb shell am start -n com.relay.phone/.VoiceList` and read the same log.
 
@@ -30,17 +32,19 @@ To see how fast each voice on the phone is, run `adb shell am start -n com.relay
 - `MainActivity.kt`: the screen. It takes a call from the website, checks the phone and starts the call.
 - `CallService.kt`: runs one call from start to end.
 - `Conversation.kt`: whose turn it is, and when to stop.
+- `Opening.kt`: what Relay says first, and how it goes on after someone talks over it.
 - `Greeting.kt`: tells voicemail, call screening and people apart by their words.
+- `Way.kt`: the ways to send Relay's voice into a call. A sound check finds the one that works.
 - `Turns.kt`: decides when the other person is done talking, by silence or by no new words.
 - `TalkOver.kt`: notices when the other person talks over Relay, so it stops and listens.
-- `PhoneLine.kt`: the real call's sound. `PhoneVoice.kt` turns speech into text and text into speech, on the phone.
+- `PhoneLine.kt`: the real call's sound. `PhoneVoice.kt` turns speech into text and text into speech, on the phone, with the voice the user chose.
 - `RelayServer.kt`: asks Relay online what to say next. The AI and the rules are there, not in the app.
 - `CallSound.kt`: the helper. Shizuku runs it with developer permissions, and `Helper.kt` connects to it. It waits for the answer, passes sound both ways and hangs up.
-- `Voice.kt`: small sound and phone number functions.
+- `Voice.kt`: small sound and phone number functions. It also finds the first sentence, so Relay can start talking before the rest is ready.
 
 ## Rules
 
-- Every call opens by saying it's an AI. Nobody can cut off that opening.
+- Every call opens by saying it's an AI. People can talk over the rest of the opening, but not over that sentence or the question about notes.
 - Only call people who said yes to a call from an AI.
 - The app refuses 911 and other short numbers.
 - The app saves no sound and no words. Relay's website saves the transcript, if the person allowed notes.

@@ -228,6 +228,19 @@ const CALL_PROMPT = `You are talking on a real phone call. Write only what you s
 - notes: what the other person has said about you taking written notes. "yes" if they agreed, including a plain yes to your question about notes. "no" if they objected to notes, recording or a transcript. Otherwise "unclear".
 Your instructions for this call:`;
 
+const LONGEST_MS = 3_500;
+const SLOW_MS = 1_300;
+
+/** Some AI answers take much longer than others. When one is slow or fails, this asks again and uses the first answer. */
+export async function quickest<T>(ask: (timeoutMs: number) => Promise<T>, slowMs = SLOW_MS): Promise<T> {
+  const first = ask(LONGEST_MS);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const slow = new Promise<"slow">((done) => { timer = setTimeout(done, slowMs, "slow"); });
+  const state = await Promise.race([first.then(() => "done", () => "failed"), slow]);
+  clearTimeout(timer);
+  return state === "done" ? first : Promise.any([first, ask(LONGEST_MS - slowMs)]);
+}
+
 /** Relay's next words on a real call. A slow or failed AI answer never leaves the other person in silence. */
 export async function nextWords(
   keys: AiKeys,
@@ -238,14 +251,14 @@ export async function nextWords(
 ): Promise<{ words: string; finished: boolean; notes: "yes" | "no" | "unclear" }> {
   const goodbye = (words: string) => (saidGoodbye(words) ? words : `${words} Goodbye.`);
   try {
-    const result = await askForJson(
+    const result = await quickest((timeoutMs) => askForJson(
       keys,
       `${CALL_PROMPT}\n${instructions}`,
       `The call so far:\n${transcript}\n${last ? "This is your last turn. Wrap up, thank them and say goodbye." : "What do you say next?"}`,
       schema({ words: text, finished: { type: "boolean" }, notes: { type: "string", enum: ["yes", "no", "unclear"] } }),
       fetcher,
-      3_500,
-    );
+      timeoutMs,
+    ));
     const words = asText(result.words).replace(/\s+/g, " ").slice(0, 600);
     if (words) {
       const finished = last || result.finished === true;

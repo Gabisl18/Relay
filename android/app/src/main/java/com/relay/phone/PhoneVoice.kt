@@ -12,6 +12,7 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.speech.tts.Voice
 import android.util.Log
 import java.io.File
 import java.io.IOException
@@ -25,6 +26,7 @@ class PhoneVoice(private val context: Context) {
     private val main = Handler(Looper.getMainLooper())
     private val speaker: TextToSpeech
     private var recognizer: SpeechRecognizer? = null
+    private val usual: Voice?
     /** True when the words are understood on the phone, without sending the sound anywhere. */
     val onDevice = SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
 
@@ -33,10 +35,35 @@ class PhoneVoice(private val context: Context) {
         speaker = TextToSpeech(context) { ready.complete(it) }
         if (ready.get(10, TimeUnit.SECONDS) != TextToSpeech.SUCCESS) throw IOException("This phone's voice didn't start.")
         speaker.setLanguage(Locale.US)
+        usual = speaker.voice
+        val chosen = context.getSharedPreferences("relay", Context.MODE_PRIVATE).getString("voice", null)
+        choices().firstOrNull { it.name == chosen }?.let { speaker.voice = it }
+    }
+
+    /** The American voices on this phone, the usual one first. Online ones often sound more natural. */
+    fun choices(): List<Voice> = listOfNotNull(usual) + speaker.voices.orEmpty()
+        .filter { it.locale.toLanguageTag() == "en-US" && it.name != usual?.name && TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features }
+        .sortedBy { it.name }
+
+    val chosen: String? get() = speaker.voice?.name
+
+    /** Plays a short example on the phone's speaker, not on a call. */
+    fun tryOut(voice: Voice) {
+        speaker.voice = voice
+        speaker.speak("Hi, I'm an AI assistant calling on behalf of Dana. Do you have a table for four on Friday, around seven?", TextToSpeech.QUEUE_FLUSH, null, "example")
     }
 
     /** Turns Relay's words into sound for the call. */
-    fun make(words: String): ByteArray {
+    @Synchronized fun make(words: String): ByteArray {
+        if (speaker.voice?.isNetworkConnectionRequired == true) {
+            try { return make(words, 2_500) } catch (e: Exception) { Log.w(TAG, "the online voice was too slow or failed, so the phone's own voice goes on: $e") }
+            speaker.stop()
+            speaker.voice = usual // For the rest of the call, so the voice doesn't change back and forth.
+        }
+        return make(words, 20_000)
+    }
+
+    private fun make(words: String, longestMs: Long): ByteArray {
         val file = File.createTempFile("words", ".wav", context.cacheDir)
         try {
             val done = CompletableFuture<Boolean>()
@@ -46,7 +73,7 @@ class PhoneVoice(private val context: Context) {
                 @Deprecated("Android still requires it") override fun onError(id: String) { done.complete(false) }
             })
             speaker.synthesizeToFile(words, Bundle(), file, file.name)
-            if (!done.get(20, TimeUnit.SECONDS)) throw IOException("The phone couldn't make Relay's voice.")
+            if (!done.get(longestMs, TimeUnit.MILLISECONDS)) throw IOException("The phone couldn't make Relay's voice.")
             return wavToCallSound(file.readBytes())
         } finally {
             file.delete()

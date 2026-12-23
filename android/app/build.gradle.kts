@@ -7,8 +7,8 @@ android {
         applicationId = "com.relay.phone"
         minSdk = 34
         targetSdk = 36
-        versionCode = 7
-        versionName = "0.7"
+        versionCode = 10
+        versionName = "0.10"
     }
     buildFeatures { aidl = true }
     compileOptions {

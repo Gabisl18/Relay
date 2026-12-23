@@ -8,6 +8,7 @@ import { mustBeLive, sayOnCall } from "../_shared/talking.ts";
 const ENDINGS = new Map([
   ["voicemail", "Voicemail answered, so Relay hung up without a message. If you know this person, ask them to save your number, because many phones send unknown callers to voicemail."],
   ["screening", "Their phone asked who was calling. Relay said it's an AI calling for you, but nobody picked up."],
+  ["stopped", "They asked Relay to stop, so it apologized and hung up. Please don't call them again."],
 ]);
 const lastWords = (transcript: string) => linesOf(transcript, "Relay").at(-1)!.slice("Relay: ".length);
 

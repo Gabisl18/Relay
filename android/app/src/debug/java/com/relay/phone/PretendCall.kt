@@ -41,6 +41,10 @@ class PretendCall : Activity() {
         Story("screening", listOf("Hi. If you record your name and reason for calling, I'll see if this person is available.", "Thanks. Please stay on the line.", "Hello?", "Yes, that's OK."), "Thank you. Goodbye."),
         Story("noise", listOf("Hello?", "Yes, that's fine.", "Thursday works. No, wait, Friday is better."), "Which night works for dinner?", "Friday it is. Goodbye.", hiss = 400),
         Story("chatter", listOf("Hello?", "Yes, that's fine.", "Thursday works. No, wait, Friday is better."), "Which night works for dinner?", "Friday it is. Goodbye.", chatter = true),
+        Story("check", listOf("Hello?")),
+        // They say hello while Relay is still opening.
+        Story("hello", listOf("Hello?", "Hello? Who is this?", "Yes, that's fine."), "Thank you. Goodbye.", over = 1),
+        Story("stop", listOf("Hello?", "Sorry, I am not interested."), over = 1),
         // The third line is said while Relay is still talking.
         Story("interrupt", listOf("Hello?", "Yes, that's fine.", "Wait, sorry, we are closed on Friday.", "Saturday works."), LONG, "Is Saturday at seven free?", "Thank you. Goodbye.", over = 2),
         Story("listening", listOf("Hello?", "Yes, that's fine.", "Uh-huh.", "Yes, we have a table."), LONG, "Thank you. Goodbye.", over = 2),
@@ -72,13 +76,15 @@ class PretendCall : Activity() {
         var over = false
         var stopped = 0L
         var count = 1
+        var busy = false // The next sentence of the person is still on its way.
 
         val line = object : ICallSound.Stub() {
             private var end = 0L
-            override fun start(otherMethod: Boolean) = theirs
+            override fun start(way: Int) = theirs
+            override fun use(way: Int) = true.also { note("  sound way: ${Way.of(way)}") }
             override fun say(part: ByteArray) {
                 val now = SystemClock.elapsedRealtime()
-                if (now > end) { note("  pause before Relay talks: ${now - stopped} ms"); end = now; if (count < sounds.size) turns.add(sounds[count++]) }
+                if (now > end) { note("  pause before Relay talks: ${now - stopped} ms"); end = now; if (count < sounds.size && !busy) { busy = true; turns.add(sounds[count++]) } }
                 end += part.size / 32
             }
             override fun stopTalking() { note("  Relay stopped with ${left()} ms left"); end = SystemClock.elapsedRealtime() }
@@ -94,9 +100,11 @@ class PretendCall : Activity() {
                         val sound = turns.poll()
                         val talksOver = sound != null && story.over >= 0 && sound === sounds[story.over]
                         if (talksOver) send(out, noisy(onPhoneLine(silence(1500))))
-                        else while (line.left() > 0) send(out, noisy(onPhoneLine(silence(20))))
-                        if (!talksOver) send(out, noisy(onPhoneLine(silence(700))))
-                        if (sound != null) { send(out, noisy(sound)); stopped = SystemClock.elapsedRealtime() }
+                        else {
+                            var quiet = 0 // Relay is done when it's quiet for longer than between two sentences.
+                            while (!over && quiet < 700 && (sound != null || turns.isEmpty())) { quiet = if (line.left() > 0) 0 else quiet + 20; send(out, noisy(onPhoneLine(silence(20)))) }
+                        }
+                        if (sound != null) { send(out, noisy(sound)); stopped = SystemClock.elapsedRealtime(); busy = false }
                         // The person picks up some seconds after the phone said to wait.
                         if (sound != null && story.name == "screening" && count == 2) { send(out, noisy(onPhoneLine(silence(4000)))); turns.add(sounds[count++]) }
                     }
@@ -104,9 +112,10 @@ class PretendCall : Activity() {
             }
         }
         val replies = ArrayDeque(story.replies.toList())
-        val intro = "Hi, I'm an AI assistant. This is a test."
+        val intro = "Hi, I'm an AI assistant calling on behalf of Dana. I'd like to book a table for four people on Friday evening at seven, if you still have one free."
         val opening = "$intro Is it OK if I take notes?"
-        val result = converse(PhoneLine(line, theirs, phone, listOf(intro, opening)) {}, intro, opening) { heard ->
+        val real = PhoneLine(line, theirs, phone, Opening(intro, opening).words) {}
+        val result = if (story.name == "check") checkSound(real, intro) else converse(real, intro, opening) { heard ->
             note("understood: $heard")
             Reply(replies.removeFirst(), replies.isEmpty())
         }

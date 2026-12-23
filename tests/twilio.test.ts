@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { nextWords } from "../supabase/functions/_shared/ai";
+import { nextWords, quickest } from "../supabase/functions/_shared/ai";
 import { callKey, dial, findNumber, NoNumber, PHONE_VOICE, readCall, releaseNumber, rentNumber, speak, turnUrl } from "../supabase/functions/_shared/twilio";
 
 const keys = { sid: "AC1", token: "secret", from: "+15550100000" };
@@ -97,4 +97,15 @@ test("a refused number is final, but a broken connection is tried again", async 
   await expect(rent(["212"], 400)).rejects.toBeInstanceOf(NoNumber);
   await expect(rent(["212"], 503)).rejects.not.toBeInstanceOf(NoNumber);
   await expect(findNumber({}, "", fetch)).rejects.toBeInstanceOf(NoNumber);
+});
+
+test("a slow or failed AI answer is asked for again, and the first answer wins", async () => {
+  const run = async (first: () => Promise<string>) => {
+    let asked = 0;
+    return [await quickest(() => (++asked === 1 ? first() : Promise.resolve("second")), 20), asked];
+  };
+  expect(await run(async () => "first")).toEqual(["first", 1]);
+  expect(await run(() => new Promise(() => {}))).toEqual(["second", 2]);
+  expect(await run(async () => { throw new Error("busy"); })).toEqual(["second", 2]);
+  await expect(quickest(async () => { throw new Error("busy"); }, 20)).rejects.toThrow();
 });

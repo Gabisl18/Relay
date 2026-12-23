@@ -46,6 +46,7 @@ class RelayServer(private val callId: String, private val key: String) {
                 connection.readTimeout = 30_000
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", "application/json")
+                connection.setRequestProperty("x-region", "us-west-2") // Next to the database, so each answer is a little faster.
                 connection.outputStream.use { it.write(body.toString().toByteArray()) }
                 val status = connection.responseCode
                 val stream = if (status < 400) connection.inputStream else connection.errorStream

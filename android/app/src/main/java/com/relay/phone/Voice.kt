@@ -1,9 +1,13 @@
 package com.relay.phone
 
 import java.io.ByteArrayOutputStream
+import java.math.BigInteger
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 
 /** Sound on the call: 16,000 numbers a second, one channel, 2 bytes each. */
 const val RATE = 16_000
@@ -51,12 +55,37 @@ fun wavToCallSound(file: ByteArray): ByteArray {
 
 private fun changeRate(from: ShortArray, rate: Int): ShortArray {
     if (rate == RATE || from.isEmpty()) return from
-    return ShortArray((from.size.toLong() * RATE / rate).toInt()) {
-        val place = it.toDouble() * rate / RATE
-        val left = place.toInt().coerceAtMost(from.size - 1)
-        val right = (left + 1).coerceAtMost(from.size - 1)
-        (from[left] + (from[right] - from[left]) * (place - left)).toInt().toShort()
+    // Sounds too high for the call must be left out first. Otherwise they come back as a metallic noise.
+    val keep = minOf(1.0, 0.94 * RATE / rate)
+    val reach = 24
+    // Only a few places between two numbers are needed, so their weights are made once. It has to be fast on a call.
+    val same = BigInteger.valueOf(rate.toLong()).gcd(BigInteger.valueOf(RATE.toLong())).toInt()
+    val weights = Array(RATE / same) { place ->
+        val list = DoubleArray(reach * 2) {
+            val far = it - reach + 1 - place.toDouble() * same / RATE
+            val wave = if (abs(far) < 1e-9) keep else sin(PI * far * keep) / (PI * far)
+            wave * (0.5 + 0.5 * cos(PI * far / reach))
+        }
+        val all = list.sum()
+        DoubleArray(list.size) { list[it] / all }
     }
+    return ShortArray((from.size.toLong() * RATE / rate).toInt()) {
+        val place = it.toLong() * rate
+        val start = (place / RATE).toInt() - reach + 1
+        val list = weights[(place % RATE / same).toInt()]
+        var sum = 0.0
+        for (i in list.indices) sum += from[(start + i).coerceIn(0, from.size - 1)] * list[i]
+        Math.round(sum).coerceIn(-32768, 32767).toInt().toShort()
+    }
+}
+
+/**
+ * The first sentence, and the rest. Relay starts to talk when the first one is ready, while the phone makes the rest.
+ * A very short first sentence stays together with the next one.
+ */
+fun firstSentence(words: String): Pair<String, String> {
+    val end = Regex("(?<!\\b(?:Dr|Mr|Mrs|Ms|St|[ap]\\.m))[.!?] (?=[A-Z])").findAll(words).firstOrNull { it.range.first >= 25 } ?: return words to ""
+    return words.substring(0, end.range.first + 1) to words.substring(end.range.last + 1)
 }
 
 /** The loudness that counts as talking. */

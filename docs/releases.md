@@ -8,7 +8,8 @@ Newest first. Each release is a Git tag.
 - One-click calls from Relay to any US number, with daily limits and a more natural voice. During Twilio's free trial, only numbers verified in Twilio can be called.
 - Your own Relay number for $5 a month, in Stripe's test mode. It stays closed until real payments start.
 - Relay notices a phone number with a missing digit and asks for the full one.
-- Being tested: an Android app, in `android/`, that calls through your own SIM and talks with Relay's AI. The call button on the website starts it. People can talk over Relay, and it stops to listen.
+- Being tested: an Android app, in `android/`, that calls through your own SIM and talks with Relay's AI. The call button on the website starts it. People can talk over Relay, also during most of the opening, and it stops to listen. You can choose its voice, and a sound check helps when people can't hear it.
+- Relay answers faster on real calls. When the AI is slow, it asks a second time and uses the first answer.
 
 ## v1.0-finalProjectSubmission (December 22, 2026)
 

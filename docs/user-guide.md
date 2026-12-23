@@ -67,7 +67,15 @@ This is new and still being tested. It needs an Android phone with the test app 
 
 If Relay recognizes voicemail, it leaves no message and you get your credit back. Many phones send unknown callers straight to voicemail, so ask people you know to save your number. If their phone asks who is calling, Relay says it's an AI calling for you and why, then waits for them to pick up.
 
-Relay turns off your phone's microphone during the call, so the other person hears only Relay. If the call never started, choose **The call didn't happen** to get your credit back.
+To change the voice, press **Choose Relay's voice** in the app and tap a voice to hear it. Online voices often sound more natural, and send Relay's words to the maker of the voice app.
+
+If people can't hear Relay, do a sound check with someone you know:
+
+1. In Relay Phone, tick the sound check box. Then start a call to that person from the website as usual.
+2. Relay says up to four numbers, each sent in another way. Ask the person which numbers they heard.
+3. Open Relay Phone and choose the clearest one. Relay uses it for every call from then on. The website shows a sound check as "Nobody answered" and returns the credit.
+
+Relay normally turns off your phone's microphone during the call, so the other person hears only Relay. If the sound check picks number two or three, your microphone stays on. If the call never started, choose **The call didn't happen** to get your credit back.
 
 ### Call from my phone
 

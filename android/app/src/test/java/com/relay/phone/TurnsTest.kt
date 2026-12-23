@@ -37,7 +37,15 @@ class TurnsTest {
 
     @Test fun `a short pause doesn't end the turn`() {
         val line = Pretend(4000 to 600, 50 to 600, 4000 to 600, 50 to 3000) { time -> "words until $time" }
-        assertEquals("words until 2700", line.turns.listen(2_500, 8_000))
+        assertEquals("words until 2100", line.turns.listen(2_500, 8_000))
+    }
+
+    @Test fun `Relay answers soon after a whole sentence, and waits longer after an unfinished one`() {
+        fun time(words: String) = Pretend(4000 to 1_000, 50 to 5_000) { words }.also { assertEquals(words, it.turns.listen(9_000, 20_000, ::quietNeeded)) }.time - 1_000
+        assertTrue("${time("yes that's fine")}", time("yes that's fine") in 800..840)
+        for (words in listOf("we have seven and", "the number is 212")) assertTrue(words, time(words) in 1_200..1_240)
+        val went = Pretend(4000 to 600, 50 to 1_000, 4000 to 600, 50 to 3000) { heard -> if (heard < 1_600) "we have seven and" else "we have seven and eight" }
+        assertEquals("we have seven and eight", went.turns.listen(9_000, 20_000, ::quietNeeded))
     }
 
     @Test fun `it stops early at voicemail words, at the longest time, and when the call ends`() {

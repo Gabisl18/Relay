@@ -111,6 +111,7 @@ Before Relay has real users or real payments, a security professional should rev
 
 ## Decisions
 
+- **2026-12-23: ask a slow AI again.** Most AI answers on a call arrive quickly, but a few take seconds. After 1.3 seconds, or when an answer fails, `quickest` in `_shared/ai.ts` asks a second time and uses the first answer. This costs a few more AI requests. The phone app also asks for functions in the database's region, which saves time on every answer.
 - **2026-12-22: a monthly price for a user's own Relay number.** Twilio charges us $1.15 a month for each number, so one payment can't cover it. We rent it from our own Twilio account, so the user doesn't need one. The number is rented after the payment, with a label made from the subscription. If anything stops halfway, the next try finds that number instead of renting another. If there's no number to give, the user gets the money back.
 - **2026-12-22: limits instead of an approved list.** Approving every number by hand can't work for a real product. Payments are still in test mode, so credits alone don't limit the cost, and the site has its own daily limit.
 - **2026-12-22: Relay's own call is the main button, and takes one click.** We tried a call from a user's phone. The call went through, but Relay received none of the other person's words. It also needed two devices and several clicks. A call through a phone company needs neither, and it worked on the first real call. The user has already read the plan, so there is no second question. A call to a person still needs the box checked first.

@@ -4,6 +4,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VoiceTest {
@@ -21,6 +22,19 @@ class VoiceTest {
         val sound = wavToCallSound(wav(24_000, ShortArray(24_000) { 1000 }))
         assertEquals(RATE * 2, sound.size)
         assertEquals(1000, loudness(sound))
+    }
+
+    @Test fun `sounds too high for a call are left out, and the others stay`() {
+        fun tone(pitch: Int) = wavToCallSound(wav(24_000, ShortArray(24_000) { (10_000 * Math.sin(2 * Math.PI * pitch * it / 24_000)).toInt().toShort() }))
+            .copyOfRange(4_000, 28_000)
+        assertEquals(10_000.0, loudness(tone(1_000)).toDouble(), 200.0)
+        assertTrue("${loudness(tone(10_000))}", loudness(tone(10_000)) < 100)
+    }
+
+    @Test fun `Relay starts with the first sentence, if it isn't too short or cut in the middle`() {
+        assertEquals("Great, seven thirty works for us." to "Can you put it under Dana?", firstSentence("Great, seven thirty works for us. Can you put it under Dana?"))
+        for (whole in listOf("Thank you. Goodbye.", "I'm calling about an appointment with Dr. Lee on Friday.", "Is there a table at seven?"))
+            assertEquals(whole to "", firstSentence(whole))
     }
 
     @Test fun `loudness tells silence from sound`() {

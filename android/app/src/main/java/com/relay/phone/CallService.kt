@@ -45,7 +45,7 @@ class CallService : Service() {
             status = "Getting ready…"
             val helper = Helper.connect(this).also { sound = it }
             phone = PhoneVoice(this)
-            val line = PhoneLine(helper, helper.start(otherMethod), phone, listOf(plan.intro, plan.words)) { status = it }
+            val line = PhoneLine(helper, helper.start(way.ordinal), phone, if (soundCheck) Way.entries.map { it.words } + CHECKED + plan.intro else Opening(plan.intro, plan.words).words + plan.intro + SORRY + MOMENT) { status = it }
             getSystemService(TelecomManager::class.java).placeCall(Uri.fromParts("tel", plan.number, null), Bundle())
             status = "Calling ${plan.name}…"
             while (true) {
@@ -54,7 +54,8 @@ class CallService : Service() {
                 if (step == "ended") return problem.ifEmpty { "Nobody answered." }
                 SystemClock.sleep(150)
             }
-            val result = converse(line, plan.intro, plan.words, server::say)
+            val result = if (soundCheck) checkSound(line, plan.intro) else converse(line, plan.intro, plan.words, server::say)
+            askWhatTheyHeard = result == CHECK_OVER
             reason = result.reason
             return helper.status()[1].ifEmpty { result.message }
         } finally {
@@ -72,13 +73,18 @@ class CallService : Service() {
             private set
         @Volatile private var sound: ICallSound? = null
         @Volatile private var next: Plan? = null
-        private var otherMethod = false
+        @Volatile private var way = Way.ONE
+        @Volatile private var soundCheck = false
+        /** After a sound check, the screen asks which number the other person heard. */
+        @Volatile var askWhatTheyHeard = false
 
-        fun start(context: Context, plan: Plan, otherMethod: Boolean) {
+        fun start(context: Context, plan: Plan, way: Way, soundCheck: Boolean) {
             if (busy) return
             busy = true
             next = plan
-            this.otherMethod = otherMethod
+            this.way = way
+            this.soundCheck = soundCheck
+            askWhatTheyHeard = false
             try {
                 context.startForegroundService(Intent(context, CallService::class.java))
             } catch (e: RuntimeException) {

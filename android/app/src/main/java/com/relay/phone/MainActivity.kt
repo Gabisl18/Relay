@@ -25,7 +25,7 @@ class MainActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
     private val settings by lazy { getSharedPreferences("relay", MODE_PRIVATE) }
     private lateinit var message: TextView
-    private lateinit var otherMethod: CheckBox
+    private lateinit var soundCheck: CheckBox
     private lateinit var check: Button
     private lateinit var hangUp: Button
     private var waiting: RelayServer? = null // The call from the website, until it starts.
@@ -106,7 +106,8 @@ class MainActivity : Activity() {
     private fun start(plan: Plan) {
         waiting = null
         try {
-            CallService.start(this, plan, otherMethod.isChecked)
+            CallService.start(this, plan, Way.of(settings.getInt("way", 0)), soundCheck.isChecked)
+            soundCheck.isChecked = false
             follow()
         } catch (e: RuntimeException) {
             show("The call didn't start: ${e.message}")
@@ -153,6 +154,39 @@ class MainActivity : Activity() {
         hangUp.visibility = if (busy) View.VISIBLE else View.GONE
         check.visibility = if (busy) View.GONE else View.VISIBLE
         if (busy) main.postDelayed(::follow, FOLLOW, 400)
+        else if (CallService.askWhatTheyHeard) askWhatTheyHeard()
+    }
+
+    /** Tap a voice to hear it. Only the user can tell which one sounds natural. */
+    private fun chooseVoice() {
+        show("Getting the voices…")
+        background("The voices didn't load") {
+            val voice = PhoneVoice(this)
+            val choices = voice.choices()
+            var picked = choices.indexOfFirst { it.name == voice.chosen }.coerceAtLeast(0)
+            val names = choices.mapIndexed { i, it -> if (i == 0) "The phone's usual voice" else "Voice $i, ${if (it.isNetworkConnectionRequired) "online" else "on this phone"}" }
+            main.post {
+                show("Tap a voice to hear it. Turn up the volume. Online voices send Relay's words to the voice app's maker, and often sound more natural.")
+                AlertDialog.Builder(this).setTitle("Choose Relay's voice")
+                    .setSingleChoiceItems(names.toTypedArray(), picked) { _, choice -> picked = choice; voice.tryOut(choices[choice]) }
+                    .setPositiveButton("Use this voice") { _, _ -> settings.edit().putString("voice", choices[picked].name).apply(); show("Saved: ${names[picked]}. Relay uses it from the next call.") }
+                    .setNegativeButton("Cancel", null)
+                    .setOnDismissListener { voice.close() }
+                    .show()
+            }
+        }
+    }
+
+    private fun askWhatTheyHeard() {
+        CallService.askWhatTheyHeard = false
+        val names = Way.entries.map { "Number ${it.name.lowercase()}" } + "None of them"
+        AlertDialog.Builder(this).setTitle("Which number did they hear best?")
+            .setItems(names.toTypedArray()) { _, choice ->
+                if (choice >= Way.entries.size) return@setItems show("Then this phone's sound didn't reach them in any way. Nothing was changed.")
+                settings.edit().putInt("way", choice).apply()
+                show("Saved. Relay will use number ${Way.of(choice).name.lowercase()} for every call from now on." +
+                    if (Way.of(choice).microphoneOff) "" else " This way keeps your microphone on, so they can also hear the room around you.")
+            }.setCancelable(false).show()
     }
 
     private fun show(text: String) {
@@ -172,8 +206,9 @@ class MainActivity : Activity() {
         // This address tells the website that the app is on this phone.
         button("Open Relay") { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$SITE/dashboard?app=1"))) }
         check = button("Check this phone") { checking = true; go() }
+        button("Choose Relay's voice") { if (!CallService.busy) chooseVoice() }
         hangUp = button("Hang up") { CallService.hangUp() }.apply { visibility = View.GONE }
-        otherMethod = add(CheckBox(this).apply { text = "Use the other sound method, if calls are silent" })
+        soundCheck = add(CheckBox(this).apply { text = "Make the next call a sound check, if people can't hear Relay. It says up to four numbers, and you choose the one they heard." })
         message = text("Press Check this phone before your first call. It doesn't call anyone.", 17f)
         message.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
 
