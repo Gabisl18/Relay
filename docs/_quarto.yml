@@ -19,6 +19,7 @@ book:
         - specs/001-home-page-look.md
         - specs/003-call-from-my-phone.md
         - specs/004-open-calls.md
+        - specs/005-phone-app.md
     - releases.md
 
 format:

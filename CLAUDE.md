@@ -8,6 +8,7 @@ Relay is an AI assistant that makes phone calls for people. Read docs/developer-
 - `calling-rules.ts` decides what a call may do. The AI only names the purpose. Never let an AI answer switch off a rule there.
 - Real calls start only after the user confirms. Calls from the user's own phone may go to any number, from any account. The owner pays for calls through Twilio, so they stay inside the limits in `claim_phone_call`, or go only to `ALLOWED_NUMBERS` for `REAL_CALLER_EMAILS` while `REAL_CALLS_PER_DAY` isn't set. Never remove those limits.
 - A call from the user's own phone is a real call too. The rules in `calling-rules.ts` apply to it.
+- `android/` is a separate test app that calls through the phone's own SIM. There too, every call opens by saying it is an AI, and only a person pressing **Call now** starts a call.
 - Never place a real call yourself. Test with practice calls and `npm test`.
 - The chat can only prepare a call. Starting one always needs the user to press a button.
 - Stripe stays in test mode.

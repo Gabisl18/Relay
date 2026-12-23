@@ -40,6 +40,7 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 | `supabase/functions/` | One folder per Edge Function |
 | `supabase/functions/_shared/` | `rules.ts` safety rules, `calling-rules.ts` what is allowed by purpose and state, `area-codes.ts` area codes by state, `ai.ts` AI requests, `report.ts` the PDF, `voice.ts` natural voices, `twilio.ts` phone calls, `server.ts` sign-in check and database |
 | `tests/` | Automated tests |
+| `android/` | A test app that calls through the phone's own SIM. See its README and [spec 005](specs/005-phone-app.md) |
 
 ## Edge Functions
 

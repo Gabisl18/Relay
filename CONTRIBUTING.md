@@ -9,6 +9,8 @@
 5. Ask Gabriel to add your Gmail as a test user in Google Cloud. Otherwise Google may not let you sign in.
 6. Run `npm run dev` and open http://localhost:3000.
 
+To work on the phone app too, install [Android Studio](https://developer.android.com/studio) with its **Standard** setup and open the `android` folder in it. Read `android/README.md` first.
+
 You don't need the Gemini, Stripe or Twilio keys. They stay in Supabase.
 
 ## Every time you work

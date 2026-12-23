@@ -5,7 +5,9 @@ Newest first. Each release is a Git tag.
 ## After v1.0 (no tag yet)
 
 - Call any number from your own phone, through a computer connected to it. This is new and still being tested.
-- Coming next: one-click calls from Relay to any US number, with daily limits and a more natural voice.
+- One-click calls from Relay to any US number, with daily limits and a more natural voice. During Twilio's free trial, only numbers verified in Twilio can be called.
+- Relay notices a phone number with a missing digit and asks for the full one.
+- Being tested: an Android app that calls through your own SIM, in `android/`.
 
 ## v1.0-finalProjectSubmission (December 22, 2026)
 
