@@ -1,6 +1,6 @@
 # 003: Call from my own phone
 
-**Status:** built on the `call-from-phone` branch, not released and not yet tried on a real call
+**Status:** on the live site, still being tested on real calls
 
 ## Goal
 
