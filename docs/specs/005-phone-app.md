@@ -19,7 +19,7 @@ Relay calls any number from the user's own phone and number, with one button and
 ## Changes
 
 - Database: none.
-- App: `android/` calls, finds where each person starts and stops talking, and uses the phone's own speech recognition and voice.
+- App: `android/` calls, notices when the other person is done talking, and uses the phone's own speech recognition and voice.
 - Functions: `talk` returns a key when a real call starts. The new `phone-call` lets the app get the plan, send what it heard and end the call. The key works for that one call, only while it's going.
 - Website: a browser opened by the app remembers it, and its call button uses the app.
 - Services and keys: none. The phone needs [Shizuku](https://shizuku.rikka.app/), which gives the app permission to use the call's sound.
@@ -28,6 +28,8 @@ Relay calls any number from the user's own phone and number, with one button and
 
 - On a Pixel 11 with Android 17, the app places calls through the SIM and sends its voice into the line.
 - On the same phone, a pretend conversation in phone quality works from the hello to the goodbye, with pauses of about 1 to 2 seconds before the AI's own thinking time.
+- Silence is a poor sign that someone finished: two real calls failed when the line was never quiet. Now the turn also ends when no new words come, and only words can make an answer voicemail. When Relay isn't sure, it talks.
+- Voices much quieter than the person on the phone are left out, so people nearby don't confuse Relay.
 - The phone's speech recognition stops early after a long pause, so the app makes the sound louder and the pauses shorter first.
 - On December 22, 2026, it finished a first short conversation with a person, started from the website.
 - Not proven yet: long calls, noisy places and call screening on a real call.

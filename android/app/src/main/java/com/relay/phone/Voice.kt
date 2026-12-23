@@ -62,54 +62,6 @@ private fun changeRate(from: ShortArray, rate: Int): ShortArray {
 /** The loudness that counts as talking. */
 const val TALKING = 500
 
-/** Notices whether the first words are short, like "Hello?", or long, like a voicemail greeting. */
-class AnswerCheck {
-    enum class First { SHORT, LONG }
-
-    private var total = 0
-    private var firstWord = -1
-    private var lastWord = 0
-
-    /** Add 20 milliseconds of sound at a time. Returns null until it knows. */
-    fun add(loudness: Int): First? {
-        total += 20
-        if (loudness > TALKING) {
-            if (firstWord < 0) firstWord = total
-            lastWord = total
-        }
-        return when {
-            firstWord < 0 -> if (total >= 4_000) First.SHORT else null // Silence: maybe they wait for the caller.
-            lastWord - firstWord > 3_000 -> First.LONG
-            total - lastWord >= 1_000 -> First.SHORT
-            else -> null
-        }
-    }
-}
-
-/**
- * Finds where the other person starts and stops talking, 20 milliseconds at a time.
- * It learns how loud the line is when nobody talks, so a noisy street doesn't count as words.
- */
-class TalkDetector {
-    enum class Change { START, END }
-
-    private var noise = 100.0
-    private var loud = 0
-    private var quiet = 0
-    private var talking = false
-
-    fun add(loudness: Int): Change? {
-        val talk = loudness > maxOf(TALKING.toDouble(), noise * 3)
-        // Noise is learned slowly while it's quiet, and even slower during talk, in case the talk is really noise.
-        noise += (loudness - noise) * (if (talk) 0.002 else 0.05)
-        loud = if (talk) loud + 1 else maxOf(0, loud - 1)
-        quiet = if (talk) 0 else quiet + 1
-        if (!talking && loud >= 5) { talking = true; return Change.START }
-        if (talking && quiet >= 45) { talking = false; loud = 0; return Change.END } // 900 milliseconds.
-        return null
-    }
-}
-
 /** Makes quiet talk louder. The phone understands it better. */
 fun louder(sound: ByteArray): ByteArray {
     val times = minOf(20_000.0 / maxOf(1, loudness(sound)), 10.0)
@@ -118,10 +70,10 @@ fun louder(sound: ByteArray): ByteArray {
     return toBytes(ShortArray(sound.size / 2) { (data.getShort(it * 2) * times).toInt().toShort() })
 }
 
-/** Keeps only the first 200 milliseconds of each pause. After a longer one, the phone can stop listening too early. */
+/** Keeps only the first 200 milliseconds of each pause or quiet voice. After a longer one, the phone can stop listening too early. */
 fun shorterPauses(sound: ByteArray): ByteArray {
     val out = ByteArrayOutputStream()
-    val limit = loudness(sound) / 10
+    val limit = loudness(sound) / 4 // Quieter talk is usually other people in the room.
     var quiet = 0
     for (at in sound.indices step FRAME) {
         val frame = sound.copyOfRange(at, minOf(at + FRAME, sound.size))

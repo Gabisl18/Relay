@@ -21,7 +21,7 @@ If the build says "Unable to establish loopback connection" on Windows, set `JAV
 
 To run the tests: `./gradlew testDebugUnitTest`.
 
-To hear how the phone copes with a whole conversation, without calling anyone, run `adb shell am start -n com.relay.phone/.PretendCall` and read the log with `adb logcat -s RelayPretend`. It plays a person, a business, a voicemail greeting and call screening, all in the quality of a phone line.
+To hear how the phone copes with a whole conversation, without calling anyone, run `adb shell am start -n com.relay.phone/.PretendCall` and read the log with `adb logcat -s RelayPretend`. It plays a person, a business, a voicemail greeting, call screening, a noisy line and people talking nearby, all in the quality of a phone line. Add `--es stories noise,chatter` to play only some.
 
 ## How it works
 
@@ -29,7 +29,8 @@ To hear how the phone copes with a whole conversation, without calling anyone, r
 - `CallService.kt`: runs one call from start to end.
 - `Conversation.kt`: whose turn it is, and when to stop.
 - `Greeting.kt`: tells voicemail, call screening and people apart by their words.
-- `PhoneLine.kt`: turns the call's sound into turns. `PhoneVoice.kt` turns speech into text and text into speech, on the phone.
+- `Turns.kt`: decides when the other person is done talking, by silence or by no new words.
+- `PhoneLine.kt`: the real call's sound. `PhoneVoice.kt` turns speech into text and text into speech, on the phone.
 - `RelayServer.kt`: asks Relay online what to say next. The AI and the rules are there, not in the app.
 - `CallSound.kt`: the helper. Shizuku runs it with developer permissions, and `Helper.kt` connects to it. It waits for the answer, passes sound both ways and hangs up.
 - `Voice.kt`: small sound and phone number functions.

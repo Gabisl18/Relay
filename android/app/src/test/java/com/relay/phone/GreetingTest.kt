@@ -26,6 +26,11 @@ class GreetingTest {
         "Good evening Luna Trattoria we are open until ten",
         "Hello hello is anyone there I can't hear you", "")
 
+    @Test fun `only some greetings need a second listen`() {
+        assertTrue(mayBeMachine("You've reached Sam"))
+        assertFalse(mayBeMachine("Hello this is Sam"))
+    }
+
     @Test fun `a person who offers to take a message isn't voicemail`() {
         assertFalse(surelyVoicemail("She's not available, do you want to leave a message?"))
         assertTrue(surelyVoicemail("leave a message after the tone"))

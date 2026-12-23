@@ -30,24 +30,38 @@ class PretendCall : Activity() {
         }
     }
 
-    private class Story(val name: String, val lines: List<String>, vararg val replies: String)
+    private class Story(val name: String, val lines: List<String>, vararg val replies: String, val hiss: Int = 0, val chatter: Boolean = false)
     private val stories = listOf(
         Story("person", listOf("Hello?", "Yes, that's fine.", "We are full at seven, but I have seven thirty.", "Yes, the name is on the list. See you Friday."),
             "I would like a table for four on Friday at seven.", "Seven thirty works. Can you put it under Dana?", "Thank you. Goodbye."),
         Story("business", listOf("Thank you for calling Luna Trattoria. This is Maya speaking. How can I help you?", "Sure, go ahead."), "Thank you. Goodbye."),
         Story("voicemail", listOf("Hi, you have reached Sam. I can't come to the phone right now. Please leave a message after the tone.")),
         Story("screening", listOf("Hi. If you record your name and reason for calling, I'll see if this person is available.", "Thanks. Please stay on the line.", "Hello?", "Yes, that's OK."), "Thank you. Goodbye."),
+        Story("noise", listOf("Hello?", "Yes, that's fine.", "Thursday works. No, wait, Friday is better."), "Which night works for dinner?", "Friday it is. Goodbye.", hiss = 400),
+        Story("chatter", listOf("Hello?", "Yes, that's fine.", "Thursday works. No, wait, Friday is better."), "Which night works for dinner?", "Friday it is. Goodbye.", chatter = true),
     )
 
     private fun talk() {
         val phone = PhoneVoice(this)
-        for (story in stories) { note("=== ${story.name}"); tell(phone, story) }
+        val wanted = intent.getStringExtra("stories")?.split(",")
+        for (story in stories.filter { wanted == null || it.name in wanted }) { note("=== ${story.name}"); tell(phone, story) }
         phone.close()
     }
 
     private fun tell(phone: PhoneVoice, story: Story) {
         val sounds = story.lines.map { onPhoneLine(phone.make(it)) }
         note("the person's loudest sound: ${sounds.map { loudness(it) }}")
+        val room = if (story.chatter) phone.make("So then I told her that we should go to the beach this summer, and she said the weather is always bad in June. Did you see the game last night? It was amazing, they won in the last minute.") else null
+        val random = Random(2)
+        var place = 0
+        fun noisy(sound: ByteArray): ByteArray {
+            if (room == null && story.hiss == 0) return sound
+            val data = ByteBuffer.wrap(sound).order(ByteOrder.LITTLE_ENDIAN)
+            val other = room?.let { ByteBuffer.wrap(it).order(ByteOrder.LITTLE_ENDIAN) }
+            return ByteBuffer.allocate(sound.size).order(ByteOrder.LITTLE_ENDIAN).also { out ->
+                repeat(sound.size / 2) { i -> out.putShort((data.getShort(i * 2) + (other?.getShort(place++ % (room.size / 2) * 2) ?: 0) / 16 + random.nextGaussian() * story.hiss).toInt().toShort()) }
+            }.array()
+        }
         val turns = LinkedBlockingQueue<ByteArray>().apply { add(sounds[0]) }
         val (theirs, mine) = ParcelFileDescriptor.createPipe()
         var over = false
@@ -64,7 +78,6 @@ class PretendCall : Activity() {
             }
             override fun left() = (end - SystemClock.elapsedRealtime()).toInt().coerceAtLeast(0)
             override fun status() = arrayOf("live", "")
-            override fun answered() = Unit
             override fun hangUp() = Unit
             override fun destroy() = Unit
         }
@@ -73,11 +86,11 @@ class PretendCall : Activity() {
                 ParcelFileDescriptor.AutoCloseOutputStream(mine).use { out ->
                     while (!over) {
                         val sound = turns.poll()
-                        while (line.left() > 0) send(out, onPhoneLine(silence(20)))
-                        send(out, onPhoneLine(silence(700)))
-                        if (sound != null) { send(out, sound); stopped = SystemClock.elapsedRealtime() }
+                        while (line.left() > 0) send(out, noisy(onPhoneLine(silence(20))))
+                        send(out, noisy(onPhoneLine(silence(700))))
+                        if (sound != null) { send(out, noisy(sound)); stopped = SystemClock.elapsedRealtime() }
                         // The person picks up some seconds after the phone said to wait.
-                        if (sound != null && story.name == "screening" && count == 2) { send(out, onPhoneLine(silence(4000))); turns.add(sounds[count++]) }
+                        if (sound != null && story.name == "screening" && count == 2) { send(out, noisy(onPhoneLine(silence(4000)))); turns.add(sounds[count++]) }
                     }
                 }
             }

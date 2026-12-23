@@ -28,37 +28,6 @@ class VoiceTest {
         assertEquals(1000, loudness(byteArrayOf(0, 0, 0x18, 0xFC.toByte())))
     }
 
-    /** Plays pairs of loudness and milliseconds until the check decides. */
-    private fun answer(vararg parts: Pair<Int, Int>): AnswerCheck.First? {
-        val check = AnswerCheck()
-        for ((loudness, time) in parts) repeat(time / 20) { check.add(loudness)?.let { return it } }
-        return null
-    }
-
-    @Test fun `a hello, or silence, is short`() {
-        assertEquals(AnswerCheck.First.SHORT, answer(50 to 400, 4000 to 600, 50 to 1500))
-        assertEquals(AnswerCheck.First.SHORT, answer(4000 to 500, 50 to 400, 4000 to 900, 50 to 1500))
-        assertEquals(AnswerCheck.First.SHORT, answer(50 to 5000))
-    }
-
-    @Test fun `a greeting is long, even with short breaks`() {
-        assertEquals(AnswerCheck.First.LONG, answer(50 to 500, 8000 to 6000))
-        assertEquals(AnswerCheck.First.LONG, answer(8000 to 1500, 50 to 600, 8000 to 3000))
-    }
-
-    @Test fun `it waits while someone is still talking`() = assertNull(answer(4000 to 2000, 50 to 500))
-
-    @Test fun `talk starts and ends, and noise isn't talk`() {
-        val detector = TalkDetector()
-        fun hear(loudness: Int, time: Int) = (0 until time / 20).mapNotNull { detector.add(loudness) }
-        assertEquals(emptyList<Any>(), hear(150, 1000))
-        assertEquals(listOf(TalkDetector.Change.START), hear(5000, 1000))
-        assertEquals(emptyList<Any>(), hear(150, 600)) // A short break isn't the end.
-        assertEquals(emptyList<Any>(), hear(5000, 1000))
-        assertEquals(listOf(TalkDetector.Change.END), hear(150, 1200))
-        assertEquals(emptyList<Any>(), hear(5000, 60)) // A click isn't talk.
-    }
-
     @Test fun `words count even when the final answer is empty`() {
         val words = HeardWords()
         words.soFar("a table"); words.soFar("a table for four"); words.finished(null)

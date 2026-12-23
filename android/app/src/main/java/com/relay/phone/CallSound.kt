@@ -37,7 +37,6 @@ class CallSound(context: Context) : ICallSound.Stub() {
 
     @Volatile private var step = "ready"
     @Volatile private var problem = ""
-    @Volatile private var userSaysAnswered = false
     @Volatile private var running = false
     private var ended = false
 
@@ -46,7 +45,7 @@ class CallSound(context: Context) : ICallSound.Stub() {
         check(!inCall()) { "Finish the call you're on first." }
         val (theirs, mine) = ParcelFileDescriptor.createPipe()
         synchronized(words) { words.clear(); used = 0 }
-        problem = ""; userSaysAnswered = false; ended = false; running = true; step = "waiting"
+        problem = ""; ended = false; running = true; step = "waiting"
         thread(name = "relay-call") {
             ParcelFileDescriptor.AutoCloseOutputStream(mine).use { out ->
                 try {
@@ -64,8 +63,6 @@ class CallSound(context: Context) : ICallSound.Stub() {
         }
         return theirs
     }
-
-    override fun answered() { userSaysAnswered = true }
 
     override fun say(part: ByteArray) { synchronized(words) { words.add(part) } }
 
@@ -92,7 +89,7 @@ class CallSound(context: Context) : ICallSound.Stub() {
             val inCall = inCall()
             if (started && !inCall) return false // They declined, or the line was busy.
             started = started || inCall
-            if (inCall && (userSaysAnswered || callIsActive())) return true
+            if (inCall && callIsActive()) return true
             SystemClock.sleep(200)
         }
         if (running && !started) fail("The phone didn't start the call.")

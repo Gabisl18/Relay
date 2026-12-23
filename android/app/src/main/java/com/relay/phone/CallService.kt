@@ -87,7 +87,6 @@ class CallService : Service() {
             }
         }
 
-        fun answered() { runCatching { sound?.answered() } }
         fun hangUp() { runCatching { sound?.hangUp() } }
     }
 }

@@ -65,7 +65,7 @@ This is new and still being tested. It needs an Android phone with the test app 
 3. Choose the green **Call … now** button. The first time, the app asks whether to connect this phone to your account. After that, one press starts the call.
 4. Relay waits for a hello, talks, and hangs up. The page shows the conversation and the summary.
 
-If voicemail answers, Relay leaves no message and you get your credit back. Many phones send unknown callers straight to voicemail, so ask people you know to save your number. If their phone asks who is calling, Relay says it's an AI calling for you and why, then waits for them to pick up.
+If Relay recognizes voicemail, it leaves no message and you get your credit back. Many phones send unknown callers straight to voicemail, so ask people you know to save your number. If their phone asks who is calling, Relay says it's an AI calling for you and why, then waits for them to pick up.
 
 Relay turns off your phone's microphone during the call, so the other person hears only Relay. If the call never started, choose **The call didn't happen** to get your credit back.
 

@@ -27,7 +27,6 @@ class MainActivity : Activity() {
     private lateinit var message: TextView
     private lateinit var otherMethod: CheckBox
     private lateinit var check: Button
-    private lateinit var answered: Button
     private lateinit var hangUp: Button
     private var waiting: RelayServer? = null // The call from the website, until it starts.
     private var checking = false
@@ -150,8 +149,8 @@ class MainActivity : Activity() {
     private fun follow() {
         main.removeCallbacksAndMessages(FOLLOW)
         val busy = CallService.busy
-        if (CallService.status.isNotEmpty() && (busy || answered.visibility == View.VISIBLE)) show(CallService.status)
-        for (button in listOf(answered, hangUp)) button.visibility = if (busy) View.VISIBLE else View.GONE
+        if (CallService.status.isNotEmpty() && (busy || hangUp.visibility == View.VISIBLE)) show(CallService.status)
+        hangUp.visibility = if (busy) View.VISIBLE else View.GONE
         check.visibility = if (busy) View.GONE else View.VISIBLE
         if (busy) main.postDelayed(::follow, FOLLOW, 400)
     }
@@ -173,7 +172,6 @@ class MainActivity : Activity() {
         // This address tells the website that the app is on this phone.
         button("Open Relay") { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$SITE/dashboard?app=1"))) }
         check = button("Check this phone") { checking = true; go() }
-        answered = button("They answered") { CallService.answered() }.apply { visibility = View.GONE }
         hangUp = button("Hang up") { CallService.hangUp() }.apply { visibility = View.GONE }
         otherMethod = add(CheckBox(this).apply { text = "Use the other sound method, if calls are silent" })
         message = text("Press Check this phone before your first call. It doesn't call anyone.", 17f)
