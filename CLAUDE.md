@@ -6,7 +6,7 @@ Relay is an AI assistant that makes phone calls for people. Read docs/developer-
 
 - Every call opens by saying it is an AI. `openingLine()` in `supabase/functions/_shared/rules.ts` writes that sentence. Never move it into an AI prompt.
 - `calling-rules.ts` decides what a call may do. The AI only names the purpose. Never let an AI answer switch off a rule there.
-- Real calls start only after the user confirms. Calls from the user's own phone may go to any number, from any account. The owner pays for calls through Twilio, so they stay inside the limits in `claim_phone_call`, or go only to `ALLOWED_NUMBERS` for `REAL_CALLER_EMAILS` while `REAL_CALLS_PER_DAY` isn't set. Never remove those limits.
+- Real calls start only after the user confirms. Calls from the user's own phone may go to any number, from any account. The owner pays for calls through Twilio, so they stay inside the limits in `claim_phone_call`, or go only to `ALLOWED_NUMBERS` for `REAL_CALLER_EMAILS` while `REAL_CALLS_PER_DAY` isn't set. Never remove those limits. Every Relay number also costs the owner money each month, so `rent-number` needs `RELAY_NUMBERS_LIMIT` and, while Stripe is in test mode, an account in `REAL_CALLER_EMAILS`.
 - A call from the user's own phone is a real call too. The rules in `calling-rules.ts` apply to it.
 - `android/` is a test app that calls through the phone's own SIM. There too, every call opens by saying it is an AI. A call starts only when a person presses the call button on the website, and the first call from each account also needs a yes in the app. The app's key works for one call. Never make a key without that press.
 - Never place a real call yourself. Test with practice calls and `npm test`.

@@ -27,3 +27,4 @@ export type Brief = { purpose: string; who: string; goal: string; backup: string
 export type Chat = { chat_id: string; title: string; created_at: string };
 export type Message = { message_id: number; sender: "user" | "relay"; body: string; call_id: string | null };
 export type Template = { template_id: number; title: string; business_name: string; task: string };
+export type RelayNumber = { status: "waiting" | "active" | "ended"; phone_number: string | null; ends_at: string | null; refunded: boolean };

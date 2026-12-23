@@ -2,7 +2,7 @@
 import { firstWords, practiceCall } from "../_shared/ai.ts";
 import { isUsNumber } from "../_shared/calling-rules.ts";
 import { CALL_LIMITS, checkRealCall, isOwner, OWNER_CALL_LIMITS, UserError } from "../_shared/rules.ts";
-import { aiKeys, env, finishCall, must, ownCall, realCallNumber, serveUser, twilioKeys } from "../_shared/server.ts";
+import { aiKeys, env, finishCall, googleEmail, must, ownCall, realCallNumber, serveUser, twilioKeys } from "../_shared/server.ts";
 import { dial, turnUrl } from "../_shared/twilio.ts";
 
 const LIMITS: Record<string, string> = {
@@ -23,8 +23,7 @@ serveUser(async ({ user, db, body }) => {
   const twilio = twilioKeys();
   if (mode === "real") {
     number = realCallNumber(call, body.personAgreed);
-    // Only trust an email that Google verified. Anyone can type any address into an email sign-up.
-    const email = user.app_metadata.providers?.includes("google") ? user.email : undefined;
+    const email = googleEmail(user);
     // Relay's owner pays for these calls. Without a daily limit for the site, only approved numbers may be called.
     if (siteLimit) {
       if (!email) throw new UserError("Sign in with Google to make real calls.", 403);
@@ -48,6 +47,12 @@ serveUser(async ({ user, db, body }) => {
   if (mode === "real" && body.personAgreed === true) {
     must(await db.from("calls").update({ person_agreed: true }).eq("call_id", call.call_id));
   }
+  // People see the user's own Relay number if they pay for one. A phone can't call itself, so then it's the shared number.
+  const own = mode === "real"
+    ? must(await db.from("relay_numbers").select("phone_number").eq("user_id", user.id).eq("status", "active").maybeSingle())?.phone_number
+    : null;
+  if (own && own !== number) twilio.from = own;
+
   const started = must(await db.rpc("start_call", { p_user: user.id, p_call: call.call_id, p_mode: mode }));
   if (started === "no_credits") throw new UserError("You're out of call credits. Buy more to continue.", 402);
   if (started !== "ok") throw new UserError("This call has already been started.", 409);

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { nextWords } from "../supabase/functions/_shared/ai";
-import { callKey, dial, PHONE_VOICE, readCall, speak, turnUrl } from "../supabase/functions/_shared/twilio";
+import { callKey, dial, findNumber, NoNumber, PHONE_VOICE, readCall, releaseNumber, rentNumber, speak, turnUrl } from "../supabase/functions/_shared/twilio";
 
 const keys = { sid: "AC1", token: "secret", from: "+15550100000" };
 const answer = (body: unknown, status = 200) => (async () => Response.json(body, { status })) as unknown as typeof fetch;
@@ -55,4 +55,46 @@ test("a free trial that refuses the time limit is asked again without it, and on
   expect(await dial({ sid: "AC1", token: "t" }, "+12125550123", "https://x.co", trial)).toBe("CA9");
   expect(sent).toHaveLength(2);
   expect(Object.fromEntries(new URLSearchParams(sent[1]))).toEqual({ To: "+12125550123", Url: "https://x.co" });
+});
+
+/** A pretend Twilio with free numbers in some area codes. */
+function pretendNumbers(areas: string[], buy = 201) {
+  const rented: Record<string, string>[] = [];
+  const asked: string[] = [];
+  const fetcher = (async (address: string, init: RequestInit = {}) => {
+    const url = new URL(address);
+    asked.push(`${init.method ?? "GET"} ${url.pathname.split("/AC1/")[1]}`);
+    if (url.pathname.includes("AvailablePhoneNumbers")) {
+      const area = url.searchParams.get("AreaCode") ?? areas[0];
+      return Response.json({ available_phone_numbers: areas.includes(area) ? [{ phone_number: `+1${area}5550177` }] : [] });
+    }
+    if (init.method === "DELETE") return new Response(null, { status: 204 });
+    if (init.method === "POST") {
+      if (buy >= 400) return Response.json({ code: 21404, message: "Trial accounts can have one number" }, { status: buy });
+      const form = Object.fromEntries(new URLSearchParams(String(init.body)));
+      rented.push({ sid: `PN${rented.length + 1}`, phone_number: form.PhoneNumber, friendly_name: form.FriendlyName, voice_url: form.VoiceUrl });
+      return Response.json(rented.at(-1), { status: 201 });
+    }
+    return Response.json({ incoming_phone_numbers: rented.filter((item) => item.friendly_name === url.searchParams.get("FriendlyName")) });
+  }) as unknown as typeof fetch;
+  return { fetcher, rented, asked };
+}
+
+test("a number is rented once for each subscription, and given back", async () => {
+  const twilio = pretendNumbers(["212"]);
+  expect(await findNumber(keys, "415", twilio.fetcher)).toBeNull();
+  const first = await rentNumber(keys, "relay-sub_1", "212", "https://x.co/number.xml", twilio.fetcher);
+  expect(first).toEqual({ id: "PN1", number: "+12125550177" });
+  expect(await rentNumber(keys, "relay-sub_1", "212", "https://x.co/number.xml", twilio.fetcher)).toEqual(first);
+  expect(twilio.rented).toHaveLength(1);
+  await releaseNumber(keys, "relay-sub_1", null, twilio.fetcher);
+  expect(twilio.asked.at(-1)).toBe("DELETE IncomingPhoneNumbers/PN1.json");
+});
+
+test("a refused number is final, but a broken connection is tried again", async () => {
+  const rent = (areas: string[], buy?: number) => rentNumber(keys, "relay-sub_1", "212", "https://x.co", pretendNumbers(areas, buy).fetcher);
+  await expect(rent(["415"])).rejects.toBeInstanceOf(NoNumber);
+  await expect(rent(["212"], 400)).rejects.toBeInstanceOf(NoNumber);
+  await expect(rent(["212"], 503)).rejects.not.toBeInstanceOf(NoNumber);
+  await expect(findNumber({}, "", fetch)).rejects.toBeInstanceOf(NoNumber);
 });

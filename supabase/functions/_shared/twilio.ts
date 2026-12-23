@@ -47,6 +47,49 @@ export async function dial(keys: TwilioKeys, to: string, url: string, fetcher: t
   );
 }
 
+const numbers = (sid: string, path: string) => `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(sid)}/${path}`;
+
+/** Twilio can't or won't give a number, and asking again won't help. */
+export class NoNumber extends Error {}
+
+async function ask(keys: TwilioKeys, fetcher: typeof fetch, path: string, init: RequestInit = {}) {
+  if (!keys.sid || !keys.token) throw new NoNumber("Twilio isn't set up.");
+  const response = await fetcher(numbers(keys.sid, path), { ...init, headers: login(keys), signal: AbortSignal.timeout(30_000) });
+  const reply = await response.json().catch(() => ({}));
+  if (response.ok || response.status === 404) return reply;
+  const problem = `Twilio number error ${response.status} ${reply.code}: ${reply.message}`;
+  throw response.status === 429 || response.status >= 500 ? new Error(problem) : new NoNumber(problem);
+}
+
+/** A US number that is free to rent, or null. */
+export async function findNumber(keys: TwilioKeys, area = "", fetcher: typeof fetch = fetch): Promise<string | null> {
+  const query = new URLSearchParams({ VoiceEnabled: "true", PageSize: "1", ...(area ? { AreaCode: area } : {}) });
+  return (await ask(keys, fetcher, `AvailablePhoneNumbers/US/Local.json?${query}`)).available_phone_numbers?.[0]?.phone_number ?? null;
+}
+
+const findRented = async (keys: TwilioKeys, label: string, fetcher: typeof fetch) =>
+  (await ask(keys, fetcher, `IncomingPhoneNumbers.json?${new URLSearchParams({ FriendlyName: label })}`)).incoming_phone_numbers?.[0];
+
+/** Rents a number, which costs money every month. The label is different for each subscription, so trying again never rents a second one. */
+export async function rentNumber(keys: TwilioKeys, label: string, area: string, answerUrl: string, fetcher: typeof fetch = fetch) {
+  let rented = await findRented(keys, label, fetcher);
+  if (!rented) {
+    const number = await findNumber(keys, area, fetcher);
+    if (!number) throw new NoNumber("Twilio has no free number.");
+    rented = await ask(keys, fetcher, "IncomingPhoneNumbers.json", {
+      method: "POST", body: new URLSearchParams({ PhoneNumber: number, FriendlyName: label, VoiceUrl: answerUrl, VoiceMethod: "GET" }),
+    });
+  }
+  if (!rented.sid || !rented.phone_number) throw new Error("Twilio's reply had no number.");
+  return { id: rented.sid as string, number: rented.phone_number as string };
+}
+
+/** Gives a number back. Without its ID, the label finds it, in case a payment stopped halfway. */
+export async function releaseNumber(keys: TwilioKeys, label: string, id: string | null, fetcher: typeof fetch = fetch) {
+  const found = id ?? (await findRented(keys, label, fetcher))?.sid;
+  if (found) await ask(keys, fetcher, `IncomingPhoneNumbers/${encodeURIComponent(found)}.json`, { method: "DELETE" });
+}
+
 const ENDED: Record<string, string> = {
   completed: "The call ended before anyone talked.",
   "no-answer": "Nobody picked up.",

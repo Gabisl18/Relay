@@ -99,6 +99,18 @@ AI can make mistakes. Check important dates and prices against the transcript.
 2. Stripe is in test mode, so no real money moves. Use card `4242 4242 4242 4242`, any future date, any CVC and any ZIP code.
 3. You return to Relay, and 10 credits appear within a few seconds.
 
+## Get your own Relay number
+
+Your own US number for Relay's calls, for $5 a month. Your phone isn't used, and people don't see your real number. It isn't open to everyone yet: if you see **Coming soon**, you can still call from Relay's shared number or from your own phone.
+
+1. Choose your credits at the top of the page.
+2. Under **Your own Relay number**, type an area code if you want one.
+3. Choose **Get a number for $5 a month** and pay. Your number appears within a few seconds.
+
+From then on, the people Relay calls for you see this number. Each call still uses 1 credit. If someone calls it back, they hear that it belongs to Relay and that nobody can answer.
+
+To stop paying, choose **Stop at the end of the month**. You keep the number until then.
+
 ## Delete a call or a chat
 
 - **A call:** open it from **Calls** and choose **Delete this call**. This also deletes its PDF report.

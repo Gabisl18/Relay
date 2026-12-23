@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useAccount } from "@/components/AccountProvider";
 import { Notice } from "@/components/Notice";
+import { RelayNumber } from "@/components/RelayNumber";
 import { SignedIn } from "@/components/SignedIn";
 import { callFunction, messageOf, supabase } from "@/lib/supabase";
 
@@ -56,6 +57,7 @@ function Credits() {
         </div>
         <button className="btn" disabled={busy} onClick={() => void buy()}>{busy ? "Opening Stripe…" : "Buy for $5"}</button>
       </section>
+      <RelayNumber />
       <p className="text-sm text-soft">Payments are in Stripe&apos;s test mode, so no real money is charged. Use card 4242 4242 4242 4242 with any future date and any CVC.</p>
       {payments.length > 0 && (
         <section>

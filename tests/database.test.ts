@@ -129,6 +129,27 @@ test("natural voices stop at the daily limit and don't use up messages", async (
   expect(await server("select claim_plan($1, 1)", [lee])).toBe(true);
 });
 
+test("one payment gives one Relay number, within the limits, and only its owner sees it", async () => {
+  const [ann, ben, cat] = [await addUser("Ann"), await addUser("Ben"), await addUser("Cat")];
+  const claim = (id: string, user: string) => server("select claim_relay_number($1, $2, 2)", [id, user]);
+  expect(await claim("sub_1", ann)).toBe("ok");
+  expect(await claim("sub_1", ann)).toBe("busy"); // Stripe sent the message twice.
+  await db.exec("update relay_numbers set claimed_at = now() - interval '3 minutes'");
+  expect(await claim("sub_1", ann)).toBe("ok"); // The first try stopped halfway.
+  expect(await claim("sub_2", ann)).toBe("extra");
+  expect(await claim("sub_3", ben)).toBe("ok");
+  expect(await claim("sub_4", cat)).toBe("full");
+  await db.exec("update relay_numbers set status = 'active', phone_number = '+12125550199', number_id = 'PN1' where subscription_id = 'sub_1'");
+  expect(await claim("sub_1", ann)).toBe("done");
+  expect(await as("authenticated", ann, "select phone_number, status from relay_numbers")).toEqual([{ phone_number: "+12125550199", status: "active" }]);
+  expect(await as("authenticated", ben, "select phone_number from relay_numbers where status = 'active'")).toEqual([]);
+  await expect(as("authenticated", ann, "select subscription_id from relay_numbers")).rejects.toThrow("permission denied");
+  await expect(as("authenticated", ann, "update relay_numbers set status = 'active'")).rejects.toThrow("permission denied");
+  await expect(as("authenticated", ann, "select claim_relay_number('sub_9', $1, 9)", [ann])).rejects.toThrow("permission denied");
+  await db.exec("update relay_numbers set status = 'ended'");
+  expect(await claim("sub_5", ann)).toBe("ok"); // They can come back later.
+});
+
 test("calls Relay pays for stop at each limit, and start again a day later", async () => {
   const [kim, max] = [await addUser("Kim"), await addUser("Max")];
   const claim = (user: string, number: string) => server("select claim_phone_call($1, $2, 2, 1, 3)", [user, number]);

@@ -32,6 +32,7 @@ Keep this table open. Later steps tell you when to use each one.
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER` | Twilio console (optional) | Supabase secrets |
 | `TWILIO_VOICE` | You choose: another [Twilio voice](https://www.twilio.com/docs/voice/twiml/say/text-speech) for real calls, such as `Polly.Joanna-Generative` (optional) | Supabase secrets |
 | `REAL_CALLS_PER_DAY` | You choose: how many real calls the whole site may make in 24 hours. It opens real calls to every Google account and US number (optional) | Supabase secrets |
+| `RELAY_NUMBERS_LIMIT` | You choose: the most monthly Relay numbers the site may have at once. Without it, nobody can get one (optional) | Supabase secrets |
 | `ALLOWED_NUMBERS` | You choose: the only numbers Relay may dial while `REAL_CALLS_PER_DAY` isn't set, comma-separated (optional) | Supabase secrets |
 | `REAL_CALLER_EMAILS` | You choose: the Google accounts that may start real calls (optional) | Supabase secrets |
 
@@ -91,7 +92,7 @@ To use OpenAI instead, set `OPENAI_API_KEY`, keep a small prepaid balance there 
 You don't need to create a product: the app sends the name and price to Stripe.
 
 1. In Stripe's test mode, open **Developers**, **Webhooks** and add a destination.
-2. Choose the event `checkout.session.completed`.
+2. Choose the events `checkout.session.completed` and `customer.subscription.deleted`.
 3. Use the address `https://YOUR_PROJECT_REF.supabase.co/functions/v1/stripe-webhook`.
 4. Copy the signing secret:
 
@@ -136,6 +137,13 @@ To let every user call any US number:
 2. Put that number in `TWILIO_PHONE_NUMBER`.
 3. Set `REAL_CALLS_PER_DAY`, for example to 20. Set it to 0 to stop at any time.
 
+To offer users their own number for $5 a month:
+
+1. Use a paid Twilio account. Each number costs you $1.15 a month, even when the user pays with a test card.
+2. Check that Stripe sends both events from step 7. Without `customer.subscription.deleted`, Relay never gives the numbers back to Twilio.
+3. In Stripe's billing settings, choose to cancel a subscription when its payments keep failing.
+4. Set `RELAY_NUMBERS_LIMIT`, for example to 2. While payments are in test mode, only the accounts in `REAL_CALLER_EMAILS` can get one.
+
 ## 11. Add sample calls to your account (optional)
 
 Sign in to the app once. Then open the SQL Editor in Supabase, paste `supabase/sample-calls.sql`, replace the email with yours, and run it.
@@ -156,4 +164,5 @@ Sign in to the app once. Then open the SQL Editor in Supabase, paste `supabase/s
 | `redirect_uri_mismatch` from Google | The redirect URI in step 5 matches your project exactly. |
 | "The AI isn't set up yet" | Set `OPENAI_API_KEY` or `GEMINI_API_KEY`. |
 | "The AI service didn't answer" | Your Gemini usage limit or OpenAI balance, then the function's logs in Supabase. |
+| Paid, but no Relay number | In Stripe, open the webhook's last delivery and send it again. The function's logs in Supabase show Twilio's answer. |
 | Paid, but no credits | In Stripe, open the webhook and read its last delivery. A 400 means the signing secret is wrong. |

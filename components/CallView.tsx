@@ -80,6 +80,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
   const [error, setError] = useState<string | null>(null);
   const [agreed, setAgreed] = useState(false);
   const [hangUp, setHangUp] = useState(false);
+  const [ownNumber, setOwnNumber] = useState<string | null>(null); // A Relay number that the user pays for.
   const [app, setApp] = useState(false); // The Relay Phone app is on this phone.
   useEffect(() => setApp(hasPhoneApp()), []);
 
@@ -89,6 +90,13 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
     else setCall(data as Call);
   }, [id]);
   useEffect(() => { void load(); }, [load]);
+
+  const planned = call?.status === "planned" && !!call.phone_number;
+  useEffect(() => {
+    if (!planned) return;
+    void supabase().from("relay_numbers").select("phone_number").eq("status", "active").limit(1)
+      .then(({ data }) => setOwnNumber((data?.[0]?.phone_number as string | undefined) ?? null));
+  }, [planned]);
 
   // The card appears after the messages, so tell the chat to scroll down to it.
   const loaded = call !== null;
@@ -234,17 +242,24 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
                 )}
                 {real && (
                   <Choice main icon="phone" title={`Call ${call.business_name} now`} disabled={busy || waiting} onClick={() => void (app ? callInApp() : place("real"))}>
-                    {waiting ? "Check the box above first." : `Rings ${call.phone_number} right away${app ? " from your own number. Relay does all the talking." : ". Relay does all the talking, and your phone isn't used."}`}
+                    {waiting ? "Check the box above first." : `Rings ${call.phone_number} right away${app ? " from your own number. Relay does all the talking."
+                      : `. Relay does all the talking, and your phone isn't used. They see ${ownNumber && ownNumber !== call.phone_number ? `your Relay number, ${ownNumber}` : "Relay's number"}.`}`}
                   </Choice>
                 )}
                 <Choice main={!real} icon="mic" title="Talk to Relay yourself" disabled={busy} onClick={() => void talk()}>Practice: you play the person who answers, out loud or by typing. Nobody&apos;s phone rings.</Choice>
                 <Choice icon="play" title="Run a practice call" disabled={busy} onClick={() => void place("practice")}>The AI plays both sides, and you listen to it afterwards. Nobody&apos;s phone rings.</Choice>
+                {real && app && ownNumber && (
+                  <Choice icon="phone" title="Call from my Relay number" disabled={busy || waiting} onClick={() => void place("real")}>
+                    {waiting ? "Check the box above first." : `They see ${ownNumber}, and your phone isn't used.`}
+                  </Choice>
+                )}
                 {real && !app && (
                   <Choice icon="phone" title="Call from my phone" disabled={busy || waiting} onClick={() => void talk(true)}>
                     {waiting ? "Check the box above first." : "They see your number. You start the call yourself, on a phone connected to this computer. Still being tested."}
                   </Choice>
                 )}
               </div>
+              {real && !ownNumber && <p className="mt-3 text-sm">Don&apos;t want to use your phone&apos;s number? <Link href="/credits#number" className="font-medium text-pine underline">Get your own Relay number</Link></p>}
               {error && <div className="mt-3"><Notice>{error}</Notice></div>}
               {placing && (
                 <p role="status" className="mt-4 rounded-lg bg-sun/30 px-4 py-3">

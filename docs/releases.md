@@ -6,6 +6,7 @@ Newest first. Each release is a Git tag.
 
 - Call any number from your own phone, through a computer connected to it. This is new and still being tested.
 - One-click calls from Relay to any US number, with daily limits and a more natural voice. During Twilio's free trial, only numbers verified in Twilio can be called.
+- Your own Relay number for $5 a month, in Stripe's test mode. It stays closed until real payments start.
 - Relay notices a phone number with a missing digit and asks for the full one.
 - Being tested: an Android app, in `android/`, that calls through your own SIM and talks with Relay's AI. The call button on the website starts it.
 

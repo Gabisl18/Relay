@@ -42,6 +42,12 @@ export const twilioKeys = (): TwilioKeys => ({
   from: env("TWILIO_PHONE_NUMBER"),
 });
 
+/** The most Relay numbers the site may pay Twilio for at once. Without the secret, nobody can get one. */
+export const numbersLimit = () => Math.floor(Number(env("RELAY_NUMBERS_LIMIT"))) || 0;
+
+/** Only an email that Google verified. Anyone can type any address into an email sign-up. */
+export const googleEmail = (user: User) => user.app_metadata.providers?.includes("google") ? user.email : undefined;
+
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",

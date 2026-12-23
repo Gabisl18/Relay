@@ -35,7 +35,7 @@ const tables: Record<string, unknown[]> = {
 };
 
 /** Answers every request to Supabase from the data above. Functions can be answered per test. */
-export async function pretend(page: Page, functions: Record<string, (body: Record<string, unknown>) => unknown> = {}) {
+export async function pretend(page: Page, functions: Record<string, (body: Record<string, unknown>) => unknown> = {}, data: Record<string, unknown[]> = {}) {
   await page.route("http://127.0.0.1:54999/**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -52,7 +52,7 @@ export async function pretend(page: Page, functions: Record<string, (body: Recor
     const rows = name === "calls" ? calls.filter((call) => !id || call.call_id === id)
       : name === "chats" ? tables.chats.filter((item) => !chat || (item as { chat_id: string }).chat_id === chat)
       : name === "messages" && chat === "c2" ? [{ message_id: 1, sender: "relay", body: "When would you like to meet them?", call_id: null }]
-      : tables[name] ?? [];
+      : data[name] ?? tables[name] ?? [];
     const one = request.headers().accept?.includes("pgrst.object");
     return route.fulfill({ headers, json: one ? rows[0] : rows });
   });

@@ -14,8 +14,10 @@ export const CALL_LIMITS = { user: 5, number: 2 };
 /** For the site's owner, who tests a lot. */
 export const OWNER_CALL_LIMITS = { user: 20, number: 20 };
 
-// The only thing for sale. The price is decided here, on the server.
+// Everything for sale. The prices are decided here, on the server.
 export const CREDIT_PACK = { credits: 10, amountCents: 500, name: "10 Relay call credits" };
+/** A month of a phone number that only this user's calls use. Calls still use credits. */
+export const NUMBER_PLAN = { amountCents: 500, name: "Your own Relay number" };
 
 const E164 = /^\+[1-9]\d{6,14}$/;
 

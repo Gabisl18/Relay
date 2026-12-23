@@ -1,16 +1,11 @@
 // Opens a Stripe Checkout page for a pack of call credits.
-import Stripe from "npm:stripe@17";
-import { CREDIT_PACK, UserError } from "../_shared/rules.ts";
-import { env, serveUser } from "../_shared/server.ts";
+import { payments } from "../_shared/payments.ts";
+import { CREDIT_PACK } from "../_shared/rules.ts";
+import { serveUser } from "../_shared/server.ts";
 
 serveUser(async ({ user }) => {
-  const key = env("STRIPE_SECRET_KEY");
-  const site = env("SITE_URL")?.replace(/\/$/, "");
-  if (!key || !site) throw new UserError("Payments aren't set up on this site yet.", 503);
-  // This is a class project: refuse to take real money.
-  if (!/^(sk|rk)_test_/.test(key)) throw new UserError("Payments only work in Stripe's test mode.", 503);
-
-  const session = await new Stripe(key).checkout.sessions.create({
+  const { stripe, site } = payments();
+  const session = await stripe.checkout.sessions.create({
     mode: "payment",
     client_reference_id: user.id,
     customer_email: user.email,

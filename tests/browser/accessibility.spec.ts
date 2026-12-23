@@ -18,6 +18,7 @@ const PAGES = [
   { path: "/calls/nonumber", shows: "This plan has no phone number", signedIn: true },
   { path: "/calls/failed", shows: "Your credit was returned", signedIn: true },
   { path: "/credits", shows: "Past purchases", signedIn: true },
+  { path: "/credits?number=1", shows: "Relay is getting your number", signedIn: true },
 ];
 
 for (const { path, shows, signedIn } of PAGES) {

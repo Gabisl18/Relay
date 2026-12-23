@@ -48,6 +48,7 @@ Relay is for people who want to check a call before it happens, including calls 
 | R9 | Relay creates a PDF report of each finished call, stored privately, that the user can download. |
 | R10 | Each call uses 1 credit. If a call fails, the credit is returned. |
 | R11 | A user can buy 10 credits for $5 with Stripe (test mode). |
+| R17 | A user can pay $5 a month (test mode) for their own US number, which only their Relay calls use, and stop at the end of any month. |
 | R12 | A user sees only their own chats, calls, reports and payments, and can delete a call and its report. |
 | R13 | Relay refuses messages that contain a card number or Social Security number. |
 | R14 | Each user can make at most 60 chat messages a day. |
@@ -65,13 +66,13 @@ Relay is for people who want to check a call before it happens, including calls 
 
 ## How Relay makes money
 
-Relay sells call credits: 3 free, then 10 for $5, which is $0.50 a call. There's no subscription, because most people don't need calls made every month.
+Relay sells call credits: 3 free, then 10 for $5, which is $0.50 a call. Credits aren't a subscription, because most people don't need calls made every month. A user who doesn't want to call from their own phone can add their own Relay number for $5 a month. Twilio charges us $1.15 a month for it, and we keep about $3.40 after that and Stripe's fee.
 
 Each real call has costs: phone minutes and AI use. Those haven't been measured yet, so the price is a starting point. From public prices we estimate $0.22 for a 3-minute call and $0.73 for 30 minutes on hold, and we keep about $0.46 of each $0.50 after Stripe's fee. Long calls would lose money, so charging by the minute is the likely next step. Measuring the cost per call comes before charging real money.
 
 ## Plans for future versions
 
-1. **Your own number.** Connect your own phone number, or get a new one inside Relay without opening a Twilio account.
+1. **Connect your own phone number,** so people see it when Relay calls. Getting a new one inside Relay is built, and opens to everyone with real payments.
 2. **Pay by the minute,** so long holds don't lose money.
 3. **A more natural voice,** chosen by comparing voices with real listeners.
 4. **Family profiles.** Save each family member's doctors and preferences, so "book Mom's cardiologist, mornings" is enough. Relay would show which details it will share before each call.

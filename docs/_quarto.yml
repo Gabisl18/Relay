@@ -20,6 +20,7 @@ book:
         - specs/003-call-from-my-phone.md
         - specs/004-open-calls.md
         - specs/005-phone-app.md
+        - specs/006-relay-number.md
     - releases.md
 
 format:

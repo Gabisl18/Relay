@@ -9,7 +9,7 @@ Browser (Next.js pages, from Vercel)
                                              |-- chat, plans, summaries ------> Gemini
                                              |-- real calls ------------------> Twilio
                                              |-- checkout page ---------------> Stripe
-Stripe -- "payment finished" ------------> stripe-webhook function
+Stripe -- "paid" or "subscription ended" -> stripe-webhook function ----> Twilio (gets or gives back a number)
 Twilio -- "they said this" --------------> call-turn function
 ```
 
@@ -26,6 +26,7 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
    - Real, from the user's phone: `talk` again, after `realCallNumber` checks the purpose and the person's yes. The page opens a `tel:` link, the user's phone makes the call, and the browser listens and speaks through the computer. These calls have the mode `real` and no `phone_call_id`.
    - Real, from the Relay Phone app: `talk` starts the call the same way and returns a key for this one call. The page opens the app with it. The app calls through the SIM, turns speech into text on the phone, and asks `phone-call` for Relay's next words. The page reads the transcript every 3 seconds.
    - Real, from Relay's number: Twilio dials and asks `call-turn` what to say. Each time the other person talks, Twilio turns it into text and sends it to `call-turn`, which saves it, asks the AI for the next words and sends them back to be read aloud. The page calls `check-call` every 5 seconds until Twilio says the call ended.
+   - From the user's own Relay number: the same as above, but `place-call` tells Twilio to show the number in `relay_numbers`.
    - All live calls: `takeTurn` handles each exchange. Where `rulesFor` says to ask first, it saves `(not saved)` in place of the other person's words until they agree to notes. The AI judges whether they agreed, and code decides what to keep. After two unclear answers, or any no, it says goodbye and erases what they said.
 5. **Finish.** `endCall` returns the credit if nobody talked or agreed to notes. Otherwise `finishCall` asks the AI for a summary, builds the PDF, stores it, and sets the status to `completed`.
 6. **If anything fails,** `fail_call` sets the status to `failed` and returns the credit.
@@ -35,11 +36,11 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 | Folder | Holds |
 |---|---|
 | `app/` | The pages: home, `dashboard` (a new chat), `chats/[id]`, `calls`, `calls/[id]`, `credits` |
-| `components/` | Shared parts. `ChatBox` is the chat, `CallView` is a call in the chat or on its own page, `TalkCall` is a call that the browser listens to and speaks on, `Transcript` shows what was said and reads it aloud, `HowItWorks` is the three steps, `CallGuide` is the explanations under a new chat, `Main` sets the page width and shows the footer, and `AccountProvider` signs people in and knows their credits |
+| `components/` | Shared parts. `ChatBox` is the chat, `CallView` is a call in the chat or on its own page, `TalkCall` is a call that the browser listens to and speaks on, `Transcript` shows what was said and reads it aloud, `HowItWorks` is the three steps, `CallGuide` is the explanations under a new chat, `RelayNumber` is the monthly number, `Main` sets the page width and shows the footer, and `AccountProvider` signs people in and knows their credits |
 | `lib/` | The Supabase connection, the types, `speech.ts`, which plays voices and listens, and `interrupt.ts`, which notices when someone talks over Relay |
 | `supabase/migrations/` | Tables, security rules and database functions, in order |
 | `supabase/functions/` | One folder per Edge Function |
-| `supabase/functions/_shared/` | `rules.ts` safety rules, `calling-rules.ts` what is allowed by purpose and state, `area-codes.ts` area codes by state, `ai.ts` AI requests, `report.ts` the PDF, `talking.ts` turns on calls without Twilio, `voice.ts` natural voices, `twilio.ts` phone calls, `server.ts` sign-in check and database |
+| `supabase/functions/_shared/` | `rules.ts` safety rules, `calling-rules.ts` what is allowed by purpose and state, `area-codes.ts` area codes by state, `ai.ts` AI requests, `report.ts` the PDF, `talking.ts` turns on calls without Twilio, `voice.ts` natural voices, `twilio.ts` phone calls and numbers, `payments.ts` Stripe, `server.ts` sign-in check and database |
 | `tests/` | Automated tests |
 | `android/` | A test app that calls through the phone's own SIM. See its README and [spec 005](specs/005-phone-app.md) |
 
@@ -55,7 +56,8 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 | `call-turn` | Relay's next words in a real call | Twilio only, proved by a secret key in each call's address |
 | `phone-call` | The plan, Relay's next words and the end of a call that the phone app makes | The app, proved by a secret key for that one call |
 | `create-checkout` | Opens Stripe Checkout | A signed-in user |
-| `stripe-webhook` | Adds paid credits | Stripe only, proved by its signature |
+| `rent-number` | Opens Stripe Checkout for a monthly Relay number, stops it or keeps it | A signed-in user. Starting one needs an approved email and `RELAY_NUMBERS_LIMIT` |
+| `stripe-webhook` | Adds paid credits. Gets a paid number from Twilio, and gives it back when the subscription ends | Stripe only, proved by its signature |
 
 ## Database
 
@@ -68,6 +70,7 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 | `payments` | A paid checkout | Read its own |
 | `ai_usage` | One user's messages and voice lines on one day | Nothing |
 | `phone_call_log` | One call that Relay's phone account paid for, kept even if the call is deleted | Nothing |
+| `relay_numbers` | A phone number that a user pays for monthly | Read its own, without the Stripe and Twilio IDs |
 | `call_templates` | An example call | Read, when signed in |
 
 `calls`, `chats`, `messages`, `payments` and `ai_usage` each have a `user_id` that points at `profiles`, and `profiles.user_id` points at Supabase's `auth.users`. Deleting a user deletes their rows. Deleting a chat deletes its messages but keeps its calls.
@@ -97,6 +100,7 @@ These database functions do a check and a change together, so two requests at on
 | A call breaks a recording or sales-call law | `calling-rules.ts` refuses real calls for sales, surveys and debt, and asks before notes where the law may need it. It looks only at the state of the number called, not the user's own state, and no lawyer has checked it |
 | Instructions hidden in a task or said on the call | The fixed rules come last and say they win. The AI can only talk: it can't reach the database or pay. Prompt injection can't be ruled out completely |
 | A user changes their credits or the price | The browser has no write access, and the price is in `rules.ts` on the server |
+| Someone gets numbers that cost the owner money | Only approved accounts can get one while payments are in test mode, `RELAY_NUMBERS_LIMIT` caps the whole site, and each user can have one |
 | A fake payment message | The webhook checks Stripe's signature |
 | Someone fakes what was said on a call | `call-turn` needs that call's secret key and works only while the call is going |
 | Another website makes the user's phone dial | The app takes a call only with a key from Relay's server, and asks before it works for a new account |
@@ -107,6 +111,7 @@ Before Relay has real users or real payments, a security professional should rev
 
 ## Decisions
 
+- **2026-12-22: a monthly price for a user's own Relay number.** Twilio charges us $1.15 a month for each number, so one payment can't cover it. We rent it from our own Twilio account, so the user doesn't need one. The number is rented after the payment, with a label made from the subscription. If anything stops halfway, the next try finds that number instead of renting another. If there's no number to give, the user gets the money back.
 - **2026-12-22: limits instead of an approved list.** Approving every number by hand can't work for a real product. Payments are still in test mode, so credits alone don't limit the cost, and the site has its own daily limit.
 - **2026-12-22: Relay's own call is the main button, and takes one click.** We tried a call from a user's phone. The call went through, but Relay received none of the other person's words. It also needed two devices and several clicks. A call through a phone company needs neither, and it worked on the first real call. The user has already read the plan, so there is no second question. A call to a person still needs the box checked first.
 - **2026-12-22: an Android app that replaces Twilio for the user's own phone.** Normal apps can't use a call's sound, so the app gets that permission from Shizuku. Speech and voice run on the phone, which is free. The AI and every rule stay on the server. Google Play doesn't allow this method, so a version for many people would still need a phone company.
@@ -124,7 +129,7 @@ Before Relay has real users or real payments, a security professional should rev
 - **2026-12-22: a secret key in each call's address.** Trial accounts pass our replies through a Twilio step, so we don't rely on Twilio's signature. The key is made from the call's ID and a secret that only the server has.
 - **2026-12-22: a chat instead of a form.** People describe calls in their own words and forget details, so Relay asks. The AI only prepares: starting a call always takes a button press, so a misread message can't dial anyone.
 - **2026-12-22: practice calls.** Anyone can try the whole app without a phone account and without calling anybody. They are labeled as practice on the page and in the PDF.
-- **2026-12-22: credits instead of a subscription.** A one-time purchase suits people who need a few calls. It also needs only one Stripe event.
+- **2026-12-22: credits instead of a subscription.** A one-time purchase suits people who need a few calls. It also needs only one Stripe event. Only the optional Relay number is monthly.
 - **2026-12-22: Edge Functions instead of a Python server.** The first Relay was a Python program. Moving its rules to TypeScript keeps everything on Supabase and Vercel.
 - **2026-12-22: Google Gemini, with OpenAI supported.** The team couldn't pay for OpenAI, so the live app uses `gemini-3.1-flash-lite`. If an `OPENAI_API_KEY` is set, the functions use OpenAI's `gpt-4o-mini` instead, with no code change.
 - **2026-12-22: the app creates PDFs.** Users can send a report to family, and no user uploads need checking.

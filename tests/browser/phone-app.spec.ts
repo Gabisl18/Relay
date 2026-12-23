@@ -4,7 +4,7 @@ import { pretend, signIn } from "./pretend";
 
 test.use({ userAgent: "Mozilla/5.0 (Linux; Android 17; Pixel) Chrome/140 Mobile", viewport: { width: 390, height: 800 } });
 
-test("one press starts the call for the app", async ({ page }) => {
+test("one press starts the call for the app", async ({ page, context }) => {
   const sent: unknown[] = [];
   await signIn(page);
   await pretend(page, { talk: (body) => { sent.push(body); return { transcript: "", finished: false, appKey: "a1" }; } });
@@ -12,8 +12,12 @@ test("one press starts the call for the app", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Call from my phone" })).toHaveCount(0);
   await page.getByRole("button", { name: "Call Luna Trattoria now" }).click();
   await expect.poll(() => sent).toEqual([{ callId: "planned", action: "start", onPhone: true, personAgreed: false }]);
-  await page.goto("/calls/planned"); // The browser remembers the app without ?app=1.
-  await expect(page.getByText("from your own number")).toBeVisible();
+  // The browser remembers the app without ?app=1. A new tab, because the first one is busy opening the app.
+  const tab = await context.newPage();
+  await signIn(tab);
+  await pretend(tab);
+  await tab.goto("/calls/planned");
+  await expect(tab.getByText("from your own number")).toBeVisible();
 });
 
 test("the page follows the app's call, and can return the credit", async ({ page }) => {
