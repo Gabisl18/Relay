@@ -19,7 +19,7 @@ Website calls still use the older way of talking: Twilio turns speech into text,
 1. The start of the call stays as it is: Twilio says the opening and Relay asks about notes.
 2. After a yes, `call-turn` tells Twilio to connect the call's sound to a small new program, the **sound bridge**.
 3. The bridge asks our server for a Google key for this one call. The server checks the call's secret first, the same way it checks Twilio now.
-4. The bridge passes sound both ways between Twilio and Google. It changes the format, because phone lines use a simpler sound format than Google.
+4. The bridge passes sound both ways between Twilio and Google. Google [accepts phone-quality sound](https://ai.google.dev/gemini-api/docs/live-api/best-practices), so the bridge changes only the format on the way in, and the format and quality on the way back.
 5. When someone interrupts, the bridge tells Twilio to drop the sound that hasn't played yet.
 6. The words are saved as in spec 009. An objection to notes erases what the person said and ends the call.
 7. When the bridge closes, Twilio asks `call-turn` what to do next: hang up after a goodbye, or go on the older way after a problem.
@@ -47,6 +47,11 @@ A Cloudflare Durable Object can stay connected, and there is a free plan ([price
 | Total | about 12.5 cents |
 
 From [Twilio's](https://www.twilio.com/en-us/voice/pricing/us) and [Google's](https://ai.google.dev/gemini-api/docs/pricing) prices on December 23, 2026. A number is $1.15 a month more.
+
+## Others who did this
+
+- [realtime-voice-agents](https://github.com/yakovsinwani/realtime-voice-agents) and [twilio-voice-agent](https://github.com/qingleiw/twilio-voice-agent) connect Twilio's sound to Gemini. Both are MIT, so we may reuse parts and must name them.
+- [ai-call-agent](https://github.com/premkumar2306/ai-call-agent/pull/1) moved Twilio's sound to a Cloudflare Durable Object and tested it with a real call. Twilio drops what comes after `?` in the bridge's address, so the call's secret goes in a `<Parameter>`.
 
 ## Not known yet
 
