@@ -9,6 +9,8 @@
   --color-wash: #f1f5f3;
   --color-pine: #0b5c4a;
   --color-pine-dark: #084739;
+  --color-menu-button: #ffffff; /* New chat and the logo in the menu */
+  --color-on-menu-button: #084739;
   --color-leaf: #0b5c4a; /* Green words and lines. pine is for green areas with white words. */
   --color-signal: #b03a14;
   --color-sun: #f4bd4f;
@@ -24,6 +26,8 @@
   --color-wash: #1b2925;
   --color-pine: #0f6a55;
   --color-pine-dark: #0b3b31;
+  --color-menu-button: #101a17; /* The same as the page. */
+  --color-on-menu-button: #ffffff;
   --color-leaf: #72d6b9;
   --color-signal: #ff9d7a;
 }

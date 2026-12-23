@@ -54,10 +54,10 @@ export function Menu({ chats, failed, onClose }: { chats: Chat[]; failed: boolea
   return (
     <nav aria-label="Main pages" className="flex h-full flex-col px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[calc(0.75rem+env(safe-area-inset-top))]">
       <div className="mb-3 flex min-h-11 items-center justify-between pl-3">
-        <Link href="/dashboard" className="flex items-center gap-2 text-xl font-semibold tracking-tight"><Logo />Relay</Link>
+        <Link href="/dashboard" className="flex items-center gap-2 text-xl font-semibold tracking-tight"><Logo on="menu" />Relay</Link>
         {onClose && <button className="grid size-11 place-items-center rounded-full hover:bg-white/10" aria-label="Close the menu" onClick={onClose}><Icon name="close" /></button>}
       </div>
-      <Link href="/dashboard" className="mb-2 flex min-h-11 items-center gap-3 rounded-full bg-white px-4 font-semibold text-pine-dark transition-colors hover:bg-white/85"><Icon name="plus" />New chat</Link>
+      <Link href="/dashboard" className="mb-2 flex min-h-11 items-center gap-3 rounded-full bg-menu-button px-4 font-semibold text-on-menu-button transition-colors hover:bg-menu-button/85"><Icon name="plus" />New chat</Link>
       <Entry to="/calls" icon="phone">Calls</Entry>
       <Entry to="/voice" icon="voice" note={profile ? profile.voice ?? "Usual" : undefined}>Relay&apos;s voice</Entry>
       <div className="-mx-1 mt-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-2 [scrollbar-color:#ffffff66_transparent] [scrollbar-width:thin]">

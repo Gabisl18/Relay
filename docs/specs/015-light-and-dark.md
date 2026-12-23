@@ -14,7 +14,7 @@ People choose how Relay looks: light, dark, or the same as their device.
 ## How it works
 
 - `app/globals.css` gives every color a name, with a light and a dark value. Components use only the names, so a new page follows by itself. White is written only on areas that are green in both looks.
-- `pine` is for green areas with white words. `leaf` is for green words and lines, because dark green words can't be read on a dark page.
+- `pine` is for green areas with white words. `leaf` is for green words and lines, because dark green words can't be read on a dark page. `menu-button` is for **New chat** and the logo in the menu: white in the light look, and the color of the page in the dark look, with `on-menu-button` on top.
 - A small script in `app/layout.tsx` sets the look before the page shows, so a dark page doesn't flash white.
 
 ## Changes

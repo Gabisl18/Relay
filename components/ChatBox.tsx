@@ -27,7 +27,7 @@ function Words({ sender, children }: { sender: Message["sender"]; children: Reac
   );
   return (
     <div className="flex gap-3">
-      <Logo green className="size-6 shrink-0" />
+      <Logo on="page" className="size-6 shrink-0" />
       <p className="min-w-0 whitespace-pre-wrap break-words"><span className="sr-only">Relay: </span>{children}</p>
     </div>
   );
@@ -203,7 +203,7 @@ export function ChatBox({ chatId }: { chatId?: string }) {
   const writing = sending ? (
     <>
       <Words sender="user">{sending}</Words>
-      <div className="flex gap-3 text-soft"><Logo green className="size-6 shrink-0 motion-safe:animate-pulse" /><p role="status">Relay is writing…</p></div>
+      <div className="flex gap-3 text-soft"><Logo on="page" className="size-6 shrink-0 motion-safe:animate-pulse" /><p role="status">Relay is writing…</p></div>
     </>
   ) : asking && (
     <>
