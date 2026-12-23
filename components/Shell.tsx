@@ -8,6 +8,7 @@ import { Header } from "@/components/Header";
 import { Icon } from "@/components/Icon";
 import { Menu } from "@/components/Menu";
 import { ThemeChoice } from "@/components/ThemeChoice";
+import { CHATS_CHANGED } from "@/lib/chats";
 import { IN_APP } from "@/lib/store-app";
 import { supabase } from "@/lib/supabase";
 import type { Chat } from "@/lib/types";
@@ -33,10 +34,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!userId || home) return;
     let current = true;
-    // Again on every page, because a chat may be new or deleted.
-    void supabase().from("chats").select("chat_id, title, created_at").order("created_at", { ascending: false }).limit(30)
+    // Again on every page, because a chat may be new.
+    const load = () => void supabase().from("chats").select("chat_id, title, created_at, pinned").order("pinned", { ascending: false }).order("created_at", { ascending: false }).limit(30)
       .then(({ data, error }) => { if (current) { setFailed(!!error); if (data) setChats(data as Chat[]); } });
-    return () => { current = false; };
+    load();
+    window.addEventListener(CHATS_CHANGED, load);
+    return () => { current = false; window.removeEventListener(CHATS_CHANGED, load); };
   }, [userId, home, path]);
 
   useEffect(() => setOpen(false), [path]);

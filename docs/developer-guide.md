@@ -79,7 +79,7 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 | `profiles` | A user: name, credits, chosen voice and when they agreed to how the AI is used | Read its own |
 | `calls` | A call: task, plan, phone number and where it came from (`number_source`: typed or lookup), Google's matches (`number_choices`), status, scheduled time (`scheduled_at`) and who makes it then (`scheduled_way`), result, what it booked (`event`), transcript | Read its own. Delete its own unless it is in progress |
 | `blocked_numbers` | A number whose owner asked Relay not to call again | Nothing |
-| `chats` | A conversation, its title and what Relay has understood | Read and delete its own |
+| `chats` | A conversation, its title, whether it's pinned and what Relay has understood | Read and delete its own, and change the title and the pin |
 | `messages` | One message in a chat, with its call plan if it has one | Read its own |
 | `payments` | A paid checkout | Read its own |
 | `ai_usage` | One user's messages and voice lines on one day | Nothing |

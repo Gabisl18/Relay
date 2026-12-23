@@ -27,12 +27,12 @@ export const calls: Call[] = [planned, personal, done, { ...planned, call_id: "t
 const tables: Record<string, unknown[]> = {
   profiles: [{ user_id: "u1", full_name: "Dana", credits: 3, voice: null, agreed_at: day }],
   chats: [
-    { chat_id: "c1", title: "Dinner on Friday", created_at: day, brief: null },
-    { chat_id: "c2", title: "Internet bill", created_at: day, brief: { purpose: "sales", who: "Cafés nearby", goal: "Book a tasting", backup: "", limits: "", state: "CA", suggestions: ["Next week", "Skip"] } },
+    { chat_id: "c1", title: "Dinner on Friday", created_at: day, pinned: false, brief: null },
+    { chat_id: "c2", title: "Internet bill", created_at: day, pinned: false, brief: { purpose: "sales", who: "Cafés nearby", goal: "Book a tasting", backup: "", limits: "", state: "CA", suggestions: ["Next week", "Skip"] } },
   ],
   messages: [
-    { message_id: 2, sender: "relay", body: "Check the plan below, then choose a button to start.", call_id: "planned" },
-    { message_id: 1, sender: "user", body: "Book dinner at Luna Trattoria.", call_id: null },
+    { message_id: 2, sender: "relay", body: "Check the plan below, then choose a button to start.", call_id: "planned", calls: planned },
+    { message_id: 1, sender: "user", body: "Book dinner at Luna Trattoria.", call_id: null, calls: null },
   ],
   payments: [{ stripe_session_id: "s1", credits: 10, amount_cents: 500, created_at: day }],
   call_templates: [{ template_id: 1, title: "Reserve a table", business_name: "Luna Trattoria", task: "Book a table for 4." }, { template_id: 2, title: "Schedule a dentist visit", business_name: "Bright Smile", task: "Book a cleaning." },
@@ -42,6 +42,7 @@ const tables: Record<string, unknown[]> = {
 
 /** Answers every request to Supabase from the data above. Functions can be answered per test. */
 export async function pretend(page: Page, functions: Record<string, (body: Record<string, unknown>) => unknown> = {}, data: Record<string, unknown[]> = {}) {
+  let chats = (data.chats ?? tables.chats) as { chat_id: string; pinned?: boolean }[]; // They can be renamed, pinned and deleted.
   await page.route("http://127.0.0.1:54999/**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -55,8 +56,10 @@ export async function pretend(page: Page, functions: Record<string, (body: Recor
     if (kind === "auth") return route.fulfill({ headers, json: user });
     const id = url.searchParams.get("call_id")?.replace("eq.", "");
     const chat = url.searchParams.get("chat_id")?.replace("eq.", "");
+    if (name === "chats" && request.method() === "PATCH") chats = chats.map((item) => (item.chat_id === chat ? { ...item, ...request.postDataJSON() } : item));
+    if (name === "chats" && request.method() === "DELETE") { chats = chats.filter((item) => item.chat_id !== chat); return route.fulfill({ status: 204, headers }); }
     const rows = name === "calls" ? ((data.calls as Call[]) ?? calls).filter((call) => !id || call.call_id === id)
-      : name === "chats" ? tables.chats.filter((item) => !chat || (item as { chat_id: string }).chat_id === chat)
+      : name === "chats" ? chats.filter((item) => !chat || item.chat_id === chat).sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned))
       : name === "messages" && chat === "c2" ? [{ message_id: 1, sender: "relay", body: "When would you like to meet them?", call_id: null }]
       : data[name] ?? tables[name] ?? [];
     const one = request.headers().accept?.includes("pgrst.object");

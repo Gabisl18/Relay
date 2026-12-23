@@ -195,10 +195,21 @@ To stop paying, choose **Stop at the end of the month**. You keep the number unt
 
 If Relay says something wrong or offensive, open that chat or call and choose **Report a problem**. For anything else, choose **Write to us** in **Settings**.
 
+## Rename, pin or download a chat
+
+Press the three dots next to a chat in the menu, or right-click the chat. The dots are also at the top of an open chat.
+
+- **Rename** gives it your own name.
+- **Pin** keeps it at the top of your past chats.
+- **Download the chat** saves every message as a text file.
+- **Download a summary** saves only the results: who was called, what happened and what's left for you.
+
+In the phone apps, the last two are called **Share**, so you can save the file or send it to someone. Neither file has the transcript of a call. That's in the call's PDF report.
+
 ## Delete a call or a chat
 
 - **A call:** open it from **Calls** and choose **Delete this call**. This also deletes its PDF report.
-- **A chat:** open it and choose **Delete this chat**. Its calls stay under **Calls**.
+- **A chat:** press the three dots next to it and choose **Delete**. Its calls stay under **Calls**.
 
 ## Delete your account
 

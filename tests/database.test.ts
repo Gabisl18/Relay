@@ -52,6 +52,15 @@ test("the browser can't give itself credits, change calls, or run the server's f
   ]) await expect(as("authenticated", dana, sql), sql).rejects.toThrow("permission denied");
 });
 
+test("users can rename and pin only their own chats, and change nothing else", async () => {
+  const [{ chat_id: id }] = await as("service_role", null, "insert into chats (user_id, title) values ($1, 'Dinner') returning chat_id", [dana]);
+  expect(await as("authenticated", sam, "update chats set title = 'Mine' where chat_id = $1 returning chat_id", [id])).toEqual([]);
+  expect(await as("authenticated", dana, "update chats set title = 'Friday', pinned = true where chat_id = $1 returning title, pinned", [id])).toEqual([{ title: "Friday", pinned: true }]);
+  await expect(as("authenticated", dana, "update chats set user_id = $2 where chat_id = $1", [id, sam])).rejects.toThrow("permission denied");
+  await expect(as("authenticated", dana, "update chats set brief = '{}' where chat_id = $1", [id])).rejects.toThrow("permission denied");
+  await expect(as("authenticated", dana, "update chats set title = '' where chat_id = $1", [id])).rejects.toThrow("check constraint");
+});
+
 test("a call takes one credit, can't start twice, and a failed call gives the credit back once", async () => {
   const id = await newCall(dana);
   const before = await credits(dana);

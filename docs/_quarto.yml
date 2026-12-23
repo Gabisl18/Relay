@@ -36,6 +36,7 @@ book:
         - specs/019-talk-and-contacts.md
         - specs/020-elevenlabs-voices.md
         - specs/021-chat-first-look.md
+        - specs/022-chat-menu.md
     - releases.md
     - going-back.md
 

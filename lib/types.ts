@@ -32,7 +32,7 @@ export type Call = {
 
 export type CallRow = Pick<Call, "call_id" | "business_name" | "task" | "status" | "mode" | "outcome" | "scheduled_at" | "created_at">;
 export type Brief = { purpose: string; who: string; goal: string; backup: string; limits: string; state: string; suggestions: string[] };
-export type Chat = { chat_id: string; title: string; created_at: string };
+export type Chat = { chat_id: string; title: string; created_at: string; pinned: boolean };
 export type Message = { message_id: number; sender: "user" | "relay"; body: string; call_id: string | null };
 export type Template = { template_id: number; title: string; business_name: string; task: string };
 export type RelayNumber = { status: "waiting" | "active" | "ended"; phone_number: string | null; ends_at: string | null; refunded: boolean };

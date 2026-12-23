@@ -18,7 +18,7 @@ import { calendarFile, eventDay } from "@/lib/calendar";
 import { askToNotify, canNotify, noticeEnded, willNotify } from "@/lib/call-ended";
 import { appLink, hasPhoneApp, onAndroid, rememberPhoneApp, saveKey } from "@/lib/phone-app";
 import { readable } from "@/lib/phone-number";
-import { callPath, canShare, IN_APP, openOver, shareFile, shareText } from "@/lib/store-app";
+import { callPath, canShare, IN_APP, openOver, saveFile, shareText } from "@/lib/store-app";
 import { callFunction, messageOf, supabase } from "@/lib/supabase";
 import type { Call } from "@/lib/types";
 import { rulesFor, type Rules } from "@/supabase/functions/_shared/calling-rules";
@@ -239,15 +239,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
     else window.location.href = data.signedUrl;
   });
 
-  function addToCalendar() {
-    const file = calendarFile(call!.event!, id, call!.summary ?? "");
-    if (IN_APP) return void shareFile("relay-event.ics", file);
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(new Blob([file], { type: "text/calendar" }));
-    link.download = "relay-event.ics";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
-  }
+  const addToCalendar = () => void saveFile("relay-event.ics", calendarFile(call!.event!, id, call!.summary ?? ""), "text/calendar");
 
   const remove = () => act(async () => {
     if (!window.confirm("Delete this call and its report? This can't be undone.")) return;

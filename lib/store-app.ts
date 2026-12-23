@@ -87,6 +87,16 @@ export async function shareFile(name: string, text: string) {
   await Share.share({ files: [uri] }).catch(() => {}); // Closing the sheet counts as an error.
 }
 
+/** Saves a text file that was made here. The apps open the share sheet, where people can save or send it. */
+export async function saveFile(name: string, text: string, type: string) {
+  if (IN_APP) return shareFile(name, text);
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([type === "text/plain" ? "\uFEFF" : "", text], { type: `${type};charset=utf-8` })); // The mark tells every reader that it's UTF-8.
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+}
+
 export const canShare = () => IN_APP || "share" in navigator;
 export async function shareText(title: string, text: string) {
   if (!IN_APP) return navigator.share({ title, text }).catch(() => {});

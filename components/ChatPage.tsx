@@ -1,34 +1,42 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useAccount } from "@/components/AccountProvider";
 import { ChatBox } from "@/components/ChatBox";
-import { Notice } from "@/components/Notice";
+import { ChatMenu, MoreButton, type OpenMenu } from "@/components/ChatMenu";
 import { ReportProblem } from "@/components/ReportProblem";
 import { SignedIn } from "@/components/SignedIn";
+import { CHATS_CHANGED } from "@/lib/chats";
 import { usePageId } from "@/lib/page-id";
 import { supabase } from "@/lib/supabase";
+import type { Chat } from "@/lib/types";
 
 export function ChatPage() {
   const id = usePageId();
-  const router = useRouter();
-  const [failed, setFailed] = useState(false);
+  const { session } = useAccount();
+  const userId = session?.user.id;
+  const [chat, setChat] = useState<Chat | null>(null);
+  const [menu, setMenu] = useState<OpenMenu | null>(null);
+  const close = useCallback(() => setMenu(null), []);
 
-  async function remove() {
-    if (!window.confirm("Delete this chat? This can't be undone. Its calls stay under Calls.")) return;
-    const { error } = await supabase().from("chats").delete().eq("chat_id", id);
-    if (error) setFailed(true);
-    else router.push("/dashboard");
-  }
+  useEffect(() => {
+    if (!userId) return;
+    let current = true;
+    const load = () => void supabase().from("chats").select("chat_id, title, created_at, pinned").eq("chat_id", id).maybeSingle()
+      .then(({ data }) => { if (current) setChat(data); }); // Without it there's no menu, and the chat still works.
+    load();
+    window.addEventListener(CHATS_CHANGED, load);
+    return () => { current = false; window.removeEventListener(CHATS_CHANGED, load); };
+  }, [id, userId]);
 
   return (
     <SignedIn>
       <h1 className="sr-only">Chat with Relay</h1>
-      <div className="mb-6 flex flex-wrap items-center justify-end gap-x-6 gap-y-3">
+      <div className="mb-4 flex min-h-11 flex-wrap items-center justify-end gap-x-3 gap-y-3">
         <ReportProblem chatId={id} />
-        <button className="text-sm text-soft hover:text-signal hover:underline" onClick={() => void remove()}>Delete this chat</button>
+        {chat?.chat_id === id && <MoreButton chat={chat} open={!!menu} onOpen={setMenu} className="text-soft hover:bg-wash hover:text-ink" />}
       </div>
-      {failed && <div className="mb-6"><Notice>Couldn&apos;t delete the chat. Try again.</Notice></div>}
+      {menu && <ChatMenu menu={menu} onClose={close} />}
       <ChatBox key={id} chatId={id} />
     </SignedIn>
   );
