@@ -1,6 +1,6 @@
 # 013: Put a booking in the calendar
 
-**Status:** built on a branch, waiting for Gabriel's OK to go online
+**Status:** online since December 23, 2026
 
 ## Goal
 

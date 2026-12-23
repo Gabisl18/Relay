@@ -1,6 +1,6 @@
 # 014: Hear the live voice in a practice call
 
-**Status:** built on a branch, waiting for Gabriel's OK to go online
+**Status:** online since December 23, 2026
 
 ## Goal
 

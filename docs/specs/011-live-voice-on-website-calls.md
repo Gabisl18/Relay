@@ -1,6 +1,6 @@
 # 011: The live voice on website calls
 
-**Status:** built and tested with a pretend Twilio and Google on a computer. Not online, and not tried on a real call
+**Status:** built and turned off. Tested only with a pretend Twilio and Google. It waits for a paid Twilio account and the bridge on Cloudflare
 
 ## Goal
 

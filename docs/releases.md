@@ -13,11 +13,11 @@ Newest first. Each release is a Git tag.
 - Schedule a call for a day and time in the next 30 days. A Relay number or your own phone makes it.
 - Being tested, and off by default: a live voice in the phone app that hears how people talk and answers by itself.
 - Choose Relay's voice from 12 human-sounding ones, on the website and in the phone app. The voice is made on your own device.
-- Not online yet: when a call books something, add it to your calendar with one press.
-- Not online yet: Relay never again calls a number whose owner asked it to stop.
-- Not online yet: website calls recognize voicemail, hang up and return the credit.
-- Not online yet, and only for tests: try the live voice in a practice call, on your computer.
-- Not online yet, and only for tests: the live voice on website calls. It hears how people talk and stops when they interrupt.
+- When a call books something, add it to your calendar with one press.
+- Relay never again calls a number whose owner asked it to stop.
+- Website calls recognize voicemail, hang up and return the credit.
+- Being tested, for approved accounts: try the live voice in a practice call, on your computer.
+- Built, but turned off until Twilio is upgraded: the live voice on website calls. It hears how people talk and stops when they interrupt.
 - Relay talks in shorter sentences on calls, one thought at a time.
 - Relay reacts to what people say before it goes on, also while it waits for a yes to written notes.
 - The website no longer forgets the phone app when the app doesn't open once. Before, the next calls went through Twilio.
