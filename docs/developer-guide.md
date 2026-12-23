@@ -23,7 +23,8 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 4. **Call.** `place-call` checks permission, then the database takes one credit and sets the status to `calling` in a single step.
    - Practice: the AI writes both sides, and the function finishes the call.
    - Practice with the user: `talk` runs instead of `place-call`. The browser turns speech into text and reads Relay's words aloud. `talk` saves each turn and asks the AI for the next words, the same way as a real call.
-   - Real: Twilio dials and asks `call-turn` what to say. Each time the other person talks, Twilio turns it into text and sends it to `call-turn`, which saves it, asks the AI for the next words and sends them back to be read aloud. The page calls `check-call` every 5 seconds until Twilio says the call ended.
+   - Real, from the user's phone: `talk` again, after the same checks as `place-call`. The page opens a `tel:` link, the user's phone makes the call, and the browser listens and speaks through the computer. These calls have the mode `real` and no `phone_call_id`.
+   - Real, from Relay's number: Twilio dials and asks `call-turn` what to say. Each time the other person talks, Twilio turns it into text and sends it to `call-turn`, which saves it, asks the AI for the next words and sends them back to be read aloud. The page calls `check-call` every 5 seconds until Twilio says the call ended.
    - All live calls: `takeTurn` handles each exchange. Where `rulesFor` says to ask first, it saves `(not saved)` in place of the other person's words until they agree to notes. The AI judges whether they agreed, and code decides what to keep. After two unclear answers, or any no, it says goodbye and erases what they said.
 5. **Finish.** `endCall` returns the credit if nobody talked or agreed to notes. Otherwise `finishCall` asks the AI for a summary, builds the PDF, stores it, and sets the status to `completed`.
 6. **If anything fails,** `fail_call` sets the status to `failed` and returns the credit.
@@ -33,7 +34,7 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 | Folder | Holds |
 |---|---|
 | `app/` | The pages: home, `dashboard` (a new chat), `chats/[id]`, `calls`, `calls/[id]`, `credits` |
-| `components/` | Shared parts. `ChatBox` is the chat, `CallView` is a call in the chat or on its own page, `TalkCall` is the talking practice call, `Transcript` shows what was said and reads it aloud, `HowItWorks` is the three steps, `CallGuide` is the explanations under a new chat, `Main` sets the page width and shows the footer, and `AccountProvider` signs people in and knows their credits |
+| `components/` | Shared parts. `ChatBox` is the chat, `CallView` is a call in the chat or on its own page, `TalkCall` is a call that the browser listens to and speaks on, `Transcript` shows what was said and reads it aloud, `HowItWorks` is the three steps, `CallGuide` is the explanations under a new chat, `Main` sets the page width and shows the footer, and `AccountProvider` signs people in and knows their credits |
 | `lib/` | The Supabase connection, the types, `speech.ts`, which plays voices and listens, and `interrupt.ts`, which notices when someone talks over Relay |
 | `supabase/migrations/` | Tables, security rules and database functions, in order |
 | `supabase/functions/` | One folder per Edge Function |
@@ -47,7 +48,7 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 | `chat` | Answers a message and makes a plan when it can | A signed-in user, 60 messages a day |
 | `place-call` | Runs a planned call | Its owner. Real calls also need an approved email and number |
 | `check-call` | Checks a call in progress | Its owner |
-| `talk` | Starts, continues and ends a practice call where the user plays the person who answers | Its owner |
+| `talk` | Starts, continues and ends a call where the browser listens and speaks: practice with the user, or a real call from the user's phone | Its owner. Real calls also need an approved email and number |
 | `speak` | Reads one line of a call aloud, up to 200 lines a day per user | Its owner |
 | `call-turn` | Relay's next words in a real call | Twilio only, proved by a secret key in each call's address |
 | `create-checkout` | Opens Stripe Checkout | A signed-in user |
@@ -99,6 +100,7 @@ Before Relay has real users or real payments, a security professional should rev
 
 ## Decisions
 
+- **2026-12-22: calls from the user's own phone, without Twilio.** A website can't make a phone dial by itself, but it can open a `tel:` link in an app that is connected to the phone, and then talk through the computer. We chose this because it needs nothing new to install. [agent-bluetooth](https://github.com/Hormold/agent-bluetooth) connects a phone directly over Bluetooth, but runs only on Mac and Linux. The server can't see whether the number dialed is the one it approved, because the phone makes the call.
 - **2026-12-22: a natural voice on real calls.** The first real call worked, but Twilio's older Joanna voice sounded robotic. Calls now use a Google voice through Twilio, `Google.en-US-Chirp3-HD-Kore`, the same character as on the website. It [costs](https://www.twilio.com/en-us/voice/pricing/us) $0.013 per 100 characters instead of $0.0008, or about $0.13 for each 1,000 characters Relay says. Twilio calls these voices a public beta, so the `TWILIO_VOICE` secret can switch to another one without new code.
 - **2026-12-22: the chat collects everything before the call, because the user won't be on it.** The questions for each kind of call are in `calling-rules.ts`. A state the user names can make the rules stricter, never looser, because the area code may be the correct one. A real call to a person the user knows needs a checked box saying that person agreed to a call from an AI. Relay can't check that it's true.
 - **2026-12-22: state law can't unlock AI cold calls.** We considered allowing them, without saying it's an AI, in states with no disclosure law. The [federal consent rule](https://www.law.cornell.edu/cfr/text/47/64.1200) applies in every state, and the [FCC confirmed in 2024](https://docs.fcc.gov/public/attachments/FCC-24-17A1.txt) that it covers AI voices. The federal rule doesn't itself require saying the voice is an AI. Relay always says so because we chose to. The rule doesn't list ordinary business landlines, so ask a lawyer about those.

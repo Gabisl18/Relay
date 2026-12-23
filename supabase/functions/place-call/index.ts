@@ -1,8 +1,7 @@
 // Runs a planned call after the user confirms it: a practice call, or a real one.
 import { firstWords, practiceCall } from "../_shared/ai.ts";
-import { rulesFor } from "../_shared/calling-rules.ts";
-import { checkRealCall, UserError } from "../_shared/rules.ts";
-import { aiKeys, env, finishCall, must, ownCall, serveUser, twilioKeys } from "../_shared/server.ts";
+import { UserError } from "../_shared/rules.ts";
+import { aiKeys, env, finishCall, must, ownCall, realCallNumber, serveUser, twilioKeys } from "../_shared/server.ts";
 import { dial, turnUrl } from "../_shared/twilio.ts";
 
 serveUser(async ({ user, db, body }) => {
@@ -14,23 +13,10 @@ serveUser(async ({ user, db, body }) => {
   let number = "";
   const twilio = twilioKeys();
   if (mode === "real") {
-    const rules = rulesFor(call as Parameters<typeof rulesFor>[0]);
-    if (!rules.realCall) {
-      throw new UserError("Relay doesn't make real calls for sales, surveys, fundraising or debt collection. You can run a practice call.", 403);
-    }
-    // The user says this by checking a box. The AI can't say it for them.
-    if (rules.needsYes && body.personAgreed !== true) {
-      throw new UserError("Confirm that this person agreed to a call from an AI first. You can run a practice call.");
-    }
+    number = realCallNumber(call, user, body.personAgreed);
     if (!twilio.sid || !twilio.token) {
       throw new UserError("Real calls aren't set up on this site. You can run a practice call.", 503);
     }
-    // Only trust an email that Google verified. Anyone can type any address into an email sign-up.
-    const viaGoogle = user.app_metadata.providers?.includes("google");
-    number = checkRealCall(call.phone_number, viaGoogle ? user.email : undefined, {
-      allowedNumbers: env("ALLOWED_NUMBERS"),
-      callerEmails: env("REAL_CALLER_EMAILS"),
-    });
   }
 
   if (mode === "real" && body.personAgreed === true) {

@@ -6,7 +6,7 @@ const day = "2026-12-22T15:00:00Z";
 const user = { id: "u1", aud: "authenticated", role: "authenticated", email: "dana@example.com", app_metadata: {}, user_metadata: {}, created_at: day };
 const planned: Call = {
   call_id: "planned", business_name: "Luna Trattoria", phone_number: "+13105550123", task: "Book a table for 4 this Friday at 7pm.",
-  purpose: "appointment", stated_state: null, status: "planned", mode: null, opening_line: "Hi, I'm an AI assistant calling on behalf of Dana. I'd like to book a table.",
+  purpose: "appointment", stated_state: null, status: "planned", mode: null, phone_call_id: null, opening_line: "Hi, I'm an AI assistant calling on behalf of Dana. I'd like to book a table.",
   instructions: "Book a table for 4.", outcome: null, summary: null, details: [], next_steps: [], transcript: null, error: null, report_path: null, created_at: day,
 };
 const said = `Relay: ${planned.opening_line} Is it OK if I take written notes on this call?`;
@@ -16,7 +16,8 @@ const done: Call = {
 };
 const failed: Call = { ...planned, call_id: "failed", status: "failed", mode: "practice", error: "The call didn't go through. Your credit was returned." };
 const personal: Call = { ...planned, call_id: "personal", business_name: "Maya", purpose: "personal", stated_state: "FL" };
-export const calls: Call[] = [planned, personal, done, { ...planned, call_id: "talking", status: "calling", mode: "practice", transcript: said }, failed];
+export const calls: Call[] = [planned, personal, done, { ...planned, call_id: "talking", status: "calling", mode: "practice", transcript: said },
+  { ...planned, call_id: "phone", status: "calling", mode: "real", transcript: said }, failed];
 
 const tables: Record<string, unknown[]> = {
   profiles: [{ user_id: "u1", full_name: "Dana", credits: 3 }],

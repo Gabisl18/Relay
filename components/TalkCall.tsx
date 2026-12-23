@@ -5,18 +5,26 @@ import { Icon } from "@/components/Icon";
 import { Notice } from "@/components/Notice";
 import { Bubble } from "@/components/Transcript";
 import { canInterrupt, noticeSpeech, prepareInterrupting } from "@/lib/interrupt";
-import { canListen, canSpeak, listen, speakLine, stopSpeaking, wakeVoice } from "@/lib/speech";
+import { canListen, canSpeak, HEARD_NOTHING, listen, prepareLine, speakLine, stopSpeaking, wakeVoice } from "@/lib/speech";
 import { callFunction, messageOf } from "@/lib/supabase";
 import { readTranscript } from "@/lib/transcript";
 
-type Phase = "waiting" | "speaking" | "listening" | "thinking" | "ending";
+type Phase = "dialing" | "waiting" | "speaking" | "listening" | "thinking" | "ending";
 const STATUS: Record<Phase, string> = {
+  dialing: "",
   waiting: "It's your turn. You're the one who answered.",
   speaking: "Relay is talking…",
   listening: "Relay is listening. Answer as the person being called.",
   thinking: "Relay is thinking…",
   ending: "The call ended. Relay is writing the summary…",
 };
+const PHONE_STATUS: Record<Phase, string> = {
+  ...STATUS,
+  dialing: "Ready to call from your phone",
+  waiting: "It's their turn to talk.",
+  listening: "Relay is listening to them…",
+};
+const TRIES = 3; // How often Relay listens again when a real person stays quiet.
 
 // Calls started since the page was loaded. A browser speaks only after a click, so a reloaded page waits for one.
 const justStarted = new Set<string>();
@@ -27,15 +35,21 @@ export async function startTalking(callId: string) {
   justStarted.add(callId);
 }
 
-/** A practice call where the user answers, out loud or by typing. */
-export function TalkCall({ callId, saved, onEnded }: { callId: string; saved: string; onEnded: () => Promise<unknown> }) {
+/** Starts a call that the user's own phone makes. The next screen has the link that dials. */
+export const startOnPhone = (callId: string, personAgreed: boolean) =>
+  callFunction("talk", { callId, action: "start", onPhone: true, personAgreed });
+
+/** A call that this browser listens to and speaks on. With a phone number, the user's own phone makes a real call,
+ *  and Relay talks through the computer that the phone is connected to. Without one, the user plays the person who answers. */
+export function TalkCall({ callId, saved, phone, onEnded }: { callId: string; saved: string; phone?: string; onEnded: () => Promise<unknown> }) {
   const [transcript, setTranscript] = useState(saved);
-  const [phase, setPhase] = useState<Phase>("waiting");
+  const [phase, setPhase] = useState<Phase>(phone && readTranscript(saved).length < 2 ? "dialing" : "waiting");
   const [draft, setDraft] = useState("");
   const [hint, setHint] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [over, setOver] = useState(false);
   const [mic, setMic] = useState(false);
+  const quiet = useRef(0);
   const step = useRef(0); // Answers from an older step are ignored.
   const stopListening = useRef<(() => void) | null>(null);
   const [interrupting, setInterrupting] = useState<"off" | "loading" | "on">("off");
@@ -62,7 +76,9 @@ export function TalkCall({ callId, saved, onEnded }: { callId: string; saved: st
         onEnd: (words, problem) => {
           if (mine !== step.current) return;
           stopListening.current = null;
-          if (words) return void answer(words);
+          if (words) { quiet.current = 0; return void answer(words); }
+          if (phone && (!problem || problem === HEARD_NOTHING) && ++quiet.current < TRIES) return hear();
+          quiet.current = 0;
           setHint(problem);
           setPhase("waiting");
         },
@@ -123,6 +139,17 @@ export function TalkCall({ callId, saved, onEnded }: { callId: string; saved: st
     }
   }
 
+  /** Gets the first sentence ready while the phone rings, so nobody waits in silence. */
+  function getReady() {
+    wakeVoice();
+    prepareLine(callId, 0).catch(() => {});
+  }
+
+  function answered() {
+    wakeVoice();
+    talk(transcript, false);
+  }
+
   async function end() {
     const mine = next();
     setPhase("ending");
@@ -133,13 +160,13 @@ export function TalkCall({ callId, saved, onEnded }: { callId: string; saved: st
     } catch (problem) {
       if (mine !== step.current) return;
       setError(messageOf(problem));
-      setPhase("waiting");
+      setPhase(phone && lines.length < 2 ? "dialing" : "waiting");
     }
   }
 
   useEffect(() => {
     setMic(canListen());
-    if (justStarted.has(callId)) talk(saved, false);
+    if (!phone && justStarted.has(callId)) talk(saved, false);
     return () => { next(); };
     // Runs once, when the call opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -152,12 +179,27 @@ export function TalkCall({ callId, saved, onEnded }: { callId: string; saved: st
     <section className="on-dark overflow-hidden rounded-3xl bg-pine-dark text-white">
       <div className="flex items-center gap-4 border-b border-white/15 px-5 py-5 sm:px-7">
         <span className={`wave ${phase === "speaking" || phase === "listening" ? "on" : ""} ${phase === "listening" ? "text-sun" : "text-white"}`} aria-hidden="true"><i /><i /><i /><i /><i /></span>
-        <p role="status" className="text-lg font-semibold">{over && phase === "waiting" ? "The call is over. Choose End call to get the summary." : STATUS[phase]}</p>
+        <p role="status" className="text-lg font-semibold">{over && phase === "waiting" ? "The call is over. Choose End call to get the summary." : (phone ? PHONE_STATUS : STATUS)[phase]}</p>
       </div>
-      <div className="min-h-48 space-y-3 px-5 py-6 sm:px-7" role="log" aria-label="Practice call">
+      {phase === "dialing" && (
+        <div className="space-y-5 px-5 py-6 sm:px-7">
+          <ol className="list-decimal space-y-2 pl-5">
+            <li>Choose <strong>Call {phone}</strong>. If your computer asks which app to use, pick the one connected to your phone, such as Phone Link.</li>
+            <li>Start the call there, and keep its sound on this computer.</li>
+            <li>When they answer, choose <strong>They answered</strong>. Then stay quiet, because Relay does the talking.</li>
+          </ol>
+          <div className="flex flex-wrap gap-3">
+            <a href={`tel:${phone}`} className="btn-white gap-2" onClick={getReady}><Icon name="phone" />Call {phone}</a>
+            <button className="btn-white gap-2" onClick={answered}><Icon name="mic" />They answered</button>
+            <button className="btn-dark" onClick={() => void end()}>Nobody answered</button>
+          </div>
+          {error && <div className="rounded-lg bg-white"><Notice>{error}</Notice></div>}
+        </div>
+      )}
+      <div hidden={phase === "dialing"} className="min-h-48 space-y-3 px-5 py-6 sm:px-7" role="log" aria-label={phone ? "Call" : "Practice call"}>
         {lines.map((line, index) => <Bubble key={index} dark line={line} active={phase === "speaking" && index === lines.length - 1} />)}
       </div>
-      <div ref={bottom} className="space-y-3 border-t border-white/15 px-5 py-5 sm:px-7">
+      <div ref={bottom} hidden={phase === "dialing"} className="space-y-3 border-t border-white/15 px-5 py-5 sm:px-7">
         {hint && <p className="text-sm text-white/85">{hint}</p>}
         {error && <div className="rounded-lg bg-white"><Notice>{error}</Notice></div>}
         {!over && phase !== "ending" && (
@@ -173,7 +215,7 @@ export function TalkCall({ callId, saved, onEnded }: { callId: string; saved: st
           {!over && phase === "speaking" && <button className="btn-dark" onClick={hear}>Skip to my turn</button>}
           {phase !== "ending" && <button className="btn-dark" disabled={busy} onClick={() => void end()}>End call</button>}
         </div>
-        {!over && mic && phase !== "ending" && canInterrupt() && (
+        {!over && mic && !phone && phase !== "ending" && canInterrupt() && (
           <label className="flex w-fit items-center gap-3 text-sm text-white/85">
             <input type="checkbox" className="size-5 accent-white" checked={interrupting !== "off"} disabled={interrupting === "loading"}
               onChange={(event) => void chooseInterrupting(event.target.checked)} />

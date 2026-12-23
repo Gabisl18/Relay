@@ -7,7 +7,7 @@ import { useAccount } from "@/components/AccountProvider";
 import { Icon } from "@/components/Icon";
 import { Notice } from "@/components/Notice";
 import { StatusLabel } from "@/components/StatusLabel";
-import { startTalking, TalkCall } from "@/components/TalkCall";
+import { startOnPhone, startTalking, TalkCall } from "@/components/TalkCall";
 import { Transcript } from "@/components/Transcript";
 import { callFunction, messageOf, supabase } from "@/lib/supabase";
 import type { Call } from "@/lib/types";
@@ -77,6 +77,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
   const [placing, setPlacing] = useState<"practice" | "real" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [agreed, setAgreed] = useState(false);
+  const [hangUp, setHangUp] = useState(false);
 
   const load = useCallback(async () => {
     const { data, error: problem } = await supabase().from("calls").select("*").eq("call_id", id).maybeSingle();
@@ -91,8 +92,8 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
 
   // While a call is going, ask every 5 seconds whether it has ended.
   const calling = call?.status === "calling";
-  // Only a practice call where the user answers has a transcript before it ends.
-  const talking = calling && call.mode === "practice" && !!call.transcript;
+  // This browser does the talking when there's a transcript already and Twilio didn't make the call.
+  const talking = calling && !!call.transcript && !call.phone_call_id;
   useEffect(() => {
     if (!calling || talking || busy) return;
     let stopped = false;
@@ -139,9 +140,9 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
     }
   });
 
-  const talk = () => act(async () => {
+  const talk = (onPhone = false) => act(async () => {
     try {
-      await startTalking(id);
+      await (onPhone ? startOnPhone(id, agreed) : startTalking(id));
     } finally {
       await Promise.all([load(), refreshProfile()]);
     }
@@ -170,6 +171,8 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
   if (!call) return <p className="text-soft" role="status">Loading…</p>;
   const noCredits = profile?.credits === 0;
   const rules = rulesFor(call);
+  const real = !!call.phone_number && rules.realCall;
+  const waiting = rules.needsYes && !agreed;
 
   return (
     <article className={inChat ? "space-y-5 rounded-2xl border border-line p-5" : "space-y-8"}>
@@ -206,26 +209,31 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
             <div>
               <h2>Choose how to run it</h2>
               <div className="mt-3 space-y-2">
-                <Choice main icon="mic" title="Talk to Relay yourself" disabled={busy} onClick={() => void talk()}>You play the person who answers, out loud or by typing. Nobody&apos;s phone rings.</Choice>
-                <Choice icon="play" title="Run a practice call" disabled={busy} onClick={() => void place("practice")}>The AI plays both sides, and you listen to it afterwards. Nobody&apos;s phone rings.</Choice>
-                {call.phone_number && rules.realCall && rules.needsYes && (
-                  <label className="flex items-start gap-3 px-4 pt-3">
+                {real && rules.needsYes && (
+                  <label className="flex items-start gap-3 px-4 pb-2">
                     <input type="checkbox" className="mt-1 size-5 shrink-0 accent-pine" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} />
                     <span>This person told me it&apos;s OK for an AI to call them. <span className="text-soft">US rules generally require that before an AI calls a cell phone.</span></span>
                   </label>
                 )}
-                {call.phone_number && rules.realCall && (
-                  <Choice icon="phone" title={`Call ${call.phone_number}`} disabled={busy || (rules.needsYes && !agreed)} onClick={() => void place("real")}>
-                    {rules.needsYes && !agreed ? "Check the box above first." : "A real phone rings. Works only for approved numbers."}
-                  </Choice>
+                {real && (
+                  <>
+                    <Choice main icon="phone" title="Call from my phone" disabled={busy || waiting} onClick={() => void talk(true)}>
+                      {waiting ? "Check the box above first." : "They see your number. Needs a phone connected to this computer. Approved numbers only."}
+                    </Choice>
+                    <Choice icon="phone" title="Call from Relay's number" disabled={busy || waiting} onClick={() => void place("real")}>
+                      {waiting ? "Check the box above first." : "Relay calls through Twilio, and your phone isn't used. Approved numbers only."}
+                    </Choice>
+                  </>
                 )}
+                <Choice main={!real} icon="mic" title="Talk to Relay yourself" disabled={busy} onClick={() => void talk()}>Practice: you play the person who answers, out loud or by typing. Nobody&apos;s phone rings.</Choice>
+                <Choice icon="play" title="Run a practice call" disabled={busy} onClick={() => void place("practice")}>The AI plays both sides, and you listen to it afterwards. Nobody&apos;s phone rings.</Choice>
               </div>
               {placing && (
                 <p role="status" className="mt-4 rounded-lg bg-sun/30 px-4 py-3">
                   {placing === "practice" ? "The practice call is running. You'll be able to listen to it when it ends." : "Relay is dialing…"}
                 </p>
               )}
-              <p className="mt-3 text-sm text-soft">Uses 1 credit. If you speak, your browser may send your voice to Google or Microsoft to turn it into text. Relay saves only the text.</p>
+              <p className="mt-3 text-sm text-soft">Uses 1 credit. When Relay listens through this computer, your browser may send the sound to Google or Microsoft to turn it into text. Relay saves only the text.</p>
             </div>
           )}
         </section>
@@ -233,7 +241,9 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
 
       {talking && (inChat
         ? <Link href={`/calls/${id}`} className="btn">Go to the call</Link>
-        : <TalkCall callId={id} saved={call.transcript!} onEnded={load} />)}
+        : <TalkCall callId={id} saved={call.transcript!} phone={call.mode === "real" ? call.phone_number! : undefined}
+            onEnded={() => { setHangUp(call.mode === "real"); return load(); }} />)}
+      {hangUp && !calling && <p role="status" className="rounded-lg bg-sun/30 px-4 py-3">Relay is done. Make sure the call is hung up on your phone.</p>}
 
       {calling && !talking && (
         <p role="status" className="rounded-lg bg-wash px-4 py-4">

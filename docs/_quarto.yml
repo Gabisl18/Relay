@@ -17,6 +17,7 @@ book:
       chapters:
         - specs/000-template.md
         - specs/001-home-page-look.md
+        - specs/003-call-from-my-phone.md
     - releases.md
 
 format:

@@ -19,7 +19,7 @@ test("a real personal call waits for the person's yes", async ({ page }) => {
   await pretend(page, { "place-call": (body) => { sent.push(body); return { ok: true }; } });
   page.on("dialog", (dialog) => void dialog.accept());
   await page.goto("/calls/personal");
-  const real = page.getByRole("button", { name: "Call +13105550123" });
+  const real = page.getByRole("button", { name: "Call from Relay's number" });
   await expect(real).toBeDisabled();
   await expect(real).toContainText("Check the box above first.");
   await page.getByRole("checkbox").check();

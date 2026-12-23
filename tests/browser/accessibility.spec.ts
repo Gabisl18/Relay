@@ -14,6 +14,7 @@ const PAGES = [
   { path: "/calls/planned", shows: "What's allowed on this call", signedIn: true },
   { path: "/calls/done", shows: "What happened", signedIn: true },
   { path: "/calls/talking", shows: "End call", signedIn: true },
+  { path: "/calls/phone", shows: "They answered", signedIn: true },
   { path: "/calls/failed", shows: "Your credit was returned", signedIn: true },
   { path: "/credits", shows: "Past purchases", signedIn: true },
 ];

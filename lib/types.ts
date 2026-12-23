@@ -9,6 +9,7 @@ export type Call = {
   stated_state: string | null;
   status: "planned" | "calling" | "completed" | "failed";
   mode: "practice" | "real" | null;
+  phone_call_id: string | null; // Set only when Twilio made the call.
   opening_line: string;
   instructions: string;
   outcome: "done" | "partly done" | "not done" | null;

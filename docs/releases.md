@@ -2,6 +2,11 @@
 
 Newest first. Each release is a Git tag.
 
+## Not released yet
+
+- Call from your own phone and number, through a computer connected to it.
+- A more natural voice and friendlier wording on real calls.
+
 ## v1.0-finalProjectSubmission (December 22, 2026)
 
 - Sign in with Google.

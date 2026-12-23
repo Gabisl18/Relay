@@ -91,11 +91,12 @@ type Recognition = {
   abort: () => void;
 };
 
+export const HEARD_NOTHING = "Relay didn't hear anything. Choose Speak to try again, or type.";
 const PROBLEMS: Record<string, string> = {
   "not-allowed": "Your browser blocked the microphone. Allow it for this site, or type what you'd say.",
   "service-not-allowed": "Your browser can't turn speech into text here. Type what you'd say.",
   "audio-capture": "No microphone was found. Type what you'd say.",
-  "no-speech": "Relay didn't hear anything. Choose Speak to try again, or type.",
+  "no-speech": HEARD_NOTHING,
   network: "Your browser couldn't turn your speech into text. Try again, or type.",
 };
 

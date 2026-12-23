@@ -2,7 +2,8 @@
 import { createClient, type SupabaseClient, type User } from "npm:@supabase/supabase-js@2";
 import { type AiKeys, summarizeCall } from "./ai.ts";
 import { buildReport } from "./report.ts";
-import { agreedToNotes, linesOf, UserError } from "./rules.ts";
+import { rulesFor } from "./calling-rules.ts";
+import { agreedToNotes, checkRealCall, linesOf, UserError } from "./rules.ts";
 import type { TwilioKeys } from "./twilio.ts";
 
 export const env = (name: string) => Deno.env.get(name)?.trim() || undefined;
@@ -82,6 +83,24 @@ export async function ownCall(db: SupabaseClient, user: User, callId: unknown) {
   const call = must(await db.from("calls").select("*").eq("call_id", callId).eq("user_id", user.id).maybeSingle());
   if (!call) throw new UserError("That call doesn't exist.", 404);
   return call;
+}
+
+/** Every check on a real call, however it is dialed. Returns the number it may call. */
+export function realCallNumber(call: Record<string, any>, user: User, personAgreed: unknown): string {
+  const rules = rulesFor(call as Parameters<typeof rulesFor>[0]);
+  if (!rules.realCall) {
+    throw new UserError("Relay doesn't make real calls for sales, surveys, fundraising or debt collection. You can run a practice call.", 403);
+  }
+  // The user says this by checking a box. The AI can't say it for them.
+  if (rules.needsYes && personAgreed !== true) {
+    throw new UserError("Confirm that this person agreed to a call from an AI first. You can run a practice call.");
+  }
+  // Only trust an email that Google verified. Anyone can type any address into an email sign-up.
+  const viaGoogle = user.app_metadata.providers?.includes("google");
+  return checkRealCall(call.phone_number, viaGoogle ? user.email : undefined, {
+    allowedNumbers: env("ALLOWED_NUMBERS"),
+    callerEmails: env("REAL_CALLER_EMAILS"),
+  });
 }
 
 /** Closes a live call: saves the result, or returns the credit when there is nothing to save. */
