@@ -47,13 +47,13 @@ export function NumberChoices({ call, busy, onChoose }: { call: Call; busy: bool
         {choices.map((match, index) => {
           const chosen = call.number_source === "lookup" && call.phone_number === match.number;
           return (
-            <li key={index} className={`rounded-lg border px-4 py-3 ${chosen ? "border-pine bg-wash" : "border-line"}`}>
+            <li key={index} className={`rounded-lg border px-4 py-3 ${chosen ? "border-leaf bg-wash" : "border-line"}`}>
               <p className="font-medium">{match.name}</p>
               {match.address && <p className="text-sm text-soft">{match.address}</p>}
               <p className="mt-1">{match.number}</p>
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 {chosen
-                  ? <span className="text-sm font-medium text-pine" role="status">Relay will call this one</span>
+                  ? <span className="text-sm font-medium text-leaf" role="status">Relay will call this one</span>
                   : <button className="btn-plain" disabled={busy} onClick={() => onChoose(index)}>Use this number</button>}
                 {match.maps_url && (
                   <a href={match.maps_url} target="_blank" rel="noopener noreferrer" className="text-sm underline">

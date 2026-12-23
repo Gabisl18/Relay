@@ -113,7 +113,7 @@ export function ChatBox({ chatId }: { chatId?: string }) {
               {examples.map((item) => (
                 <button key={item.template_id} type="button" className="flex flex-col items-start rounded-xl bg-wash p-4 text-left transition-colors hover:bg-line/70"
                   onClick={() => { setDraft(`Call ${item.business_name}. ${item.task}`); input.current?.focus(); }}>
-                  <span className="block font-semibold text-pine">{item.title}</span>
+                  <span className="block font-semibold text-leaf">{item.title}</span>
                   <span className="mt-1 block text-sm text-soft">{item.task}</span>
                 </button>
               ))}
@@ -146,7 +146,7 @@ export function ChatBox({ chatId }: { chatId?: string }) {
         </div>
       )}
       {error && <div className="mt-4"><Notice>{error}</Notice></div>}
-      <div className="sticky bottom-0 mt-6 bg-white pb-4 pt-2">{composer}</div>
+      <div className="sticky bottom-0 mt-6 bg-paper pb-4 pt-2">{composer}</div>
     </section>
   );
 }

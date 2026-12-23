@@ -65,6 +65,7 @@ export function TalkCall({ callId, saved, phone, onEnded }: { callId: string; sa
   const wasLive = useRef(false); // Then the call may have more turns.
   const left = useRef(false); // The user left the page.
   const [liveSpeaking, setLiveSpeaking] = useState(false);
+  const [liveStopped, setLiveStopped] = useState(false); // Not a hint: those go away when Relay listens again.
   const bottom = useRef<HTMLDivElement>(null);
   const lines = useMemo(() => {
     const all = readTranscript(transcript);
@@ -155,8 +156,8 @@ export function TalkCall({ callId, saved, phone, onEnded }: { callId: string; sa
     } catch {
       if (mine !== step.current) return;
       setLive("off");
-      void answer(agreed);
-      return setHint(LIVE_STOPPED); // After answer(), which clears the last hint.
+      setLiveStopped(true);
+      return void answer(agreed);
     }
     if (mine !== step.current) return liveCall.current.close();
     wasLive.current = true;
@@ -169,9 +170,9 @@ export function TalkCall({ callId, saved, phone, onEnded }: { callId: string; sa
         if (mine !== step.current) return;
         if (typeof result === "string") return void end(); // After an objection the server has erased what they said.
         setLive("off");
+        setLiveStopped(true);
         if (result.unanswered) void answer(result.unanswered);
         else hear();
-        setHint(LIVE_STOPPED);
       },
     });
   }
@@ -258,15 +259,16 @@ export function TalkCall({ callId, saved, phone, onEnded }: { callId: string; sa
             <button className="btn-white gap-2" onClick={answered}><Icon name="mic" />They answered</button>
             <button className="btn-dark" onClick={() => void end()}>Nobody answered</button>
           </div>
-          {error && <div className="rounded-lg bg-white"><Notice>{error}</Notice></div>}
+          {error && <div className="rounded-lg bg-paper"><Notice>{error}</Notice></div>}
         </div>
       )}
       <div hidden={phase === "dialing"} className="min-h-48 space-y-3 px-5 py-6 sm:px-7" role="log" aria-label={phone ? "Call" : "Practice call"}>
         {lines.map((line, index) => <Bubble key={index} dark line={line} active={phase === "speaking" && index === lines.length - 1} />)}
       </div>
       <div ref={bottom} hidden={phase === "dialing"} className="space-y-3 border-t border-white/15 px-5 py-5 sm:px-7">
+        {liveStopped && phase !== "ending" && <p role="status" className="text-sm text-white/85">{LIVE_STOPPED}</p>}
         {hint && <p className="text-sm text-white/85">{hint}</p>}
-        {error && <div className="rounded-lg bg-white"><Notice>{error}</Notice></div>}
+        {error && <div className="rounded-lg bg-paper"><Notice>{error}</Notice></div>}
         {!over && phase !== "ending" && phase !== "live" && (
           <form className="flex items-end gap-2" onSubmit={(event) => { event.preventDefault(); void answer(draft); }}>
             <input aria-label="What the other person says" className="field !mt-0 flex-1 text-ink" maxLength={1000} value={draft} disabled={busy}

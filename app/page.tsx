@@ -39,9 +39,9 @@ export default function Home() {
             </p>
             <button className="btn-white mt-8" onClick={() => void signIn()}>Continue with Google</button>
             <p className="mt-3 text-sm text-white/80">Your first 3 calls are free.</p>
-            {error && <div ref={notice} className="mt-6 rounded-lg bg-white text-ink"><Notice>{error}</Notice></div>}
+            {error && <div ref={notice} className="mt-6 rounded-lg bg-paper text-ink"><Notice>{error}</Notice></div>}
           </div>
-          <figure className="overflow-hidden rounded-2xl bg-white text-ink">
+          <figure className="overflow-hidden rounded-2xl bg-paper text-ink">
             <figcaption className="flex items-baseline justify-between gap-3 border-b border-line px-5 py-3.5">
               <span className="font-semibold">Table for four</span>
               <span className="text-sm text-soft">Example call</span>
@@ -54,7 +54,7 @@ export default function Home() {
               <p className="w-fit max-w-[86%] rounded-2xl rounded-bl-sm bg-pine px-4 py-2.5 text-white">Seven thirty works. Thank you. Goodbye.</p>
             </div>
             <div className="border-t border-line px-5 py-4">
-              <p className="font-semibold text-pine">Table booked</p>
+              <p className="font-semibold text-leaf">Table booked</p>
               <p>Friday at 7:30, four people, under Dana.</p>
             </div>
           </figure>

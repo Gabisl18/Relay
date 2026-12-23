@@ -61,7 +61,7 @@ function Choice({ icon, title, children, main = false, disabled, onClick }: {
   return (
     <button disabled={disabled} onClick={onClick}
       className={`flex w-full items-center gap-4 rounded-xl p-4 text-left transition-colors disabled:opacity-60 ${main ? "bg-pine text-white hover:bg-pine-dark" : "bg-wash hover:bg-line/70"}`}>
-      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white text-pine"><Icon name={icon} /></span>
+      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-paper text-leaf"><Icon name={icon} /></span>
       <span>
         <span className="block font-semibold">{title}</span>
         <span className={`block text-sm ${main ? "text-white/85" : "text-soft"}`}>{children}</span>
@@ -260,7 +260,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
               <div className="mt-3 space-y-2">
                 {real && rules.needsYes && (
                   <label className="flex items-start gap-3 px-4 pb-2">
-                    <input type="checkbox" className="mt-1 size-5 shrink-0 accent-pine" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} />
+                    <input type="checkbox" className="mt-1 size-5 shrink-0 accent-leaf" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} />
                     <span>This person told me it&apos;s OK for an AI to call them. <span className="text-soft">US rules generally require that before an AI calls a cell phone.</span></span>
                   </label>
                 )}
@@ -288,7 +288,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
                   </Choice>
                 )}
               </div>
-              {real && !ownNumber && <p className="mt-3 text-sm">Don&apos;t want to use your phone&apos;s number? <Link href="/credits#number" className="font-medium text-pine underline">Get your own Relay number</Link></p>}
+              {real && !ownNumber && <p className="mt-3 text-sm">Don&apos;t want to use your phone&apos;s number? <Link href="/credits#number" className="font-medium text-leaf underline">Get your own Relay number</Link></p>}
               {error && <div className="mt-3"><Notice>{error}</Notice></div>}
               {real && !call.scheduled_at && <div className="mt-3"><ScheduleCall call={call} app={app} personAgreed={agreed} disabled={busy || waiting} reload={load} /></div>}
               {placing && (
@@ -340,7 +340,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
             </div>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
               {call.report_path && <button className="btn-plain" disabled={busy} onClick={() => void download()}>Download the PDF report</button>}
-              {inChat && <Link href={`/calls/${id}`} className="font-medium text-pine hover:underline">Read the transcript</Link>}
+              {inChat && <Link href={`/calls/${id}`} className="font-medium text-leaf hover:underline">Read the transcript</Link>}
             </div>
           </section>
           {call.transcript && !inChat && <section className="space-y-4"><h2>Transcript</h2><Transcript callId={id} text={call.transcript} /></section>}

@@ -7,7 +7,7 @@ export function StatusLabel({ call }: { call: Pick<Call, "status" | "outcome" | 
   const word = call.outcome ? call.outcome[0].toUpperCase() + call.outcome.slice(1) : call.status === "planned" && call.scheduled_at ? when(call.scheduled_at) : WORDS[call.status];
   const color =
     call.status === "failed" || call.outcome === "not done" ? "bg-signal/10 text-signal"
-    : call.outcome === "done" ? "bg-pine/10 text-pine"
+    : call.outcome === "done" ? "bg-pine/10 text-leaf"
     : call.status === "completed" ? "bg-wash text-ink" : "bg-sun/30 text-ink";
   return (
     <span className="whitespace-nowrap text-sm">

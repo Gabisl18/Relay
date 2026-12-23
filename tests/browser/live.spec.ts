@@ -77,8 +77,9 @@ test("when the live voice breaks, the usual voice answers the last words", async
   const started = await practice(page);
   await goLive(page, started);
   started.google.close();
-  await expect(page.getByText("The live voice stopped, so the usual voice goes on.")).toBeVisible();
   await expect(page.getByText("Usual voice.")).toBeVisible();
+  await expect(page.getByLabel("What the other person says")).toBeEnabled();
+  await expect(page.getByText("The live voice stopped, so the usual voice goes on.")).toBeVisible(); // Still, after Relay talked.
   expect(started.asked.filter(({ action }) => action === "say").at(-1)).toMatchObject({ words: "Yes, sure", live: true });
 });
 

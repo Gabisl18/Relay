@@ -57,7 +57,7 @@ export function VoiceChoice() {
 
   const current = profile?.voice ?? null;
   const Choice = ({ name, label }: { name: string | null; label: string }) => current === name
-    ? <span className="text-sm font-medium text-pine">Relay&apos;s voice now</span>
+    ? <span className="text-sm font-medium text-leaf">Relay&apos;s voice now</span>
     : <button className="btn-plain" disabled={saving !== null} aria-label={label} onClick={() => void choose(name)}>Use this voice</button>;
 
   return (
@@ -76,7 +76,7 @@ export function VoiceChoice() {
           <h2>{woman ? "Female voices" : "Male voices"}</h2>
           <ul className="mt-3 grid gap-3 sm:grid-cols-2">
             {VOICES.filter((voice) => voice.woman === woman).map(({ name, sample }) => (
-              <li key={name} className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3 ${current === name ? "border-pine bg-wash" : "border-line"}`}>
+              <li key={name} className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3 ${current === name ? "border-leaf bg-wash" : "border-line"}`}>
                 <span className="font-medium">{name}</span>
                 <span className="flex flex-wrap items-center gap-3">
                   <button className="btn-plain gap-2" aria-label={playing === name ? `Stop ${name}` : `Hear ${name}`} onClick={() => hear(name, sample)}>

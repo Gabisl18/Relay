@@ -51,10 +51,10 @@ function useReader(callId: string, lines: Line[]) {
 
 export function Bubble({ line, active, dark = false }: { line: Line; active: boolean; dark?: boolean }) {
   const relay = line.speaker === "Relay";
-  const color = dark ? (relay ? "bg-white/15 text-white" : "bg-white text-ink") : relay ? "bg-pine text-white" : "bg-wash";
+  const color = dark ? (relay ? "bg-white/15 text-white" : "bg-paper text-ink") : relay ? "bg-pine text-white" : "bg-wash";
   return (
     <p aria-current={active || undefined}
-      className={`w-fit max-w-[85%] break-words rounded-2xl px-4 py-2.5 ${color} ${relay ? "rounded-bl-sm" : "ml-auto rounded-br-sm"} ${active ? `outline-2 outline-offset-2 ${dark ? "outline-sun" : "outline-pine"}` : ""}`}>
+      className={`w-fit max-w-[85%] break-words rounded-2xl px-4 py-2.5 ${color} ${relay ? "rounded-bl-sm" : "ml-auto rounded-br-sm"} ${active ? `outline-2 outline-offset-2 ${dark ? "outline-sun" : "outline-leaf"}` : ""}`}>
       <span className="sr-only">{relay ? "Relay: " : "Other person: "}</span>{line.words}
     </p>
   );

@@ -2,22 +2,38 @@
 
 @theme {
   --font-sans: var(--font-body), system-ui, sans-serif;
+  --color-paper: #ffffff;
   --color-ink: #14231f;
   --color-soft: #586a64;
   --color-line: #d7e0dc;
   --color-wash: #f1f5f3;
   --color-pine: #0b5c4a;
   --color-pine-dark: #084739;
+  --color-leaf: #0b5c4a; /* Green words and lines. pine is for green areas with white words. */
   --color-signal: #b03a14;
   --color-sun: #f4bd4f;
 }
 
+/* The same names with other values, so every page follows. lib/theme.ts sets data-theme. */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-paper: #101a17;
+  --color-ink: #e9f0ed;
+  --color-soft: #a5b7b0;
+  --color-line: #2e4039;
+  --color-wash: #1b2925;
+  --color-pine: #0f6a55;
+  --color-pine-dark: #0b3b31;
+  --color-leaf: #72d6b9;
+  --color-signal: #ff9d7a;
+}
+
 @layer base {
-  body { @apply bg-white overflow-x-clip text-ink antialiased; }
+  body { @apply bg-paper overflow-x-clip text-ink antialiased; }
   h1 { @apply text-3xl font-semibold tracking-tight text-balance; }
   h2 { @apply text-lg font-semibold; }
   button { @apply cursor-pointer disabled:cursor-not-allowed; }
-  :focus-visible { @apply outline-2 outline-offset-2 outline-pine; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-leaf; }
   .on-dark :focus-visible { @apply outline-sun; }
 }
 
@@ -25,8 +41,8 @@
   .btn { @apply inline-flex items-center justify-center rounded-lg bg-pine px-4 py-2.5 font-medium text-white transition-colors hover:bg-pine-dark disabled:opacity-60; }
   .btn-white { @apply inline-flex items-center justify-center rounded-lg bg-white px-5 py-2.5 font-semibold text-pine-dark transition-colors hover:bg-white/85 disabled:bg-white/20 disabled:text-white/80; }
   .btn-dark { @apply inline-flex items-center justify-center rounded-lg border border-white/40 px-4 py-2.5 font-medium text-white transition-colors hover:bg-white/10 disabled:opacity-60; }
-  .btn-plain { @apply inline-flex items-center justify-center rounded-lg border border-line bg-white px-4 py-2.5 font-medium transition-colors hover:bg-wash disabled:opacity-60; }
-  .field { @apply mt-1.5 block w-full rounded-lg border border-line bg-white px-3 py-2.5 placeholder:text-soft/70; }
+  .btn-plain { @apply inline-flex items-center justify-center rounded-lg border border-line bg-paper px-4 py-2.5 font-medium transition-colors hover:bg-wash disabled:opacity-60; }
+  .field { @apply mt-1.5 block w-full rounded-lg border border-line bg-paper px-3 py-2.5 placeholder:text-soft/70; }
 }
 
 /* A block of color that reaches both edges of the window. */

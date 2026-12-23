@@ -5,6 +5,8 @@
 1. Open Relay and choose **Continue with Google**.
 2. Pick your Google account. A new chat opens, and you have 3 free credits. Below the message box, the page explains how Relay works and the ways to run a call.
 
+At the bottom of every page you can choose **Light**, **Dark** or **Auto**, which follows your device.
+
 ## Chat with Relay
 
 1. Type who to call and what you need. It can be any call you don't want to make: a doctor's office, a bill, a friend you have to cancel on. You can also choose an example such as **Reserve a table**. Say so if the call is for someone else, such as your mother.

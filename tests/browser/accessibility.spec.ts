@@ -22,8 +22,9 @@ const PAGES = [
   { path: "/credits?number=1", shows: "Relay is getting your number", signedIn: true },
 ];
 
-for (const { path, shows, signedIn } of PAGES) {
-  test(`everyone can use ${path}`, async ({ page }) => {
+for (const colorScheme of ["light", "dark"] as const) for (const { path, shows, signedIn } of PAGES) {
+  test(`everyone can use ${path} in ${colorScheme} colors`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
     await pretend(page);
     if (signedIn) await signIn(page);
     await page.goto(path);

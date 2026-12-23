@@ -19,7 +19,7 @@ const STEPS = [
     text: "Get a short summary, what's left for you to do, and a PDF to keep or share.",
     example: (
       <>
-        <p className="font-semibold text-pine">Cleaning booked</p>
+        <p className="font-semibold text-leaf">Cleaning booked</p>
         <p>Tuesday at 9:15</p>
         <p className="text-soft">To do: bring insurance card</p>
       </>
