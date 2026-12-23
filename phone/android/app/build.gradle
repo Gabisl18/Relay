@@ -5,6 +5,7 @@ def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayout
 def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
 
 android {
+    lint { sarifReport = false } // Google's checking tool crashes while writing this kind of report.
     namespace = "com.relaycalls.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {

@@ -4,6 +4,7 @@ import { AccountProvider } from "@/components/AccountProvider";
 import { Header } from "@/components/Header";
 import { Main } from "@/components/Main";
 import { TabBar } from "@/components/TabBar";
+import { IN_APP, START_SCRIPT } from "@/lib/store-app";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
@@ -22,6 +23,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={body.variable} suppressHydrationWarning>{/* The script below sets data-theme before React starts. */}
       <body className="flex min-h-screen flex-col">
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        {IN_APP && <script dangerouslySetInnerHTML={{ __html: START_SCRIPT }} />}
         <AccountProvider>
           <Header />
           <Main>{children}</Main>

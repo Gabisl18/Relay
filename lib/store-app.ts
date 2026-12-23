@@ -20,6 +20,19 @@ export async function openOver(url: string) {
 /** Where the phone's browser returns after signing in. */
 export const returnAddress = () => (IN_APP ? SIGNED_IN : `${window.location.origin}/dashboard`);
 
+const WANTED = "relay-wanted-page";
+/**
+ * Runs before React. The phone gives every address the first page's file, so the app has to start there.
+ * It then opens the page that was wanted. Happens when the phone reloads the app, for example to save memory.
+ */
+export const START_SCRIPT = `if(location.pathname!=="/"){sessionStorage.setItem("${WANTED}",location.pathname+location.search);location.replace("/")}`;
+export function wantedPage() {
+  if (!IN_APP) return null;
+  const page = sessionStorage.getItem(WANTED);
+  sessionStorage.removeItem(WANTED);
+  return page;
+}
+
 /** Listens for the browser coming back after signing in, and for a tap on a reminder. Returns a function that stops listening. */
 export function listenToPhone(on: { code: (code: string) => void; problem: () => void; open: (path: string) => void }) {
   if (!IN_APP) return () => {};
@@ -56,6 +69,7 @@ export async function remind(call: Pick<Call, "call_id" | "business_name">, at: 
   if ((await LocalNotifications.requestPermissions()).display !== "granted") return;
   await LocalNotifications.schedule({ notifications: [{
     id: reminderNumber(call.call_id), title: `Your call to ${call.business_name}`, body: "See how it went.",
+    isExactNotification: false, // A few minutes late is fine. To the minute, Android would send the user to its settings first.
     schedule: { at: new Date(at.getTime() + 5 * 60_000), allowWhileIdle: true }, extra: { callId: call.call_id },
   }] });
 }

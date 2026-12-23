@@ -31,6 +31,17 @@ test("the app never offers something to buy, or a way of calling that isn't Rela
   }
 });
 
+test("a page still opens when the phone reloads the app there", async ({ page }) => {
+  await pretend(page);
+  await page.goto("/privacy");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(/privacy/i);
+  await signIn(page);
+  await page.goto("/calls/open?id=done");
+  await expect(page).toHaveURL(/\/calls\/open\?id=done$/);
+  await expect(page.getByText("What happened")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main pages" })).toBeVisible();
+});
+
 test("a visitor sees no price in the app", async ({ page }) => {
   await pretend(page);
   await page.goto("/");

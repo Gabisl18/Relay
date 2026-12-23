@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { useAccount } from "@/components/AccountProvider";
 import { HowItWorks } from "@/components/HowItWorks";
 import { Notice } from "@/components/Notice";
-import { APPLE_SIGN_IN, IN_APP } from "@/lib/store-app";
+import { APPLE_SIGN_IN, IN_APP, wantedPage } from "@/lib/store-app";
 
 const FACTS = [
   ["Nothing is dialed until you say so", "Relay can only prepare a call. Starting it always takes a button press from you."],
@@ -16,13 +16,15 @@ const FACTS = [
 ];
 
 export default function Home() {
-  const { session, error, signIn } = useAccount();
+  const { ready, session, error, signIn } = useAccount();
   const router = useRouter();
   const notice = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (session) router.replace("/dashboard");
-  }, [session, router]);
+    if (!ready) return;
+    const page = wantedPage() ?? (session ? "/dashboard" : null);
+    if (page) router.replace(page);
+  }, [ready, session, router]);
 
   // The button that failed may be far down the page.
   useEffect(() => {
