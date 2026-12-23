@@ -16,6 +16,7 @@ import { startOnPhone, startTalking, TalkCall } from "@/components/TalkCall";
 import { Transcript } from "@/components/Transcript";
 import { calendarFile, eventDay } from "@/lib/calendar";
 import { askToNotify, canNotify, noticeEnded, willNotify } from "@/lib/call-ended";
+import { inMinutes, minutesLeft } from "@/lib/minutes";
 import { appLink, hasPhoneApp, onAndroid, rememberPhoneApp, saveKey } from "@/lib/phone-app";
 import { readable } from "@/lib/phone-number";
 import { callPath, canShare, IN_APP, openOver, saveFile, shareText } from "@/lib/store-app";
@@ -255,19 +256,20 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
 
   if (missing) return <Notice>This call doesn&apos;t exist, or it belongs to another account.</Notice>;
   if (!call) return <p className="text-soft" role="status">Loading…</p>;
-  const noCredits = profile?.credits === 0;
+  const noMinutes = !!profile && minutesLeft(profile) <= 0;
   const rules = rulesFor(call);
   const real = !!call.phone_number && rules.realCall;
   const waiting = rules.needsYes && !agreed;
+  const cantPay = real && !app && noMinutes; // Calls from the user's own phone are free.
   const otherWays = [
-    ...(app && ownNumber ? [<Choice key="number" icon="phone" title="Call from my Relay number" disabled={busy || waiting} onClick={() => void place("real")}>
-      {waiting ? "Check the box above first." : `They see ${readable(ownNumber)}, and your phone isn't used.`}
+    ...(app && ownNumber ? [<Choice key="number" icon="phone" title="Call from my Relay number" disabled={busy || waiting || noMinutes} onClick={() => void place("real")}>
+      {noMinutes ? "You're out of minutes." : waiting ? "Check the box above first." : `They see ${readable(ownNumber)}, and your phone isn't used.`}
     </Choice>] : []),
     ...(!app && android ? [<Choice key="app" icon="phone" title="Call with the Relay Phone app" disabled={busy || waiting} onClick={() => void callInApp()}>
       {waiting ? "Check the box above first." : "They see your number, and Relay does all the talking. The app has to be on this phone."}
     </Choice>] : []),
     ...(!app && !android ? [<Choice key="phone" icon="phone" title="Call from my phone" disabled={busy || waiting} onClick={() => void talk(true)}>
-      {waiting ? "Check the box above first." : "They see your number. You start the call yourself, on a phone connected to this computer. Still being tested."}
+      {waiting ? "Check the box above first." : "They see your number. You start the call yourself, on a phone connected to this computer. It uses no minutes. Still being tested."}
     </Choice>] : []),
   ];
 
@@ -277,7 +279,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
     <div className="space-y-2">
       <Choice main={!real} icon="mic" title="Talk to Relay yourself" disabled={busy} onClick={() => void talk()}>You play the person who answers, out loud or by typing. Nobody&apos;s phone rings.</Choice>
       <Choice icon="play" title="Run a practice call" disabled={busy} onClick={() => void place("practice")}>The AI plays both sides, and you listen to it afterwards. Nobody&apos;s phone rings.</Choice>
-      <p className="text-sm text-soft">Uses 1 credit. {listens}</p>
+      <p className="text-sm text-soft">Free, up to 10 a day. {listens}</p>
     </div>
   );
 
@@ -313,59 +315,58 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
             </details>
           </div>
           {rules.realCall && <NumberChoices call={call} busy={busy} onChoose={(choice) => void choose(choice)} />}
-          {noCredits ? (
-            <div className="mt-auto space-y-3">
-              <p>You&apos;re out of call credits.</p>
-              {!IN_APP && <Link href="/credits" className="btn">Buy credits</Link>}
-            </div>
-          ) : (
-            <div className="mt-auto space-y-3">
-              {call.scheduled_at && <h2>Or run it now</h2>}
-              {!call.phone_number && !call.number_choices && rules.realCall && (
-                <p className="rounded-lg bg-sun/30 px-4 py-3">This plan has no phone number, so Relay can&apos;t make a real call. {inChat ? "Send the full number in the chat, like 212 555 0123." : "Go back to the chat and send the full number, like 212 555 0123."}</p>
-              )}
-              {real && rules.needsYes && (
-                <label className="flex items-start gap-3">
-                  <input type="checkbox" className="mt-1 size-5 shrink-0 accent-leaf" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} />
-                  <span>This person told me it&apos;s OK for an AI to call them. <span className="text-soft">US rules generally require that before an AI calls a cell phone.</span></span>
-                </label>
-              )}
-              {real ? (
-                <>
-                  <button className="btn min-h-12 w-full gap-2.5 !rounded-full text-lg" aria-describedby={about} disabled={busy || waiting} onClick={() => void (app ? callInApp() : place("real"))}><Icon name="phone" />Call now</button>
-                  <p id={about} className="text-sm text-soft">
-                    {waiting ? "Check the box above first." : `Rings ${readable(call.phone_number!)} right away${app ? " from your own number. Relay does all the talking."
-                      : `. Relay does all the talking, and your phone isn't used. They see ${ownNumber && ownNumber !== call.phone_number ? `your Relay number, ${readable(ownNumber)}` : "Relay's number"}.`}`} Uses 1 credit, and Relay saves only text.
-                  </p>
-                  {error && <div ref={refused} className="scroll-mb-40"><Notice>{error}</Notice></div>}
-                  <div className="flex flex-wrap gap-2">
-                    <button className={`chip flex-1 justify-center whitespace-nowrap !px-3 text-[0.9375rem] ${more === "practice" ? "bg-wash" : ""}`} aria-expanded={more === "practice"} onClick={() => setMore(more === "practice" ? null : "practice")}>Practice first</button>
-                    {!call.scheduled_at && <button className={`chip flex-1 justify-center whitespace-nowrap !px-3 text-[0.9375rem] ${more === "schedule" ? "bg-wash" : ""}`} aria-expanded={more === "schedule"} onClick={() => setMore(more === "schedule" ? null : "schedule")}>Schedule it for later</button>}
-                  </div>
-                  {more === "practice" && practice}
-                  {more === "schedule" && !call.scheduled_at && <ScheduleCall call={call} app={app} personAgreed={agreed} disabled={busy || waiting} reload={load} />}
-                </>
-              ) : (
-                <>
-                  <h2>Practice this call</h2>
-                  {practice}
-                  {error && <div ref={refused} className="scroll-mb-40"><Notice>{error}</Notice></div>}
-                </>
-              )}
-              {placing && (
-                <p role="status" className="rounded-lg bg-sun/30 px-4 py-3">
-                  {placing === "practice" ? "The practice call is running. You'll be able to listen to it when it ends." : "Relay is dialing…"}
+          <div className="mt-auto space-y-3">
+            {call.scheduled_at && <h2>Or run it now</h2>}
+            {!call.phone_number && !call.number_choices && rules.realCall && (
+              <p className="rounded-lg bg-sun/30 px-4 py-3">This plan has no phone number, so Relay can&apos;t make a real call. {inChat ? "Send the full number in the chat, like 212 555 0123." : "Go back to the chat and send the full number, like 212 555 0123."}</p>
+            )}
+            {real && rules.needsYes && (
+              <label className="flex items-start gap-3">
+                <input type="checkbox" className="mt-1 size-5 shrink-0 accent-leaf" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} />
+                <span>This person told me it&apos;s OK for an AI to call them. <span className="text-soft">US rules generally require that before an AI calls a cell phone.</span></span>
+              </label>
+            )}
+            {cantPay && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-sun/30 px-4 py-3">
+                <p>You&apos;re out of minutes for real calls. Practice calls are still free.</p>
+                {!IN_APP && <Link href="/plan" className="btn">Get more minutes</Link>}
+              </div>
+            )}
+            {real ? (
+              <>
+                <button className="btn min-h-12 w-full gap-2.5 !rounded-full text-lg" aria-describedby={about} disabled={busy || waiting || cantPay} onClick={() => void (app ? callInApp() : place("real"))}><Icon name="phone" />Call now</button>
+                <p id={about} className="text-sm text-soft">
+                  {waiting ? "Check the box above first." : `Rings ${readable(call.phone_number!)} right away${app ? " from your own number. Relay does all the talking."
+                    : `. Relay does all the talking, and your phone isn't used. They see ${ownNumber && ownNumber !== call.phone_number ? `your Relay number, ${readable(ownNumber)}` : "Relay's number"}.`}`} {app ? "It uses no minutes" : "It uses minutes only if they talk with Relay"}, and Relay saves only text.
                 </p>
-              )}
-              {real && !IN_APP && otherWays.length > 0 && (
-                <details>
-                  <summary className="cursor-pointer text-sm font-medium text-leaf">Other ways to call</summary>
-                  <div className="mt-2 space-y-2">{otherWays}{!app && !android && <p className="text-sm text-soft">{listens}</p>}</div>
-                </details>
-              )}
-              {real && !IN_APP && !ownNumber && <p className="text-sm">{app ? <>Don&apos;t want to use your phone&apos;s number?</> : <>Want people to see the same number every time?</>} <Link href="/credits#number" className="font-medium text-leaf underline">Get your own Relay number</Link></p>}
-            </div>
-          )}
+                {error && <div ref={refused} className="scroll-mb-40"><Notice>{error}</Notice></div>}
+                <div className="flex flex-wrap gap-2">
+                  <button className={`chip flex-1 justify-center whitespace-nowrap !px-3 text-[0.9375rem] ${more === "practice" ? "bg-wash" : ""}`} aria-expanded={more === "practice"} onClick={() => setMore(more === "practice" ? null : "practice")}>Practice first</button>
+                  {!call.scheduled_at && !cantPay && <button className={`chip flex-1 justify-center whitespace-nowrap !px-3 text-[0.9375rem] ${more === "schedule" ? "bg-wash" : ""}`} aria-expanded={more === "schedule"} onClick={() => setMore(more === "schedule" ? null : "schedule")}>Schedule it for later</button>}
+                </div>
+                {more === "practice" && practice}
+                {more === "schedule" && !call.scheduled_at && !cantPay && <ScheduleCall call={call} app={app} personAgreed={agreed} disabled={busy || waiting} reload={load} />}
+              </>
+            ) : (
+              <>
+                <h2>Practice this call</h2>
+                {practice}
+                {error && <div ref={refused} className="scroll-mb-40"><Notice>{error}</Notice></div>}
+              </>
+            )}
+            {placing && (
+              <p role="status" className="rounded-lg bg-sun/30 px-4 py-3">
+                {placing === "practice" ? "The practice call is running. You'll be able to listen to it when it ends." : "Relay is dialing…"}
+              </p>
+            )}
+            {real && !IN_APP && otherWays.length > 0 && (
+              <details>
+                <summary className="cursor-pointer text-sm font-medium text-leaf">Other ways to call</summary>
+                <div className="mt-2 space-y-2">{otherWays}{!app && !android && <p className="text-sm text-soft">{listens}</p>}</div>
+              </details>
+            )}
+            {real && !IN_APP && !ownNumber && <p className="text-sm">{app ? <>Don&apos;t want to use your phone&apos;s number?</> : <>Want people to see the same number every time?</>} <Link href="/plan#number" className="font-medium text-leaf underline">Get your own Relay number</Link></p>}
+          </div>
         </section>
       )}
 
@@ -387,7 +388,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
 
       {call.status === "failed" && (
         <div className="space-y-4">
-          <Notice>{call.error ?? "The call didn't go through. Your credit was returned."}</Notice>
+          <Notice>{call.error ?? "The call didn't go through. No minutes were used."}</Notice>
           <button className="btn" disabled={busy} onClick={() => void again()}>Try again</button>
         </div>
       )}
@@ -399,6 +400,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
               <h2>What happened</h2>
               <p className="mt-2 max-w-2xl text-xl leading-snug">{call.summary}</p>
               {call.mode === "practice" && <p className="mt-2 text-sm text-soft">This was a practice call, so nothing was really booked or changed.</p>}
+              {call.minutes && <p className="mt-2 text-sm text-soft">This call used {inMinutes(call.minutes)}.{profile && ` You have ${minutesLeft(profile)} left.`}</p>}
             </div>
             {call.event && call.mode === "real" && (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-wash p-4">

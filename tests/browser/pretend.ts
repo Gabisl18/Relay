@@ -6,7 +6,7 @@ const day = "2026-12-22T15:00:00Z";
 const user = { id: "u1", aud: "authenticated", role: "authenticated", email: "dana@example.com", app_metadata: {}, user_metadata: {}, created_at: day };
 const planned: Call = {
   call_id: "planned", business_name: "Luna Trattoria", phone_number: "+13105550123", task: "Book a table for 4 this Friday at 7pm.",
-  purpose: "appointment", stated_state: null, status: "planned", mode: null, phone_call_id: null, scheduled_at: null, scheduled_way: null, opening_line: "Hi, I'm an AI assistant calling on behalf of Dana. I'd like to book a table.",
+  purpose: "appointment", stated_state: null, status: "planned", mode: null, minutes: null, phone_call_id: null, scheduled_at: null, scheduled_way: null, opening_line: "Hi, I'm an AI assistant calling on behalf of Dana. I'd like to book a table.",
   instructions: "Book a table for 4.", outcome: null, summary: null, details: [], next_steps: [], event: null, transcript: null, error: null, report_path: null, created_at: day,
 };
 const said = `Relay: ${planned.opening_line} Is it OK if I take written notes on this call?`;
@@ -14,8 +14,8 @@ const done: Call = {
   ...planned, call_id: "done", status: "completed", mode: "practice", outcome: "done", summary: "Relay booked a table for 4 at 7:30pm.",
   details: ["Friday at 7:30pm"], next_steps: ["Tell your group."], transcript: `${said}\nBusiness: Yes, go ahead.\nRelay: Thank you. Goodbye.`, report_path: "u1/done.pdf",
 };
-const booked: Call = { ...done, call_id: "booked", mode: "real", event: { title: "Dinner at Luna Trattoria, table for 4", start: "2026-12-25T19:30" } };
-const failed: Call = { ...planned, call_id: "failed", status: "failed", mode: "practice", error: "The call didn't go through. Your credit was returned." };
+const booked: Call = { ...done, call_id: "booked", mode: "real", minutes: 3, event: { title: "Dinner at Luna Trattoria, table for 4", start: "2026-12-25T19:30" } };
+const failed: Call = { ...planned, call_id: "failed", status: "failed", mode: "practice", error: "The call didn't go through. No minutes were used." };
 const personal: Call = { ...planned, call_id: "personal", business_name: "Maya", purpose: "personal", stated_state: "FL" };
 export const calls: Call[] = [planned, personal, done, { ...planned, call_id: "talking", status: "calling", mode: "practice", transcript: said },
   { ...planned, call_id: "phone", status: "calling", mode: "real", transcript: said },
@@ -25,7 +25,7 @@ export const calls: Call[] = [planned, personal, done, { ...planned, call_id: "t
   { ...planned, call_id: "missed", business_name: "Bank", error: "This call didn't start at its time." }];
 
 const tables: Record<string, unknown[]> = {
-  profiles: [{ user_id: "u1", full_name: "Dana", credits: 3, voice: null, agreed_at: day }],
+  profiles: [{ user_id: "u1", full_name: "Dana", minutes: 10, plans: null, voice: null, agreed_at: day }],
   chats: [
     { chat_id: "c1", title: "Dinner on Friday", created_at: day, pinned: false, brief: null },
     { chat_id: "c2", title: "Internet bill", created_at: day, pinned: false, brief: { purpose: "sales", who: "Cafés nearby", goal: "Book a tasting", backup: "", limits: "", state: "CA", suggestions: ["Next week", "Skip"] } },
@@ -34,7 +34,7 @@ const tables: Record<string, unknown[]> = {
     { message_id: 2, sender: "relay", body: "Check the plan below, then choose a button to start.", call_id: "planned", calls: planned },
     { message_id: 1, sender: "user", body: "Book dinner at Luna Trattoria.", call_id: null, calls: null },
   ],
-  payments: [{ stripe_session_id: "s1", credits: 10, amount_cents: 500, created_at: day }],
+  payments: [{ stripe_session_id: "s1", minutes: 30, amount_cents: 500, created_at: day }],
   call_templates: [{ template_id: 1, title: "Reserve a table", business_name: "Luna Trattoria", task: "Book a table for 4." }, { template_id: 2, title: "Schedule a dentist visit", business_name: "Bright Smile", task: "Book a cleaning." },
     { template_id: 3, title: "Cancel a membership", business_name: "Peak Fitness Gym", task: "Ask how to cancel." }, { template_id: 4, title: "Question a bill", business_name: "City Water Company", task: "Ask why it is higher." },
     { template_id: 5, title: "Cancel on a friend", business_name: "my friend Maya", task: "Tell her I can't make it." }, { template_id: 6, title: "Practice a sales pitch", business_name: "a local café", task: "Offer a tasting." }],

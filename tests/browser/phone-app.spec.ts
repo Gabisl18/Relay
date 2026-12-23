@@ -20,7 +20,7 @@ test("one press starts the call for the app", async ({ page, context }) => {
   await expect(tab.getByText("from your own number")).toBeVisible();
 });
 
-test("the page follows the app's call, and can return the credit", async ({ page }) => {
+test("the page follows the app's call, and can say that it didn't happen", async ({ page }) => {
   const sent: unknown[] = [];
   await signIn(page);
   await page.addInitScript(() => sessionStorage.setItem("relay-call-phone", "a1"));

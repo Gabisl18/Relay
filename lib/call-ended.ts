@@ -12,6 +12,6 @@ export function noticeEnded(callId: string, failed: boolean) {
   document.addEventListener("visibilitychange", () => { document.title = title; }, { once: true });
   if (!willNotify()) return;
   // Who was called stays out of it, because a notice can show on a locked or shared screen.
-  const notice = new Notification(failed ? "Your call didn't go through" : "Your call ended", { body: failed ? "You got your credit back." : "See what happened.", icon: "/icon.svg", tag: callId });
+  const notice = new Notification(failed ? "Your call didn't go through" : "Your call ended", { body: failed ? "No minutes were used." : "See what happened.", icon: "/icon.svg", tag: callId });
   notice.onclick = () => { window.focus(); notice.close(); };
 }

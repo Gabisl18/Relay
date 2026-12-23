@@ -1,8 +1,8 @@
 // The user's own voice: agree and get a text to read, make the copy from the recording, hear it, and delete it.
 import { deleteCopy, makeCopy, ownVoiceSound, wordsIn } from "../_shared/elevenlabs.ts";
 import { copyOf, elevenKey, forgetOwnVoice, mayCopyVoice, newWords, readAloud, wrongWith } from "../_shared/own-voice.ts";
-import { DAILY_VOICE_LIMIT, openingLine, UserError } from "../_shared/rules.ts";
-import { must, serveUser } from "../_shared/server.ts";
+import { DAILY_VOICE_LIMIT, isOwner, openingLine, UserError } from "../_shared/rules.ts";
+import { env, googleEmail, must, serveUser } from "../_shared/server.ts";
 import { toBase64 } from "../_shared/voice.ts";
 import { withCopiedVoice } from "../_shared/voices.ts";
 
@@ -12,7 +12,10 @@ const MOST_LETTERS = 8_000_000; // About 6 MB of sound.
 
 serveUser(async ({ user, db, body }) => {
   const made = await copyOf(db, user.id);
-  if (body.action === "status") return { open: mayCopyVoice(user), made: made !== null };
+  if (body.action === "status") {
+    const owner = isOwner(googleEmail(user), env("REAL_CALLER_EMAILS"));
+    return { open: mayCopyVoice(user), made: made !== null, needsKey: owner && !elevenKey() };
+  }
   // Deleting always works, also for an account that may not use it anymore.
   if (body.action === "delete") {
     await forgetOwnVoice(db, user.id);

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { pretend, signIn } from "./pretend";
 
 test("nothing goes to the AI before the user agrees", async ({ page }) => {
-  const profile = { user_id: "u1", full_name: "Dana", credits: 3, voice: null, agreed_at: null as string | null };
+  const profile = { user_id: "u1", full_name: "Dana", minutes: 10, plans: null, voice: null, agreed_at: null as string | null };
   await signIn(page);
   await pretend(page, { account: (body) => { expect(body.action).toBe("agree"); profile.agreed_at = "2026-12-23T00:00:00Z"; return { agreed: true }; } }, { profiles: [profile] });
   await page.goto("/dashboard");

@@ -25,7 +25,7 @@ test("on a computer the menu stays beside every page, and shows where you are", 
   await expect(page.getByText("Book dinner at Luna Trattoria.")).toBeVisible();
   await expect(menu.getByRole("link", { name: "Dinner on Friday" })).toHaveAttribute("aria-current", "page");
   await expect(menu.getByRole("link", { name: "Internet bill" })).not.toHaveAttribute("aria-current");
-  await expect(menu.getByRole("link", { name: "3 credits" })).toBeInViewport({ ratio: 1 }); // Also after the chat scrolled down.
+  await expect(menu.getByRole("link", { name: "10 minutes left" })).toBeInViewport({ ratio: 1 }); // Also after the chat scrolled down.
   await menu.getByRole("link", { name: "Relay's voice" }).click();
   await expect(page.getByRole("heading", { name: "Relay's voice" })).toBeVisible();
 });

@@ -47,7 +47,7 @@ export async function startTalkedCall(db: SupabaseClient, call: Record<string, a
   const transcript = `Relay: ${firstWords(call as Parameters<typeof firstWords>[0])}`;
   const { error } = await db.from("calls").update({ transcript, error: null }).eq("call_id", call.call_id);
   if (error) {
-    must(await db.rpc("fail_call", { p_call: call.call_id, p_error: "The call couldn't start. Your credit was returned." }));
+    must(await db.rpc("fail_call", { p_call: call.call_id, p_error: "The call couldn't start. No minutes were used." }));
     throw new Error(error.message);
   }
   return transcript;

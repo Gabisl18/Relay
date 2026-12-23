@@ -160,7 +160,7 @@ class MainActivity : Activity() {
     private fun cancel() {
         val server = waiting ?: return
         waiting = null
-        show("Nobody was called. Your credit was returned.")
+        show("Nobody was called. No minutes were used.")
         thread { runCatching { server.end() } }
     }
 

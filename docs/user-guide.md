@@ -4,9 +4,9 @@
 
 1. Open Relay. You can type what you need right away, and it waits in the message box until you've signed in. Choose **Continue with Google**.
 2. Pick your Google account.
-3. The first time, read **Before you start**, check the box and choose **Agree and continue**. It says who sees your words. A new chat opens, and you have 3 free credits.
+3. The first time, read **Before you start**, check the box and choose **Agree and continue**. It says who sees your words. A new chat opens, and you have 10 free minutes for real calls.
 
-The green menu has everything else: **New chat**, **Calls**, **Relay's voice**, your past chats, **Help**, your credits and **Settings**. On a computer it's always on the left. On a phone, open it with the button at the top left. **Help** explains how Relay works and the ways to run a call.
+The green menu has everything else: **New chat**, **Calls**, **Relay's voice**, your past chats, **Help**, your minutes and **Settings**. On a computer it's always on the left. On a phone, open it with the button at the top left. **Help** explains how Relay works and the ways to run a call.
 
 ![The first page on a computer](images/first-page.png)
 
@@ -56,11 +56,11 @@ Leave out card numbers, Social Security numbers and private health details. Rela
 
 ## Run a practice call
 
-Choose **Practice first**, then **Run a practice call**. AI plays both Relay and the business, so nobody's phone rings and nothing is booked. It uses 1 credit.
+Choose **Practice first**, then **Run a practice call**. AI plays both Relay and the business, so nobody's phone rings and nothing is booked. It's free. You can make 10 practice calls a day.
 
 ## Talk to Relay yourself
 
-Choose **Practice first**, then **Talk to Relay yourself** to play the person who answers in a practice call. It uses 1 credit, and nobody's phone rings.
+Choose **Practice first**, then **Talk to Relay yourself** to play the person who answers in a practice call. It's free, and nobody's phone rings.
 
 1. Relay speaks first. Allow the microphone if your browser asks.
 2. When you see "Relay is listening", answer as that person would. You can type your answer instead.
@@ -68,7 +68,7 @@ Choose **Practice first**, then **Talk to Relay yourself** to play the person wh
 
 To cut in while Relay is talking, check **Let me interrupt Relay by talking**. When Relay stops, say your answer from the start. It works best with headphones, and the first time it downloads about 17 MB. The part that notices your voice runs in your browser. You can also choose **Skip to my turn**.
 
-If Relay asks to take written notes, answer yes to go on. If you say no, or end the call before you say anything, you get your credit back. Speaking works best in Chrome or Edge. Your browser may use its maker's service, such as Google or Microsoft, to turn your voice into text. Relay saves only the text.
+If Relay asks to take written notes, answer yes to go on. If you say no, or end the call before you say anything, the call ends without a summary. Speaking works best in Chrome or Edge. Your browser may use its maker's service, such as Google or Microsoft, to turn your voice into text. Relay saves only the text.
 
 Relay's usual voice comes from Google Gemini. If it isn't available, your browser's own voice takes over for the rest of your visit.
 
@@ -83,14 +83,14 @@ You see these choices only once the plan has a phone number. Relay can only prac
 Relay can call normal US numbers, up to 5 times a day for each user and twice a day to the same phone. There's also a daily limit for the whole site. You need to be signed in with Google.
 
 1. Choose the green **Call now** button. The phone rings right away, so read the plan first. The other person sees Relay's number, and your phone isn't used.
-2. Relay says that it's an AI. Then it tells the other person it's taking notes, or asks first, as shown on the plan. If they answer with something else, such as "Who is this?", Relay answers that and asks again, up to two times. If they say no, Relay ends the call, keeps nothing they said and returns your credit.
+2. Relay says that it's an AI. Then it tells the other person it's taking notes, or asks first, as shown on the plan. If they answer with something else, such as "Who is this?", Relay answers that and asks again, up to two times. If they say no, Relay ends the call and keeps nothing they said. That call uses no minutes.
 3. Keep the page open to read the conversation as it happens, or come back later for the result.
 
 There is a short pause before each answer. While Relay uses Twilio's free trial, a call has at most 9 turns for Relay, so keep the task simple. With an upgraded account it has 40. Every call ends after 10 minutes.
 
 On a computer, choose **Tell me when it ends** to do something else meanwhile. Keep Relay's page open.
 
-If nobody answers, or Relay recognizes voicemail, you get your credit back. **Try again** makes a new plan with the same details.
+If nobody answers, or Relay recognizes voicemail, the call uses no minutes. **Try again** makes a new plan with the same details.
 
 If someone tells Relay not to call again, Relay can't call that number anymore, from any account.
 
@@ -109,7 +109,7 @@ With the phone app, your own phone makes the call:
 - If the phone is locked, the call starts by itself. If you're using the phone, tap Relay's notification.
 - If you're on another call, Relay waits.
 
-A call that is more than 30 minutes late isn't made, and the plan says why. A credit is used only when the call starts.
+A call that is more than 30 minutes late isn't made, and the plan says why. Minutes are used only when someone talks with Relay.
 
 ### Choose Relay's voice
 
@@ -125,7 +125,7 @@ One-click calls from Relay's own number use the closest Google voice. The phone 
 
 This is a test for approved accounts, so most people don't see it. It works on the website, not in the phone apps.
 
-1. Open **Relay's voice**. Under **Your own voice**, read the box and check it.
+1. Open **Relay's voice**. Under **Your own voice**, read the box and check it. If it says **Coming soon**, your account can't use it yet.
 2. Press **Record my voice**, then **Start recording**. Read the whole text aloud in a quiet place, the way you talk on the phone. It takes about a minute.
 3. Press **I'm done reading**. Relay checks that you said today's five words, and ElevenLabs makes the copy.
 4. Press **Hear your voice**, then **Use this voice**.
@@ -143,7 +143,7 @@ This is new and still being tested. It needs an Android phone with the test app 
 3. Choose the green **Call now** button. The first time, the app asks whether to connect this phone to your account. After that, one press starts the call.
 4. Relay waits for a hello, talks, and hangs up. The page shows the conversation and the summary.
 
-If Relay recognizes voicemail, it leaves no message and you get your credit back. Many phones send unknown callers straight to voicemail, so ask people you know to save your number. If their phone asks who is calling, Relay says it's an AI calling for you and why, then waits for them to pick up.
+If Relay recognizes voicemail, it leaves no message. Many phones send unknown callers straight to voicemail, so ask people you know to save your number. If their phone asks who is calling, Relay says it's an AI calling for you and why, then waits for them to pick up.
 
 To change the voice, press **Choose Relay's voice** in the app and tap a name to hear it. Then press **Use this voice**. The first time, it downloads about 65 MB, so use Wi-Fi. A voice chosen in the app counts only on that phone. Choose **The voice I chose on Relay's website** to follow the website again. If the phone is too busy to make the voice in time, its own voice takes over for the rest of the call.
 
@@ -155,9 +155,9 @@ If people can't hear Relay, do a sound check with someone you know:
 
 1. In Relay Phone, tick the sound check box. Then start a call to that person from the website as usual.
 2. Relay says up to four numbers, each sent in another way. Ask the person which numbers they heard.
-3. Open Relay Phone and choose the clearest one. Relay uses it for every call from then on. The website shows a sound check as "Nobody answered" and returns the credit.
+3. Open Relay Phone and choose the clearest one. Relay uses it for every call from then on. The website shows a sound check as "Nobody answered".
 
-Relay normally turns off your phone's microphone during the call, so the other person hears only Relay. If the sound check picks number two or three, your microphone stays on. If the call never started, choose **The call didn't happen** to get your credit back.
+Relay normally turns off your phone's microphone during the call, so the other person hears only Relay. If the sound check picks number two or three, your microphone stays on. If the call never started, choose **The call didn't happen**.
 
 If the page says that Relay's own number will call, this browser doesn't know about the app. Open **Other ways to call** and choose **Call with the Relay Phone app** instead. The website remembers it from then on.
 
@@ -166,7 +166,7 @@ If the page says that Relay's own number will call, this browser doesn't know ab
 This works for every account and every number. The other person sees your own number, and your phone plan's prices apply. You need a computer connected to your phone, for example with Phone Link on Windows. Use Chrome or Edge.
 
 1. Open **Other ways to call** and choose **Call from my phone**, then **Call** and the number. The app connected to your phone opens. Start the call there and keep its sound on the computer.
-2. When they answer, choose **They answered**. Then stay quiet, because Relay does the talking. If nobody answers, choose **Nobody answered** to get your credit back.
+2. When they answer, choose **They answered**. Then stay quiet, because Relay does the talking. If nobody answers, choose **Nobody answered**.
 3. When Relay says goodbye, hang up on your phone.
 
 Keep your phone near the computer. This way of calling is new, and some computers filter out the sound of their own speakers, so ask the other person whether they can hear Relay.
@@ -186,21 +186,29 @@ The result appears in the chat: the outcome, what happened, key details and what
 
 AI can make mistakes. Check important dates and prices against the transcript.
 
-## Buy credits
+## Minutes and Relay Plus
 
-1. Choose your credits in the menu, then **Buy for $5**.
+Real calls from Relay's number use minutes. Relay counts from when someone picks up and rounds up, so a call of 2 minutes and 10 seconds uses 3. A call that doesn't go through uses none. Practice calls and calls from your own phone are free, up to 10 a day together.
+
+Your minutes are at the bottom of the menu. Choose them to see your plan and past payments.
+
+**Relay Plus** costs $9.99 a month for 100 minutes, about 50 short calls. Minutes you don't use stay for one more month. It isn't open to everyone yet. To stop, choose **Cancel my plan**: it works until the paid month ends.
+
+To buy 30 extra minutes, which don't expire:
+
+1. Choose your minutes in the menu, then **Buy for $5**.
 2. Stripe is in test mode, so no real money moves. Use card `4242 4242 4242 4242`, any future date, any CVC and any ZIP code.
-3. You return to Relay, and 10 credits appear within a few seconds.
+3. You return to Relay, and the minutes appear within a few seconds.
 
 ## Get your own Relay number
 
 Your own US number for Relay's calls, for $5 a month. Your phone isn't used, and people don't see your real number. It isn't open to everyone yet: if you see **Coming soon**, you can still call from Relay's shared number or from your own phone.
 
-1. Choose your credits in the menu.
+1. Choose your minutes in the menu.
 2. Under **Your own Relay number**, type an area code if you want one.
 3. Choose **Get a number for $5 a month** and pay. Your number appears within a few seconds.
 
-From then on, the people Relay calls for you see this number. Each call still uses 1 credit. If someone calls it back, they hear that it belongs to Relay and that nobody can answer.
+From then on, the people Relay calls for you see this number. Calls still use your minutes. If someone calls it back, they hear that it belongs to Relay and that nobody can answer.
 
 To stop paying, choose **Stop at the end of the month**. You keep the number until then.
 

@@ -3,7 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { pretend, signIn } from "./pretend";
 
 const TEXT = ["This is my own voice, and I let Relay make a copy of it for my calls. Today's words are amber, harbor, tiger, window, garden.", "Hi, how are you?"];
-const profile = () => ({ user_id: "u1", full_name: "Dana", credits: 3, voice: null as string | null, agreed_at: "2026-12-23T00:00:00Z" });
+const profile = () => ({ user_id: "u1", full_name: "Dana", minutes: 10, plans: null, voice: null as string | null, agreed_at: "2026-12-23T00:00:00Z" });
 
 /** A pretend microphone. `released` says that it was turned off again. */
 const microphone = (page: Page, allowed = true) => page.addInitScript((ok) => {
@@ -79,7 +79,7 @@ test("a refused recording says why and needs a new text, and Cancel turns the mi
   expect(await released(page)).toBe(2);
 });
 
-test("without permission for the microphone it says so, and other accounts don't see any of it", async ({ page }) => {
+test("without permission for the microphone it says so, and other accounts can't record", async ({ page }) => {
   let open = true;
   await microphone(page, false);
   await pretend(page, { "own-voice": (body) => (body.action === "status" ? { open, made: false } : { text: TEXT }) });
@@ -94,5 +94,6 @@ test("without permission for the microphone it says so, and other accounts don't
   await page.reload();
   await asked;
   await expect(page.getByRole("heading", { name: "Female voices" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Your own voice" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Your own voice" })).toContainText("Coming soon.");
+  await expect(page.getByRole("button", { name: "Record my voice" })).toHaveCount(0);
 });

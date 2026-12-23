@@ -24,7 +24,7 @@ YOU STAY IN CONTROL
 - Relay says it's an AI at the start of every call.
 - Try it first in a practice call. Nobody's phone rings.
 - Schedule a call for later, and get a reminder to see how it went.
-- If a call doesn't go through, you get your credit back.
+- If a call doesn't go through, it uses no minutes.
 - Delete a chat, a call or your whole account at any time.
 
 Relay calls US numbers. It doesn't make sales calls, surveys or debt collection calls, and it's not for emergencies. AI can make mistakes, so check anything important. For people 18 and older.

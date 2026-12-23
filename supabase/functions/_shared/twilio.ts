@@ -70,8 +70,8 @@ export async function dial(keys: TwilioKeys, to: string, url: string, fetcher: t
   console.error("Twilio error", response.status, reply.code, reply.message);
   throw new UserError(
     reply.code === 21219 || reply.code === 21608
-      ? "Twilio's free trial can only call numbers verified in its console. Your credit was returned."
-      : "The phone service couldn't start the call. Your credit was returned.",
+      ? "Twilio's free trial can only call numbers verified in its console. No minutes were used."
+      : "The phone service couldn't start the call. No minutes were used.",
     502,
   );
 }
@@ -127,14 +127,14 @@ const ENDED: Record<string, string> = {
   canceled: "The call was canceled.",
 };
 
-/** Says whether a call has ended, and why nobody talked if that's what happened. */
+/** Says whether a call has ended, how long it was after someone picked up, and why nobody talked if that's what happened. */
 export async function readCall(keys: TwilioKeys, id: string, fetcher: typeof fetch = fetch) {
   const response = await fetcher(`${calls(keys.sid ?? "")}/${encodeURIComponent(id)}.json`, {
     headers: login(keys), signal: AbortSignal.timeout(30_000),
   });
   if (!response.ok) throw new UserError("Couldn't check on the call. Relay will try again.", 502);
-  const { status } = await response.json();
-  return { ended: status in ENDED, noAnswer: ENDED[status] ?? "" };
+  const { status, duration } = await response.json();
+  return { ended: status in ENDED, noAnswer: ENDED[status] ?? "", seconds: Number(duration) || 0 };
 }
 
 const escapeXml = (text: string) =>

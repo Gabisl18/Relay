@@ -39,6 +39,11 @@ Newest first. Each release is a Git tag.
 - Relay reacts to what people say before it goes on, also while it waits for a yes to written notes.
 - The website no longer forgets the phone app when the app doesn't open once. Before, the next calls went through Twilio.
 - Relay answers faster on real calls. When the AI is slow, it asks a second time and uses the first answer.
+- Minutes instead of credits. Real calls use whole minutes, and practice calls are free, up to 10 a day.
+- Being tested, in Stripe's test mode: Relay Plus, 100 minutes a month for $9.99, with one button to cancel.
+- A call is finished and summarized even when you close its page.
+- In the light look, the message box has the menu's green.
+- **Your own voice** is shown to everyone, and says what is missing before it opens.
 
 ## v1.0-finalProjectSubmission (December 22, 2026)
 

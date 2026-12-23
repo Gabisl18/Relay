@@ -20,7 +20,7 @@ const FACTS = [
   ["It always says it's an AI", "That's the first thing the other person hears, on every call."],
   ["Every call follows its own rules", "The plan shows what's allowed, based on what the call is for and which state it likely goes to. Where the law is strict, Relay asks before it takes notes."],
   ["You can practice first", "In a practice call nobody's phone rings, so you can see how Relay handles it."],
-  ["If a call doesn't go through, you get your credit back", "One call uses one credit, and a failed call returns it."],
+  ["If a call doesn't go through, it uses no minutes", "You start with 10 free minutes. They count only when someone talks with Relay, and practice calls are free."],
 ];
 
 export default function Home() {
@@ -65,7 +65,7 @@ export default function Home() {
           <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Ideas">
             {IDEAS.map(([title, text]) => <button key={title} type="button" className="chip !border-white/40 hover:!bg-white/10" onClick={() => { setWords(text); input.current?.focus(); }}>{title}</button>)}
           </div>
-          <p className="mt-5 text-sm text-white/80">Your first 3 calls are free. Relay always says it&apos;s an AI.</p>
+          <p className="mt-5 text-sm text-white/80">10 free minutes to start. Relay always says it&apos;s an AI.</p>
           {error && <div ref={notice} className="mt-6 rounded-lg bg-paper text-ink"><Notice>{error}</Notice></div>}
         </div>
       </section>
@@ -116,9 +116,9 @@ export default function Home() {
       {!IN_APP && <section id="price" className="mx-auto max-w-5xl px-4 pb-14 md:pb-20">
         <div className="flex flex-col items-start justify-between gap-7 rounded-2xl border border-line bg-wash p-6 md:flex-row md:items-center md:p-9">
           <div>
-            <h2 className="text-3xl tracking-tight text-balance">3 calls free, then $5 for 10</h2>
+            <h2 className="text-3xl tracking-tight text-balance">10 minutes free, then $9.99 a month</h2>
             <p className="mt-2 max-w-xl text-soft">
-              You pay once for calls. Your own Relay number will be an optional $5 a month. Relay is still being tested: payments don&apos;t charge real money, and real calls have daily limits.
+              Relay Plus will have 100 minutes a month, about 50 short calls. You can also buy 30 minutes once for $5. Practice calls are free. Relay is still being tested: payments don&apos;t charge real money, and real calls have daily limits.
             </p>
           </div>
           <button className="btn shrink-0" onClick={() => start()}>Continue with Google</button>

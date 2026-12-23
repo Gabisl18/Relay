@@ -1,5 +1,6 @@
 // Sets or cancels the time of a planned call. The user's press here is the yes for that call at that time.
 import { checkNotBlocked } from "../_shared/blocked.ts";
+import { freshenPlan } from "../_shared/plan.ts";
 import { UserError } from "../_shared/rules.ts";
 import { MAX_SCHEDULED, readTime } from "../_shared/schedule.ts";
 import { appKey, googleEmail, must, ownCall, realCallNumber, serveUser } from "../_shared/server.ts";
@@ -23,8 +24,10 @@ serveUser(async ({ user, db, body }) => {
   else realCallNumber(call, body.personAgreed);
   await checkNotBlocked(db, call.phone_number);
   const time = readTime(body.at);
-  const { credits } = must(await db.from("profiles").select("credits").eq("user_id", user.id).single())!;
-  if (!credits) throw new UserError("You're out of call credits. Buy more to continue.", 402);
+  if (body.way === "relay") {
+    await freshenPlan(db, user.id);
+    if (!must(await db.rpc("minutes_left", { p_user: user.id }))) throw new UserError("You're out of minutes. Practice calls are still free.", 402);
+  }
   const { count, error } = await db.from("calls").select("call_id", { count: "exact", head: true })
     .eq("user_id", user.id).eq("status", "planned").not("scheduled_at", "is", null).neq("call_id", call.call_id);
   if (error) throw new Error(error.message);

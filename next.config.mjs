@@ -6,6 +6,7 @@ export default {
   turbopack: { root: import.meta.dirname },
   ...(phone ? { output: "export", distDir: ".next-phone" } : {
     poweredByHeader: false,
+    redirects: async () => [{ source: "/credits", destination: "/plan", permanent: true }], // The page's address until December 2026.
     // Other sites can't show Relay inside theirs to trick someone into pressing a call button, and only Relay's own pages may ask for the microphone.
     headers: async () => [{ source: "/:path*", headers: [
       { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },

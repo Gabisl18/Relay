@@ -38,7 +38,7 @@ Relay is for people who want to check a call before it happens, including calls 
 | # | Requirement |
 |---|---|
 | R1 | A visitor can sign in with their Google account. |
-| R2 | A new user gets 3 free call credits. |
+| R2 | A new user gets 10 free minutes for real calls. |
 | R3 | A signed-in user can tell Relay about a call in a chat, or start from an example. Relay works out the kind of call and asks for what it needs to finish without the user: the goal, a backup, limits and the person's state. It can be any kind of call, except one that harasses or deceives someone, or an emergency. |
 | R4 | When Relay knows enough, a call plan appears in the chat. The user sees all of it before the call and can ask for changes. |
 | R5 | Every call opens with a sentence saying it is an AI calling on behalf of the user. |
@@ -46,8 +46,8 @@ Relay is for people who want to check a call before it happens, including calls 
 | R7 | A user can start a real call to any number from their own phone, after confirming it. A user can also have Relay call a US number from Relay's own number, within daily limits. |
 | R8 | After a call, the user sees the outcome, a summary, key details, next steps and the transcript. |
 | R9 | Relay creates a PDF report of each finished call, stored privately, that the user can download. |
-| R10 | Each call uses 1 credit. If a call fails, the credit is returned. |
-| R11 | A user can buy 10 credits for $5 with Stripe (test mode). |
+| R10 | A call from Relay's number uses whole minutes, counted from when someone picks up. A call that fails uses none. Practice calls are free, up to 10 a day. |
+| R11 | A user can buy 30 minutes for $5, or pay $9.99 a month for 100 minutes and cancel at any time, with Stripe (test mode). |
 | R17 | A user can pay $5 a month (test mode) for their own US number, which only their Relay calls use, and stop at the end of any month. |
 | R12 | A user sees only their own chats, calls, reports and payments, and can delete a call and its report. |
 | R13 | Relay refuses messages that contain a card number or Social Security number. |
@@ -67,16 +67,16 @@ Relay is for people who want to check a call before it happens, including calls 
 
 ## How Relay makes money
 
-Relay sells call credits: 3 free, then 10 for $5, which is $0.50 a call. Credits aren't a subscription, because most people don't need calls made every month. A user who doesn't want to call from their own phone can add their own Relay number for $5 a month. Twilio charges us $1.15 a month for it, and we keep about $3.40 after that and Stripe's fee.
+Relay sells minutes: 10 free, then Relay Plus with 100 a month for $9.99, or 30 extra ones for $5. See [spec 024](specs/024-minutes-and-monthly-plan.md). A user who doesn't want to call from their own phone can add their own Relay number for $5 a month. Twilio charges us $1.15 a month for it, and we keep about $3.40 after that and Stripe's fee.
 
-Each real call has costs: phone minutes and AI use. Those haven't been measured yet, so the price is a starting point. From public prices we estimate $0.22 for a 3-minute call and $0.73 for 30 minutes on hold, and we keep about $0.46 of each $0.50 after Stripe's fee. Long calls would lose money, so charging by the minute is the likely next step. Measuring the cost per call comes before charging real money.
+Each real call has costs: phone minutes and AI use. Those haven't been measured yet, so the price is a starting point. From public prices we estimate 4 to 7.5 cents a minute, so a member who uses all 100 minutes leaves about $1.90 to $5.40 after Stripe's fee. Measuring the cost per call comes before charging real money.
 
 ## Plans for future versions
 
 1. **Connect your own phone number,** so people see it when Relay calls. Getting a new one inside Relay is built, and opens to everyone with real payments.
-2. **Pay by the minute,** so long holds don't lose money.
+2. **Hang up after a few minutes on hold,** so waiting doesn't use up someone's minutes.
 3. **A more natural voice,** chosen by comparing voices with real listeners.
 4. **Family profiles.** Save each family member's doctors and preferences, so "book Mom's cardiologist, mornings" is enough. Relay would show which details it will share before each call.
 5. **Supervised pilot.** Make 100 test calls to businesses that agreed to take part, and open up only when at least 90% finish the task without help.
 6. **Listen live.** Let the user hear a call as it happens and stop it.
-7. **Apps in the App Store and Google Play.** They are built. They wait for the store accounts, paid Twilio and a way to buy credits in the app.
+7. **Apps in the App Store and Google Play.** They are built. They wait for the store accounts, paid Twilio and a way to buy minutes in the app.

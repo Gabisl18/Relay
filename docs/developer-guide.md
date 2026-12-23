@@ -21,7 +21,7 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 1. **Chat.** `chat` checks the message, counts it toward the daily limit, and sends the AI the last 30 messages with the results of any calls. The AI returns a reply, the kind of call, the details it has, up to three suggested answers, and whether it knows enough. The details are saved in `chats.brief`, which the page shows. If the AI wants to plan after the first message without a backup or limits, code asks for them first.
 2. **Plan.** When it does, `chat` asks the AI for a reason, instructions and a purpose from a fixed list, and saves a call with status `planned`. A phone number is kept only if the user typed it, so the AI can't make one up. Code also checks it (`phoneIn`), and asks again if a digit is missing. Code, not AI, adds the opening sentence, the user's goal, backup and limits, and the safety rules. The AI names the purpose in both steps, and the one with the stricter rules counts.
 3. **Confirm.** The user reads the plan and chooses a practice or real call.
-4. **Call.** `place-call` checks permission, then the database takes one credit and sets the status to `calling` in a single step.
+4. **Call.** `place-call` checks permission, then the database checks that the user has a minute left and sets the status to `calling` in a single step. Practice calls and calls from the user's own phone have a daily limit instead.
    - Practice: the AI writes both sides, and the function finishes the call.
    - Practice with the user: `talk` runs instead of `place-call`. The browser turns speech into text and reads Relay's words aloud. `talk` saves each turn and asks the AI for the next words, the same way as a real call. Approved accounts can try the live voice here: the browser then connects to Google itself (`lib/live-call.ts`). See [spec 014](specs/014-live-voice-in-practice.md).
    - Real, from the user's phone: `talk` again, after `realCallNumber` checks the purpose and the person's yes. The page opens a `tel:` link, the user's phone makes the call, and the browser listens and speaks through the computer. These calls have the mode `real` and no `phone_call_id`.
@@ -32,15 +32,15 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
    - With the live voice on a website call (a test): after a yes, `call-turn` tells Twilio to send the call's sound to the bridge in `bridge/`. The bridge gets a key for one conversation from `call-live`, passes the sound to Google and back, and saves the words through `call-live`. When it's done, Twilio asks `call-turn` again, which hangs up or goes on the older way. See [spec 011](specs/011-live-voice-on-website-calls.md).
    - From the user's own Relay number: the same as above, but `place-call` tells Twilio to show the number in `relay_numbers`.
    - All live calls: `takeTurn` handles each exchange. Where `rulesFor` says to ask first, it saves `(not saved)` in place of the other person's words until they agree to notes. The AI judges whether they agreed, and code decides what to keep. When an answer is unclear, such as "Who is this?", Relay reacts to it and asks again. The reaction isn't saved either, because it can show what they said. After three unclear answers, or any no, it says goodbye and erases what they said.
-5. **Finish.** `endCall` returns the credit if nobody talked or agreed to notes. Otherwise `finishCall` asks the AI for a summary, builds the PDF, stores it, and sets the status to `completed`.
-6. **If anything fails,** `fail_call` sets the status to `failed` and returns the credit.
+5. **Finish.** `endCall` marks the call failed if nobody talked or agreed to notes. Otherwise `finishCall` asks the AI for a summary, builds the PDF, stores it, and sets the status to `completed`. In the same step the database takes the minutes that Twilio reports. If no page is open, `run-scheduled` does this after 11 minutes.
+6. **If anything fails,** `fail_call` sets the status to `failed`. It uses no minutes.
 
 ## Code map
 
 | Folder | Holds |
 |---|---|
-| `app/` | The pages: home, `dashboard` (a new chat), `chats/[id]`, `calls`, `calls/[id]`, `voice`, `credits`, `help`, `settings`, `delete-account`, `privacy`, `terms` |
-| `components/` | Shared parts. `Shell` is the frame around every page: the green `Menu` for people who signed in, and the `Header` and footer for visitors. `ChatBox` is the chat, `CallView` is a call in the chat or on its own page, `CallList` is the list of calls, `TalkingScreen` covers the page while the user talks with Relay, `NumberChoices` is the businesses Google found, on the plan, `TalkCall` is a call that the browser listens to and speaks on, `Transcript` shows what was said and reads it aloud, `HowItWorks` is the three steps, `CallGuide` is the explanations under a new chat, `RelayNumber` is the monthly number, `VoiceChoice` is the list of voices, `Consent` asks for a yes before the AI is used, `ReportProblem` sends a report, `Main` sets the page width and shows the footer, and `AccountProvider` signs people in and knows their credits |
+| `app/` | The pages: home, `dashboard` (a new chat), `chats/[id]`, `calls`, `calls/[id]`, `voice`, `plan`, `help`, `settings`, `delete-account`, `privacy`, `terms` |
+| `components/` | Shared parts. `Shell` is the frame around every page: the green `Menu` for people who signed in, and the `Header` and footer for visitors. `ChatBox` is the chat, `CallView` is a call in the chat or on its own page, `CallList` is the list of calls, `TalkingScreen` covers the page while the user talks with Relay, `NumberChoices` is the businesses Google found, on the plan, `TalkCall` is a call that the browser listens to and speaks on, `Transcript` shows what was said and reads it aloud, `HowItWorks` is the three steps, `CallGuide` is the explanations under a new chat, `RelayNumber` is the monthly number, `VoiceChoice` is the list of voices, `Consent` asks for a yes before the AI is used, `ReportProblem` sends a report, `Main` sets the page width and shows the footer, and `AccountProvider` signs people in and knows their minutes |
 | `lib/` | The Supabase connection, the types, `speech.ts`, which plays voices and listens, `use-talking.ts`, which takes turns with the user in the chat, `contacts.ts`, which finds a person in the phone's contacts, `human-voice.ts`, which makes the voice the user chose, `interrupt.ts`, which notices when someone talks over Relay, `live-call.ts`, the live voice in practice calls, `calendar.ts`, which makes the calendar file, `theme.ts`, which keeps the choice of light or dark, `store-app.ts`, what differs in the store apps, and `page-id.ts`, which call or chat a page shows |
 | `supabase/migrations/` | Tables, security rules and database functions, in order |
 | `supabase/functions/` | One folder per Edge Function |
@@ -59,7 +59,7 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 | `repeat-call` | Makes a new plan from a call that ended. It calls nobody | Its owner. Counts toward the 200 messages a day |
 | `place-call` | Runs a planned call | Its owner. Real calls need a Google account and stay inside the daily limits, or need an approved email and number while `REAL_CALLS_PER_DAY` isn't set |
 | `schedule-call` | Sets or cancels the time of a planned call, after the same checks as a call now | Its owner |
-| `run-scheduled` | Starts the scheduled calls that are due from Relay's number | Anyone, normally the database's timer. It takes no input, and each call starts once |
+| `run-scheduled` | Starts the scheduled calls that are due from Relay's number, and closes calls that ended while nobody had their page open | Anyone, normally the database's timer. It takes no input, and each call starts once |
 | `check-call` | Checks a call in progress | Its owner |
 | `talk` | Starts, continues and ends a call where the browser listens and speaks: practice with the user, or a real call from the user's phone | Its owner |
 | `speak` | Reads one line of a call aloud, up to 200 lines a day per user | Its owner |
@@ -68,33 +68,35 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 | `call-live` | Makes the key for the live voice on a website call and saves its words | The sound bridge, proved by a secret key for that one call |
 | `phone-call` | The plan, Relay's next words and the end of a call that the phone app makes. Starts the app's scheduled call at its time. Makes the key for the live voice and saves its words | The app, proved by a secret key for that one call |
 | `create-checkout` | Opens Stripe Checkout | A signed-in user |
+| `monthly-plan` | Opens Stripe Checkout for Relay Plus, stops it or keeps it | A signed-in user. Starting one needs an approved email |
 | `rent-number` | Opens Stripe Checkout for a monthly Relay number, stops it or keeps it | A signed-in user. Starting one needs an approved email and `RELAY_NUMBERS_LIMIT` |
 | `choose-voice` | Saves the user's choice of voice, if it's on our list | A signed-in user |
 | `own-voice` | Gives the user a text to read, checks the recording, makes the copy at ElevenLabs, plays a sample and deletes it | A signed-in user, for their own voice. Making one needs an approved email and `ELEVENLABS_API_KEY` |
 | `account` | Saves that the user agreed to how the AI is used, saves a report, up to 20 a day, and deletes the account | A signed-in user, for their own account |
-| `stripe-webhook` | Adds paid credits. Gets a paid number from Twilio, and gives it back when the subscription ends | Stripe only, proved by its signature |
+| `stripe-webhook` | Adds paid minutes, once for each payment. Gets a paid number from Twilio, and gives it back when the subscription ends | Stripe only, proved by its signature |
 
 ## Database
 
 | Table | One row is | The browser may |
 |---|---|---|
-| `profiles` | A user: name, credits, chosen voice and when they agreed to how the AI is used | Read its own |
+| `profiles` | A user: name, minutes that don't expire, chosen voice and when they agreed to how the AI is used | Read its own |
 | `calls` | A call: task, plan, phone number and where it came from (`number_source`: typed or lookup), Google's matches (`number_choices`), status, scheduled time (`scheduled_at`) and who makes it then (`scheduled_way`), result, what it booked (`event`), transcript | Read its own. Delete its own unless it is in progress |
+| `plans` | A user's Relay Plus: minutes from this month and last month, and when the paid month ends | Read its own, without the Stripe ID |
 | `blocked_numbers` | A number whose owner asked Relay not to call again | Nothing |
 | `chats` | A conversation, its title, whether it's pinned and what Relay has understood | Read and delete its own, and change the title and the pin |
 | `messages` | One message in a chat, with its call plan if it has one | Read its own |
-| `payments` | A paid checkout | Read its own |
-| `ai_usage` | One user's messages and voice lines on one day | Nothing |
+| `payments` | A paid checkout or monthly invoice | Read its own |
+| `ai_usage` | One user's messages, voice lines and free calls on one day | Nothing |
 | `phone_call_log` | One call that Relay's phone account paid for, kept even if the call is deleted | Nothing |
 | `relay_numbers` | A phone number that a user pays for monthly | Read its own, without the Stripe and Twilio IDs |
 | `own_voices` | ElevenLabs' ID of a user's copied voice, the words to say in the next recording and today's tries. It must be empty before an account can be deleted | Nothing |
 | `reports` | A problem that a user wrote to us about, with the call or chat | Nothing |
-| `former_users` | A deleted account: a fingerprint of its email address and the credits left | Nothing |
+| `former_users` | A deleted account: a fingerprint of its email address and the minutes left | Nothing |
 | `call_templates` | An example call | Read, when signed in |
 
 `calls`, `chats`, `messages`, `payments` and `ai_usage` each have a `user_id` that points at `profiles`, and `profiles.user_id` points at Supabase's `auth.users`. Deleting a user deletes their rows, but `phone_call_log` keeps the numbers called without the user, so the limits still count. Deleting a chat deletes its messages but keeps its calls.
 
-The browser can't insert or update anything. It could otherwise set its own credits, or write a message that looks like it came from Relay.
+The browser can't insert or update anything. It could otherwise set its own minutes, or write a message that looks like it came from Relay.
 
 PDF reports are in the private `call-reports` bucket as `USER_ID/CALL_ID.pdf`. A user can read and delete only files in their own folder. Downloads use a link that works for 60 seconds.
 
@@ -106,9 +108,12 @@ These database functions do a check and a change together, so two requests at on
 | `claim_voice` | Counts a line read aloud, or refuses at the daily limit |
 | `claim_phone_call` | Counts a real call, or says which limit it would break |
 | `claim_due_calls` | Takes the scheduled calls that Relay's number must make now, once each, and drops the ones that are more than 30 minutes late |
-| `start_call` | Takes a credit and starts the call |
-| `fail_call` | Marks a call failed and returns the credit, once |
-| `add_paid_credits` | Adds paid credits, once per payment |
+| `start_call` | Starts a call if the user has a minute left, or a free call left today |
+| `fail_call` | Marks a call failed |
+| `charge_minutes` | Runs by itself when a call is completed, and takes its minutes |
+| `minutes_left` | Adds up the plan's minutes and the extra ones |
+| `renew_plan` | Adds a paid month, once per invoice |
+| `add_paid_minutes` | Adds extra minutes, once per payment |
 | `delete_account` | Deletes a user and everything of theirs, but not during a call |
 
 ## Security
@@ -121,7 +126,7 @@ These database functions do a check and a change together, so two requests at on
 | The AI hides that it's an AI | Code writes the opening sentence and adds the rules to every call |
 | A call breaks a recording or sales-call law | `calling-rules.ts` refuses real calls for sales, surveys and debt, and asks before notes where the law may need it. It looks only at the state of the number called, not the user's own state, and no lawyer has checked it |
 | Instructions hidden in a task or said on the call | The fixed rules come last and say they win. The AI can only talk: it can't reach the database or pay. Prompt injection can't be ruled out completely |
-| A user changes their credits or the price | The browser has no write access, and the price is in `rules.ts` on the server |
+| A user changes their minutes or the price | The browser has no write access, and the price is in `rules.ts` on the server |
 | Someone gets numbers that cost the owner money | Only approved accounts can get one while payments are in test mode, `RELAY_NUMBERS_LIMIT` caps the whole site, and each user can have one |
 | A fake payment message | The webhook checks Stripe's signature |
 | Someone fakes what was said on a call | `call-turn` needs that call's secret key and works only while the call is going |
@@ -129,8 +134,8 @@ These database functions do a check and a change together, so two requests at on
 | Someone connects to the sound bridge | It gives nothing without the secret of a call that is going on now, and each call can use it once. It holds no lasting keys |
 | A scheduled call starts twice, or long after its time | The database gives out each due call once, and refuses calls that are more than 30 minutes late |
 | Another website makes the user's phone dial | The app takes a call only with a key from Relay's server, and asks before it works for a new account |
-| Someone makes new accounts for free calls | A deleted account that comes back gets its old credits. Another Google account still gets 3 |
-| High AI costs | 200 messages and 200 voice lines a day per user, and each call costs a credit. `speak` takes a line number, not words, so nobody can use it to read other text |
+| Someone makes new accounts for free calls | A deleted account that comes back gets its old minutes. Another Google account still gets 10 |
+| High AI costs | 200 messages and 200 voice lines a day per user, and 10 free calls a day. `speak` takes a line number, not words, so nobody can use it to read other text |
 | Card or Social Security numbers in a message | The server refuses them |
 
 Before Relay has real users or real payments, a security professional should review it.
@@ -147,7 +152,7 @@ Before Relay has real users or real payments, a security professional should rev
 - **2026-12-23: phone numbers come from the user or from Google, never from the AI.** An AI asked for a number may make up one that looks real, and Relay would call a stranger. With no number, Relay searches Google Places and the user chooses the match; the AI only writes the search words. We chose Google Places because it has the most complete business numbers and uses the Google Cloud project we already have. OpenStreetMap is free, but often has no phone number.
 - **2026-12-23: migration 10 sorts before 1.** The Supabase CLI orders migrations by file name as text, so no number after 9 sorts last. `10_number_lookup.sql` only adds columns, so its place doesn't matter, but `db push` on an existing project may need `--include-all` once. A later change could switch to timestamp names.
 - **2026-12-22: a monthly price for a user's own Relay number.** Twilio charges us $1.15 a month for each number, so one payment can't cover it. We rent it from our own Twilio account, so the user doesn't need one. The number is rented after the payment, with a label made from the subscription. If anything stops halfway, the next try finds that number instead of renting another. If there's no number to give, the user gets the money back.
-- **2026-12-22: limits instead of an approved list.** Approving every number by hand can't work for a real product. Payments are still in test mode, so credits alone don't limit the cost, and the site has its own daily limit.
+- **2026-12-22: limits instead of an approved list.** Approving every number by hand can't work for a real product. Payments are still in test mode, so minutes alone don't limit the cost, and the site has its own daily limit.
 - **2026-12-22: Relay's own call is the main button, and takes one click.** We tried a call from a user's phone. The call went through, but Relay received none of the other person's words. It also needed two devices and several clicks. A call through a phone company needs neither, and it worked on the first real call. The user has already read the plan, so there is no second question. A call to a person still needs the box checked first.
 - **2026-12-22: an Android app that replaces Twilio for the user's own phone.** Normal apps can't use a call's sound, so the app gets that permission from Shizuku. Speech and voice run on the phone, which is free. The AI and every rule stay on the server. Google Play doesn't allow this method, so a version for many people would still need a phone company.
 - **2026-12-22: calls from the user's own phone, without Twilio.** A website can't make a phone dial by itself, but it can open a `tel:` link in an app that is connected to the phone, and then talk through the computer. We chose this because it needs nothing new to install. [agent-bluetooth](https://github.com/Hormold/agent-bluetooth) connects a phone directly over Bluetooth, but runs only on Mac and Linux. The server can't see whether the number dialed is the one it approved, because the phone makes the call.
@@ -165,6 +170,7 @@ Before Relay has real users or real payments, a security professional should rev
 - **2026-12-22: a chat instead of a form.** People describe calls in their own words and forget details, so Relay asks. The AI only prepares: starting a call always takes a button press, so a misread message can't dial anyone.
 - **2026-12-22: practice calls.** Anyone can try the whole app without a phone account and without calling anybody. They are labeled as practice on the page and in the PDF.
 - **2026-12-22: credits instead of a subscription.** A one-time purchase suits people who need a few calls. It also needs only one Stripe event. Only the optional Relay number is monthly.
+- **2026-12-23: minutes and a monthly plan, instead of credits.** This replaces the decision above. Relay's costs follow the minutes, and people who call often don't want to keep buying credits. [Spec 024](specs/024-minutes-and-monthly-plan.md) has the numbers.
 - **2026-12-22: Edge Functions instead of a Python server.** The first Relay was a Python program. Moving its rules to TypeScript keeps everything on Supabase and Vercel.
 - **2026-12-22: Google Gemini, with OpenAI supported.** The team couldn't pay for OpenAI, so the live app uses `gemini-3.1-flash-lite`. If an `OPENAI_API_KEY` is set, the functions use OpenAI's `gpt-4o-mini` instead, with no code change.
 - **2026-12-22: the app creates PDFs.** Users can send a report to family, and no user uploads need checking.

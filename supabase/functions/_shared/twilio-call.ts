@@ -3,8 +3,8 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { checkNotBlocked } from "./blocked.ts";
 import { isUsNumber } from "./calling-rules.ts";
 import { chooseOwnVoice } from "./own-voice.ts";
-import { CALL_LIMITS, checkRealCall, isOwner, OWNER_CALL_LIMITS, UserError } from "./rules.ts";
-import { env, must, realCallNumber, twilioKeys } from "./server.ts";
+import { CALL_LIMITS, checkRealCall, FREE_CALLS, isOwner, OWNER_CALL_LIMITS, UserError } from "./rules.ts";
+import { env, googleEmail, must, realCallNumber, twilioKeys } from "./server.ts";
 import { dial, turnUrl } from "./twilio.ts";
 
 const LIMITS: Record<string, string> = {
@@ -29,15 +29,21 @@ export function checkTwilioCall(call: Record<string, any>, email: string | undef
   return { number, siteLimit, twilio, limits: isOwner(email, env("REAL_CALLER_EMAILS")) ? OWNER_CALL_LIMITS : CALL_LIMITS };
 }
 
-/** Moves the call from planned to calling, and takes its credit. Every call starts here, so nobody who asked for no more calls gets one. */
-export async function startCall(db: SupabaseClient, call: Record<string, any>, mode: "practice" | "real") {
+/** Moves the call from planned to calling. `billed` calls go through Relay's phone account and use minutes. Every call starts here, so nobody who asked for no more calls gets one. */
+export async function startCall(db: SupabaseClient, call: Record<string, any>, mode: "practice" | "real", billed = false) {
   if (mode === "real") await checkNotBlocked(db, call.phone_number);
-  const started = must(await db.rpc("start_call", { p_user: call.user_id, p_call: call.call_id, p_mode: mode }));
-  if (started === "no_credits") throw new UserError("You're out of call credits. Buy more to continue.", 402);
+  let freeLimit = FREE_CALLS.user;
+  if (!billed) {
+    const { data } = await db.auth.admin.getUserById(call.user_id);
+    if (data.user && isOwner(googleEmail(data.user), env("REAL_CALLER_EMAILS"))) freeLimit = FREE_CALLS.owner;
+  }
+  const started = must(await db.rpc("start_call", { p_user: call.user_id, p_call: call.call_id, p_mode: mode, p_billed: billed, p_free_limit: freeLimit }));
+  if (started === "no_minutes") throw new UserError("You're out of minutes. Practice calls are still free.", 402);
+  if (started === "too_many") throw new UserError(`You've made ${freeLimit} free calls today. You can make more tomorrow.`, 429);
   if (started !== "ok") throw new UserError("This call has already been started.", 409);
 }
 
-/** Checks everything before a credit is spent, then dials. */
+/** Checks everything before the call starts, then dials. */
 export async function startTwilioCall(db: SupabaseClient, call: Record<string, any>, email: string | undefined, personAgreed: unknown) {
   const { number, siteLimit, twilio, limits } = checkTwilioCall(call, email, personAgreed);
   await checkNotBlocked(db, number); // Before it counts toward a limit.
@@ -53,7 +59,7 @@ export async function startTwilioCall(db: SupabaseClient, call: Record<string, a
   if (own && own !== number) twilio.from = own;
 
   await chooseOwnVoice(db, call);
-  await startCall(db, call, "real");
+  await startCall(db, call, "real", true);
   try {
     const phoneCallId = await dial(twilio, number, await turnUrl(env("SUPABASE_URL")!, twilio.token!, call.call_id, 0, undefined, true));
     must(await db.from("calls").update({ phone_call_id: phoneCallId, error: null }).eq("call_id", call.call_id));

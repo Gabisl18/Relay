@@ -10,7 +10,7 @@ const PROGRAM = `export const PhononTTS = { load: async ({ model, onProgress }) 
 
 test("a chosen voice is saved, downloaded, and then speaks on a practice call", async ({ page }) => {
   const sent: unknown[] = [];
-  const profile = { user_id: "u1", full_name: "Dana", credits: 3, voice: null as string | null, agreed_at: "2026-12-23T00:00:00Z" };
+  const profile = { user_id: "u1", full_name: "Dana", minutes: 10, plans: null, voice: null as string | null, agreed_at: "2026-12-23T00:00:00Z" };
   await page.route("**/phonon/index.js", (route) => route.fulfill({ contentType: "text/javascript", body: PROGRAM }));
   await pretend(page, {
     "choose-voice": (body) => { sent.push(body); profile.voice = body.voice as string; return { voice: body.voice }; },

@@ -1,6 +1,6 @@
-// Opens a Stripe Checkout page for a pack of call credits.
+// Opens a Stripe Checkout page for extra minutes.
 import { payments } from "../_shared/payments.ts";
-import { CREDIT_PACK } from "../_shared/rules.ts";
+import { MINUTES_PACK } from "../_shared/rules.ts";
 import { serveUser } from "../_shared/server.ts";
 
 serveUser(async ({ user }) => {
@@ -11,11 +11,11 @@ serveUser(async ({ user }) => {
     customer_email: user.email,
     line_items: [{
       quantity: 1,
-      price_data: { currency: "usd", unit_amount: CREDIT_PACK.amountCents, product_data: { name: CREDIT_PACK.name } },
+      price_data: { currency: "usd", unit_amount: MINUTES_PACK.amountCents, product_data: { name: MINUTES_PACK.name } },
     }],
-    metadata: { credits: String(CREDIT_PACK.credits) },
-    success_url: `${site}/credits?paid=1`,
-    cancel_url: `${site}/credits`,
+    metadata: { minutes: String(MINUTES_PACK.minutes) },
+    success_url: `${site}/plan?paid=1`,
+    cancel_url: `${site}/plan`,
   });
   return { url: session.url };
 });

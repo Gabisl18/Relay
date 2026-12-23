@@ -76,12 +76,12 @@ test("the call's secret is a parameter, and what they said can't change Twilio's
   expect(xml).toMatch(/<\/Connect><Redirect method="POST">https:\/\/x.co\/\?a=1&amp;b=2<\/Redirect>/);
 });
 
-test("Relay hangs up on voicemail and returns the credit, but not on a person", async () => {
+test("Relay hangs up on voicemail and uses no minutes, but not on a person", async () => {
   online(null, { notes: "unclear", words: "Sure.", finished: false });
   for (const heard of ["is not available. Please leave a message after the tone", "you have reached the voicemail box of", "at the beep"]) {
     const db = database();
     expect(await nextStep(db, call, 1, null, heard), heard).toEqual({ do: "hang up" });
-    expect(db.failed[0]).toMatch(/^fail_call: Voicemail answered.*credit was returned/);
+    expect(db.failed[0]).toMatch(/^fail_call: Voicemail answered.*No minutes were used/);
     expect(db.saved).toEqual([]);
   }
   for (const heard of ["She's not available, can I take a message?", "Who's calling?"]) {

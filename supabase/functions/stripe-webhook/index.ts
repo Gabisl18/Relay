@@ -1,6 +1,7 @@
-// Stripe calls this after a payment, and when a subscription ends. The signature proves the message is from Stripe.
+// Stripe calls this after a payment, and when a subscription changes or ends. The signature proves the message is from Stripe.
 import Stripe from "npm:stripe@17";
 import { endAndRefund } from "../_shared/payments.ts";
+import { syncPlan } from "../_shared/plan.ts";
 import { adminClient, env, must, numbersLimit, reply, twilioKeys } from "../_shared/server.ts";
 import { NoNumber, releaseNumber, rentNumber } from "../_shared/twilio.ts";
 
@@ -52,19 +53,30 @@ Deno.serve(async (request) => {
   try {
     if (event.type === "checkout.session.completed") {
       const session = event.data.object;
-      const credits = Number(session.metadata?.credits);
+      const minutes = Number(session.metadata?.minutes);
       const paid = session.payment_status === "paid" && session.client_reference_id;
       if (paid && session.mode === "subscription" && session.metadata?.item === "number") await giveNumber(stripe, session);
-      else if (paid && credits > 0) {
-        must(await adminClient().rpc("add_paid_credits", {
+      else if (paid && session.mode === "subscription" && session.metadata?.item === "plan") await syncPlan(adminClient(), stripe, String(session.subscription));
+      else if (paid && minutes > 0) {
+        must(await adminClient().rpc("add_paid_minutes", {
           p_session: session.id,
           p_user: session.client_reference_id,
-          p_credits: credits,
+          p_minutes: minutes,
           p_amount: session.amount_total ?? 0,
         }));
       }
     }
-    if (event.type === "customer.subscription.deleted") await endNumber(event.data.object.id);
+    if (event.type === "invoice.paid") {
+      // Newer versions of Stripe's messages keep the subscription in another place.
+      const invoice = event.data.object as Stripe.Invoice & { parent?: { subscription_details?: { subscription?: string } } };
+      const id = invoice.subscription ?? invoice.parent?.subscription_details?.subscription;
+      if (id) await syncPlan(adminClient(), stripe, String(id));
+    }
+    if (event.type === "customer.subscription.updated") await syncPlan(adminClient(), stripe, event.data.object.id);
+    if (event.type === "customer.subscription.deleted") {
+      await endNumber(event.data.object.id);
+      await syncPlan(adminClient(), stripe, event.data.object.id);
+    }
     return reply({ received: true });
   } catch (error) {
     // An error status makes Stripe send the event again later.

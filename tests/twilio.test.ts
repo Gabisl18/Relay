@@ -33,7 +33,8 @@ test("dialing sends the number and address, and explains an unverified number", 
 
 test("a call is over only when Twilio says so", async () => {
   expect((await readCall(keys, "CA1", answer({ status: "in-progress" }))).ended).toBe(false);
-  expect(await readCall(keys, "CA1", answer({ status: "no-answer" }))).toEqual({ ended: true, noAnswer: "Nobody picked up." });
+  expect(await readCall(keys, "CA1", answer({ status: "no-answer" }))).toEqual({ ended: true, noAnswer: "Nobody picked up.", seconds: 0 });
+  expect((await readCall(keys, "CA1", answer({ status: "completed", duration: "130" }))).seconds).toBe(130);
 });
 
 test("Relay always answers, and always says goodbye when it ends the call", async () => {

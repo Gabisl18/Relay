@@ -51,7 +51,7 @@ export function RelayNumber() {
     <section id="number" className="space-y-4 rounded-2xl bg-wash p-6">
       <div>
         <h2>Your own Relay number</h2>
-        <p className="text-soft">$5.00 a month. Relay calls from a US number that&apos;s only yours, and your phone isn&apos;t used. Each call still uses 1 credit.</p>
+        <p className="text-soft">$5.00 a month. Relay calls from a US number that&apos;s only yours, and your phone isn&apos;t used. Calls still use your minutes.</p>
       </div>
       {error && <Notice>{error}</Notice>}
       {active ? (

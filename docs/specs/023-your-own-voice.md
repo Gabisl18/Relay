@@ -1,6 +1,6 @@
 # 023: Your own voice
 
-**Status:** the free test for approved accounts is built. It stays off until `ELEVENLABS_API_KEY` is saved, and it hasn't run with the real ElevenLabs or on a real call yet. The monthly price isn't built.
+**Status:** the free test for approved accounts is built. Everyone sees the section, but recording stays off until `ELEVENLABS_API_KEY` is saved, and it hasn't run with the real ElevenLabs or on a real call yet. The monthly price isn't built.
 
 ## Goal
 

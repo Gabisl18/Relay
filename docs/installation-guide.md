@@ -94,7 +94,7 @@ To use OpenAI instead, set `OPENAI_API_KEY`, keep a small prepaid balance there 
 You don't need to create a product: the app sends the name and price to Stripe.
 
 1. In Stripe's test mode, open **Developers**, **Webhooks** and add a destination.
-2. Choose the events `checkout.session.completed` and `customer.subscription.deleted`.
+2. Choose the events `checkout.session.completed`, `invoice.paid`, `customer.subscription.updated` and `customer.subscription.deleted`.
 3. Use the address `https://YOUR_PROJECT_REF.supabase.co/functions/v1/stripe-webhook`.
 4. Copy the signing secret:
 
@@ -144,7 +144,7 @@ Relay notices the upgrade by itself. Calls can then go on longer, and reach numb
 To offer users their own number for $5 a month:
 
 1. Use a paid Twilio account. Each number costs you $1.15 a month, even when the user pays with a test card.
-2. Check that Stripe sends both events from step 7. Without `customer.subscription.deleted`, Relay never gives the numbers back to Twilio.
+2. Check that Stripe sends the events from step 7. Without `customer.subscription.deleted`, Relay never gives the numbers back to Twilio.
 3. In Stripe's billing settings, choose to cancel a subscription when its payments keep failing.
 4. Set `RELAY_NUMBERS_LIMIT`, for example to 2. While payments are in test mode, only the accounts in `REAL_CALLER_EMAILS` can get one.
 
@@ -165,7 +165,7 @@ It works only for the accounts in `REAL_CALLER_EMAILS`. To turn it off, run `npx
 2. Make an API key. Limit it to text to speech, speech to text and voices, and give it a credit limit.
 3. In Supabase, open **Edge Functions**, then **Secrets**. Save the key as `ELEVENLABS_API_KEY`.
 
-Only the accounts in `REAL_CALLER_EMAILS` see it, under **Relay's voice**. Before you remove the key, delete the voices, because Relay can't delete them without it.
+Only the accounts in `REAL_CALLER_EMAILS` can use it, under **Relay's voice**. Others see **Coming soon**. Before you remove the key, delete the voices, because Relay can't delete them without it.
 
 ## 11. Turn on phone number lookup (optional)
 
@@ -184,10 +184,10 @@ Sign in to the app once. Then open the SQL Editor in Supabase, paste `supabase/s
 
 ## 13. Check that it works
 
-- [ ] Sign in with Google. You have 3 credits.
-- [ ] Choose **Reserve a table**, send it, answer any questions, and run a practice call. You have 2 credits.
+- [ ] Sign in with Google. You have 10 minutes.
+- [ ] Choose **Reserve a table**, send it, answer any questions, and run a practice call. You still have 10 minutes.
 - [ ] Download the PDF report.
-- [ ] Buy credits with card `4242 4242 4242 4242`. You have 12 credits.
+- [ ] Buy extra minutes with card `4242 4242 4242 4242`. You have 40 minutes.
 - [ ] Sign in with a second Google account in a private window. It sees none of the first account's calls.
 
 ## If something goes wrong
@@ -201,4 +201,4 @@ Sign in to the app once. Then open the SQL Editor in Supabase, paste `supabase/s
 | "The AI service didn't answer" | Your Gemini usage limit or OpenAI balance, then the function's logs in Supabase. |
 | "Someone at this number asked Relay not to call again" | They did, or it was a test. The owner can delete the number from the table `blocked_numbers` in Supabase. |
 | Paid, but no Relay number | In Stripe, open the webhook's last delivery and send it again. The function's logs in Supabase show Twilio's answer. |
-| Paid, but no credits | In Stripe, open the webhook and read its last delivery. A 400 means the signing secret is wrong. |
+| Paid, but no minutes | In Stripe, open the webhook and read its last delivery. A 400 means the signing secret is wrong. |

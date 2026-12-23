@@ -38,6 +38,7 @@ book:
         - specs/021-chat-first-look.md
         - specs/022-chat-menu.md
         - specs/023-your-own-voice.md
+        - specs/024-minutes-and-monthly-plan.md
     - releases.md
     - going-back.md
 

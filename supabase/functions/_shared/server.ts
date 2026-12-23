@@ -3,7 +3,7 @@ import { createClient, type SupabaseClient, type User } from "npm:@supabase/supa
 import { type AiKeys, summarizeCall } from "./ai.ts";
 import { buildReport } from "./report.ts";
 import { rulesFor } from "./calling-rules.ts";
-import { agreedToNotes, linesOf, numberToCall, UserError } from "./rules.ts";
+import { agreedToNotes, linesOf, minutesOf, NOT_COUNTED, numberToCall, UserError } from "./rules.ts";
 import { callKey, type TwilioKeys } from "./twilio.ts";
 
 export const env = (name: string) => Deno.env.get(name)?.trim() || undefined;
@@ -137,21 +137,21 @@ export function realCallNumber(call: Record<string, any>, personAgreed: unknown)
   return numberToCall(call.phone_number);
 }
 
-/** Closes a live call: saves the result, or returns the credit when there is nothing to save. */
-export async function endCall(db: SupabaseClient, call: Record<string, any>, nobodyTalked: string) {
+/** Closes a live call: saves the result, or says why there is nothing to save. `seconds` is how long Twilio says the call was. */
+export async function endCall(db: SupabaseClient, call: Record<string, any>, nobodyTalked: string, seconds = 0) {
   if (agreedToNotes(call.transcript)) {
-    await finishCall(db, call, call.transcript);
+    await finishCall(db, call, call.transcript, seconds);
     return "completed";
   }
   const reason = linesOf(call.transcript, "Business").length
     ? "The other person didn't agree to written notes, so Relay kept none."
     : nobodyTalked;
-  must(await db.rpc("fail_call", { p_call: call.call_id, p_error: `${reason} Your credit was returned.` }));
+  must(await db.rpc("fail_call", { p_call: call.call_id, p_error: `${reason} ${NOT_COUNTED}` }));
   return "failed";
 }
 
-/** Summarizes a finished conversation, stores the PDF report, and saves the result. */
-export async function finishCall(db: SupabaseClient, call: Record<string, any>, transcript: string) {
+/** Summarizes a finished conversation, stores the PDF report, and saves the result. The database takes the minutes in the same step. */
+export async function finishCall(db: SupabaseClient, call: Record<string, any>, transcript: string, seconds = 0) {
   const result = await summarizeCall(aiKeys(), call.task, transcript);
   const path = `${call.user_id}/${call.call_id}.pdf`;
   const pdf = await buildReport({
@@ -161,6 +161,6 @@ export async function finishCall(db: SupabaseClient, call: Record<string, any>, 
   if (upload.error) console.error("Report upload failed:", upload.error.message);
   must(await db.from("calls").update({
     ...result, transcript, status: "completed", ended_at: new Date().toISOString(),
-    report_path: upload.error ? null : path,
+    report_path: upload.error ? null : path, ...(call.billed ? { minutes: minutesOf(seconds) } : {}),
   }).eq("call_id", call.call_id).eq("status", "calling"));
 }

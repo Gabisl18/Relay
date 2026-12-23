@@ -39,7 +39,7 @@ export default function DeleteAccountPage() {
         <h2>What stays</h2>
         <ul className="mt-1 list-disc space-y-1 pl-5">
           <li>The numbers Relay called and when, without your name, so the call limits keep working.</li>
-          <li>A fingerprint of your email address and how many credits you had. If you come back, you get those credits instead of new free ones.</li>
+          <li>A fingerprint of your email address and how many minutes you had. If you come back, you get those minutes instead of new free ones.</li>
           <li>Numbers whose owner asked Relay not to call again.</li>
           <li>What Google, Twilio, Stripe and ElevenLabs keep under their own rules.</li>
         </ul>

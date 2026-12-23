@@ -7,6 +7,7 @@ import { useAccount } from "@/components/AccountProvider";
 import { ChatMenu, menuAt, MoreButton, type OpenMenu } from "@/components/ChatMenu";
 import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
+import { inMinutes, minutesLeft } from "@/lib/minutes";
 import { usePageId } from "@/lib/page-id";
 import { chatPath } from "@/lib/store-app";
 import type { Chat } from "@/lib/types";
@@ -67,7 +68,7 @@ export function Menu({ chats, failed, onClose }: { chats: Chat[]; failed: boolea
       </div>
       <div className="border-t border-white/20 pt-2">
         <Entry to="/help" icon="help">Help</Entry>
-        <Entry to="/credits" icon="credits">{profile ? `${profile.credits} ${profile.credits === 1 ? "credit" : "credits"}` : "Credits"}</Entry>
+        <Entry to="/plan" icon="clock">{profile ? `${inMinutes(minutesLeft(profile))} left` : "Minutes"}</Entry>
         <Entry to="/settings" icon="settings">Settings</Entry>
       </div>
     </nav>

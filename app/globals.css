@@ -56,6 +56,13 @@
 .composer:has(textarea:focus-visible) { border-color: var(--color-leaf); box-shadow: 0 0 0 1px var(--color-leaf), 0 8px 28px #14231f14; }
 .composer textarea { field-sizing: content; }
 [data-theme="dark"] .composer { background: var(--color-wash); }
+/* In a chat, in the light look, it's the green of the menu with white words. The same names get other values here, as in the dark look. */
+:root:not([data-theme="dark"]) .composer.green {
+  --color-soft: #ffffffcc; --color-line: #ffffff66; --color-wash: #ffffff1f; --color-leaf: #ffffff;
+  border-color: var(--color-pine-dark); background: var(--color-pine-dark); color: #fff;
+}
+:root:not([data-theme="dark"]) .composer.green:has(textarea:focus-visible) { box-shadow: 0 0 0 2px var(--color-paper), 0 0 0 4px var(--color-pine-dark); }
+:root:not([data-theme="dark"]) .composer.green [aria-label="Send"] { background: #fff; color: var(--color-pine-dark); }
 
 /* The plan or call that a chat is about. On a wide screen it's next to the chat, and elsewhere it's a card in it. */
 @media (min-width: 80rem) {

@@ -31,8 +31,8 @@ serveUser(async ({ user, db, body }) => {
         price_data: { currency: "usd", unit_amount: NUMBER_PLAN.amountCents, recurring: { interval: "month" }, product_data: { name: NUMBER_PLAN.name } },
       }],
       metadata: { item: "number", area },
-      success_url: `${site}/credits?number=1`,
-      cancel_url: `${site}/credits`,
+      success_url: `${site}/plan?number=1`,
+      cancel_url: `${site}/plan`,
     });
     return { url: session.url };
   }

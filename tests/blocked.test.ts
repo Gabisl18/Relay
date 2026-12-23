@@ -1,6 +1,6 @@
 // Someone asked Relay not to call again.
 import { expect, test, vi } from "vitest";
-vi.mock("../supabase/functions/_shared/server", () => ({ aiKeys: () => ({ openai: "k" }), env: () => undefined, must: (result: { data: unknown }) => result.data }));
+vi.mock("../supabase/functions/_shared/server", () => ({ aiKeys: () => ({ openai: "k" }), env: () => undefined, googleEmail: () => undefined, must: (result: { data: unknown }) => result.data }));
 import { asksNotToCall } from "../supabase/functions/_shared/greeting";
 import { saveLines } from "../supabase/functions/_shared/talking";
 import { startCall } from "../supabase/functions/_shared/twilio-call";
@@ -9,7 +9,7 @@ const call = { call_id: "c1", user_id: "u1", mode: "real", phone_number: "+13105
 function database(blocked: string[] = []) {
   const started: string[] = [];
   const step: any = { eq: () => step, then: (done: (value: unknown) => void) => done({ data: null, error: null }) };
-  return { blocked, started,
+  return { blocked, started, auth: { admin: { getUserById: async () => ({ data: { user: null } }) } },
     rpc: async (name: string) => { started.push(name); return { data: "ok", error: null }; },
     from: (table: string) => table === "blocked_numbers"
       ? { upsert: async ({ phone_number }: { phone_number: string }) => { blocked.push(phone_number); return { data: null, error: null }; },

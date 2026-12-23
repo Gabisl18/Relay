@@ -27,8 +27,9 @@ export default function TermsPage() {
       <h2>AI makes mistakes</h2>
       <p>Relay can misunderstand people, say something wrong or fail to finish a call. Check bookings, prices and dates yourself before you rely on them. What Relay says isn&apos;t legal, medical or financial advice.</p>
 
-      <h2>Credits</h2>
-      <p>One call uses one credit. If a call doesn&apos;t go through, you get the credit back. Credits can&apos;t be exchanged for money. While Relay is being tested, payments use test cards and charge no real money.</p>
+      <h2>Minutes and payments</h2>
+      <p>Real calls from Relay&apos;s number use whole minutes, rounded up, from when someone picks up. If a call doesn&apos;t go through, it uses none. A call can go on when your minutes run out, up to 10 minutes. Minutes can&apos;t be exchanged for money.</p>
+      <p>Relay Plus is paid every month until you cancel, and you see the price before you pay. You can cancel at any time on the page with your minutes, and the plan then works until the paid month ends. Minutes from the plan stay for one more month while you have it. Extra minutes don&apos;t expire. While Relay is being tested, payments use test cards and charge no real money.</p>
 
       <h2>No promises</h2>
       <p>Relay comes as it is. It may stop working, change or lose data. As far as the law allows, its makers aren&apos;t responsible for losses from using it.</p>

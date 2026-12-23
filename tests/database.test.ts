@@ -13,7 +13,14 @@ async function newCall(user: string) {
     "insert into calls (user_id, business_name, task, opening_line, instructions) values ($1, 'Luna', 'Book a table', 'Hi', 'x') returning call_id", [user]);
   return row.call_id as string;
 }
-const credits = async (user: string) => (await as("service_role", null, "select credits from profiles where user_id = $1", [user]))[0].credits;
+const minutes = async (user: string) => server("select minutes_left($1)", [user]);
+/** A call through Relay's number that lasted this long. */
+async function bill(user: string, used: number) {
+  const id = await newCall(user);
+  expect(await server("select start_call($1, $2, 'real', true)", [user, id])).toBe("ok");
+  await db.query("update calls set status = 'completed', minutes = $2 where call_id = $1", [id, used]);
+  return id;
+}
 const server = async (sql: string, params: unknown[]) => Object.values((await as("service_role", null, sql, params))[0])[0];
 
 beforeAll(async () => {
@@ -23,8 +30,8 @@ beforeAll(async () => {
   sam = await opened.addUser("Sam");
 });
 
-test("a new user gets a profile with their name and 3 credits", async () => {
-  expect(await as("authenticated", dana, "select full_name, credits from profiles")).toEqual([{ full_name: "Dana", credits: 3 }]);
+test("a new user gets a profile with their name and 10 minutes", async () => {
+  expect(await as("authenticated", dana, "select full_name, minutes from profiles")).toEqual([{ full_name: "Dana", minutes: 10 }]);
 });
 
 test("Sam can't see or delete Dana's calls, and a visitor sees nothing", async () => {
@@ -35,15 +42,19 @@ test("Sam can't see or delete Dana's calls, and a visitor sees nothing", async (
   await expect(as("anon", null, "select * from calls")).rejects.toThrow("permission denied");
 });
 
-test("the browser can't give itself credits, change calls, or run the server's functions", async () => {
+test("the browser can't give itself minutes, change calls, or run the server's functions", async () => {
   const id = await newCall(dana);
   for (const sql of [
-    "update profiles set credits = 999",
+    "update profiles set minutes = 999",
     "update calls set status = 'completed'",
-    `insert into payments values ('fake', '${dana}', 10, 500)`,
+    `insert into payments (stripe_session_id, user_id, minutes, amount_cents) values ('fake', '${dana}', 10, 500)`,
     "select * from ai_usage",
     `select start_call('${dana}', '${id}', 'practice')`,
-    `select add_paid_credits('fake', '${dana}', 10, 500)`,
+    `select add_paid_minutes('fake', '${dana}', 10, 500)`,
+    `select renew_plan('fake', 'sub', '${dana}', 100, 0, now())`,
+    "select minutes_left(user_id) from profiles",
+    "select subscription_id from plans",
+    "update plans set minutes = 999",
     `select claim_plan('${dana}', 99)`,
     `select claim_voice('${dana}', 99)`,
     `select claim_own_voice('${dana}', 'amber', 99)`,
@@ -64,31 +75,81 @@ test("users can rename and pin only their own chats, and change nothing else", a
   await expect(as("authenticated", dana, "update chats set title = '' where chat_id = $1", [id])).rejects.toThrow("check constraint");
 });
 
-test("a call takes one credit, can't start twice, and a failed call gives the credit back once", async () => {
+test("a practice call is free, can't start twice, and stops at the daily limit", async () => {
   const id = await newCall(dana);
-  const before = await credits(dana);
+  const before = await minutes(dana);
   expect(await server("select start_call($1, $2, 'practice')", [sam, id])).toBe("not_ready");
   expect(await server("select start_call($1, $2, 'practice')", [dana, id])).toBe("ok");
   expect(await server("select start_call($1, $2, 'practice')", [dana, id])).toBe("not_ready");
-  expect(await credits(dana)).toBe(before - 1);
   expect(await as("authenticated", dana, "delete from calls where call_id = $1 returning call_id", [id])).toEqual([]);
   await server("select fail_call($1, 'No answer')", [id]);
-  await server("select fail_call($1, 'No answer')", [id]);
-  expect(await credits(dana)).toBe(before);
+  expect(await minutes(dana)).toBe(before);
+  expect(await server("select start_call($1, $2, 'practice', false, 2)", [dana, await newCall(dana)])).toBe("ok");
+  const third = await newCall(dana);
+  expect(await server("select start_call($1, $2, 'practice', false, 2)", [dana, third])).toBe("too_many");
+  expect(await server("select status from calls where call_id = $1", [third])).toBe("planned");
 });
 
-test("a user with no credits can't start a call", async () => {
-  await db.query("update profiles set credits = 0 where user_id = $1", [sam]);
-  const id = await newCall(sam);
-  expect(await server("select start_call($1, $2, 'practice')", [sam, id])).toBe("no_credits");
-  expect(await as("authenticated", sam, "select status from calls where call_id = $1", [id])).toEqual([{ status: "planned" }]);
+test("a real call uses its minutes once, and a failed one uses none", async () => {
+  const ann = await addUser("Ann");
+  const id = await bill(ann, 3);
+  expect(await minutes(ann)).toBe(7);
+  await db.query("update calls set status = 'completed', minutes = 3 where call_id = $1", [id]);
+  expect(await minutes(ann)).toBe(7);
+  const failed = await newCall(ann);
+  await server("select start_call($1, $2, 'real', true)", [ann, failed]);
+  await server("select fail_call($1, 'Busy')", [failed]);
+  expect(await minutes(ann)).toBe(7);
+  await bill(ann, 10); // It was going on when the minutes ran out.
+  expect(await minutes(ann)).toBe(0);
+  const next = await newCall(ann);
+  expect(await server("select start_call($1, $2, 'real', true)", [ann, next])).toBe("no_minutes");
+  expect(await as("authenticated", ann, "select status from calls where call_id = $1", [next])).toEqual([{ status: "planned" }]);
+  expect(await server("select start_call($1, $2, 'practice')", [ann, next])).toBe("ok");
 });
 
-test("a payment adds credits once, even if Stripe sends it twice", async () => {
-  const before = await credits(sam);
-  expect(await server("select add_paid_credits('cs_1', $1, 10, 500)", [sam])).toBe(true);
-  expect(await server("select add_paid_credits('cs_1', $1, 10, 500)", [sam])).toBe(false);
-  expect(await credits(sam)).toBe(before + 10);
+test("two calls at once can't use the same last minute", async () => {
+  const bo = await addUser("Bo");
+  await db.query("update profiles set minutes = 1 where user_id = $1", [bo]);
+  expect(await server("select start_call($1, $2, 'real', true)", [bo, await newCall(bo)])).toBe("ok");
+  expect(await server("select start_call($1, $2, 'real', true)", [bo, await newCall(bo)])).toBe("no_minutes");
+});
+
+test("a monthly plan adds 100 minutes for each invoice, and what is left stays for one more month", async () => {
+  const cy = await addUser("Cy");
+  const pay = (invoice: string, sub = "sub_1", end = "30 days") => server("select renew_plan($1, $2, $3, 100, 999, now() + $4::interval)", [invoice, sub, cy, end]);
+  expect(await pay("in_1")).toBe("ok");
+  expect(await pay("in_1")).toBe("done");
+  expect(await minutes(cy)).toBe(110);
+  expect(await as("authenticated", cy, "select minutes, carried, ended from plans")).toEqual([{ minutes: 100, carried: 0, ended: false }]);
+  expect(await as("authenticated", sam, "select minutes from plans")).toEqual([]);
+  await bill(cy, 10);
+  expect(await pay("in_2")).toBe("ok");
+  expect(await minutes(cy)).toBe(200); // 90 from last month, 100 new ones and the 10 free ones.
+  await bill(cy, 8);
+  expect(await as("authenticated", cy, "select minutes, carried from plans")).toEqual([{ minutes: 100, carried: 82 }]);
+  await pay("in_3"); // The 82 are gone now.
+  expect(await minutes(cy)).toBe(210);
+  await db.query("update plans set carried = 2, minutes = 3 where user_id = $1", [cy]);
+  await bill(cy, 9);
+  expect(await as("authenticated", cy, "select p.minutes, p.carried, u.minutes as extra from plans p join profiles u using (user_id)")).toEqual([{ minutes: 0, carried: 0, extra: 6 }]);
+
+  // One plan at a time. After it ends, its minutes are gone and the extra ones stay.
+  expect(await pay("in_4", "sub_2")).toBe("other");
+  await pay("in_5");
+  await db.query("update plans set cancels = true, period_end = now() - interval '1 minute' where user_id = $1", [cy]);
+  expect(await minutes(cy)).toBe(6);
+  await db.query("update plans set ended = true where user_id = $1", [cy]);
+  expect(await pay("in_6", "sub_2")).toBe("ok");
+  expect(await minutes(cy)).toBe(106);
+  expect(await server("select renew_plan('in_7', 'sub_3', gen_random_uuid(), 100, 999, now())", [])).toBe("gone");
+});
+
+test("a payment adds minutes once, even if Stripe sends it twice", async () => {
+  const before = await minutes(sam) as number;
+  expect(await server("select add_paid_minutes('cs_1', $1, 30, 500)", [sam])).toBe(true);
+  expect(await server("select add_paid_minutes('cs_1', $1, 30, 500)", [sam])).toBe(false);
+  expect(await minutes(sam)).toBe(before + 30);
   expect(await as("authenticated", dana, "select * from payments")).toEqual([]);
 });
 
@@ -247,8 +308,9 @@ test("only the server sets a call's calendar event", async () => {
   await expect(server("update calls set event = '[]' where call_id = $1 returning call_id", [id])).rejects.toThrow("check");
 });
 
-test("deleting an account removes everything, and coming back brings the old credits, not new ones", async () => {
+test("deleting an account removes everything, and coming back brings the old minutes, not new ones", async () => {
   const kim = await addUser("Kim");
+  await bill(kim, 4);
   const id = await newCall(kim);
   await as("service_role", null, "insert into reports (user_id, call_id, words) values ($1, $2, 'It was rude')", [kim, id]);
   await expect(as("authenticated", kim, "select * from reports")).rejects.toThrow("permission denied");
@@ -265,7 +327,7 @@ test("deleting an account removes everything, and coming back brings the old cre
   for (const table of ["profiles", "calls", "reports"]) expect(await as("service_role", null, `select * from ${table} where user_id = $1`, [kim]), table).toEqual([]);
 
   const again = await addUser("KIM"); // The same address, written differently.
-  expect(await credits(again)).toBe(2);
+  expect(await minutes(again)).toBe(6);
   expect(await server("select claim_phone_call($1, '+12125550188', 9, 1, 99)", [again])).toBe("number"); // The limits remember.
   expect(JSON.stringify(await as("service_role", null, "select * from former_users"))).not.toContain("@");
 });

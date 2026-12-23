@@ -10,7 +10,7 @@ export default function PrivacyPage() {
 
       <h2>What Relay keeps</h2>
       <ul>
-        <li><strong>Your account:</strong> your name and email address from Google, your credits, and the voice you chose.</li>
+        <li><strong>Your account:</strong> your name and email address from Google, your minutes and plan, and the voice you chose.</li>
         <li><strong>Your chats and calls:</strong> what you write, the call plans, phone numbers, summaries, PDF reports and the written transcript of a call.</li>
         <li><strong>Purchases:</strong> what you bought and when. Stripe handles the card, and Relay never sees its number.</li>
         <li><strong>A call log:</strong> which number was called and when, to keep to the call limits.</li>

@@ -7,7 +7,7 @@ for (const [width, height] of [[1920, 940], [1366, 768], [390, 844], [375, 667]]
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("button", { name: "Continue with Google" }).first()).toBeInViewport({ ratio: 1 });
-  await expect(page.getByText("Your first 3 calls are free.")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText("10 free minutes to start.")).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 

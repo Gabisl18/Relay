@@ -13,7 +13,7 @@ import { IN_APP } from "@/lib/store-app";
 import { supabase } from "@/lib/supabase";
 import type { Chat } from "@/lib/types";
 
-const OWN_PAGES = ["/dashboard", "/chats", "/calls", "/voice", "/credits", "/settings"]; // They always need an account.
+const OWN_PAGES = ["/dashboard", "/chats", "/calls", "/voice", "/plan", "/settings"]; // They always need an account.
 const COMPUTER = "(min-width: 64rem)"; // The same width as lg: in the classes below.
 
 /** Everything around a page. With an account: the menu, beside the page on a computer and behind a button on a phone.

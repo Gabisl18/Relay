@@ -9,10 +9,10 @@ import { canRecord, record, type Recording } from "@/lib/record";
 import { IN_APP } from "@/lib/store-app";
 import { callFunction, messageOf } from "@/lib/supabase";
 
-/** A copy of the user's own voice. Being tested, so the server says who sees it. It isn't in the phone apps yet. */
+/** A copy of the user's own voice. Being tested, so the server says who can use it. It isn't in the phone apps yet. */
 export function OwnVoice({ choice, onStart }: { choice: React.ReactNode; onStart: () => void }) {
   const { refreshProfile } = useAccount();
-  const [state, setState] = useState<{ open: boolean; made: boolean } | null>(null);
+  const [state, setState] = useState<{ open: boolean; made: boolean; needsKey?: boolean } | null>(null);
   const [agreed, setAgreed] = useState(false);
   const [text, setText] = useState<string[] | null>(null);
   const [recording, setRecording] = useState(false);
@@ -29,7 +29,16 @@ export function OwnVoice({ choice, onStart }: { choice: React.ReactNode; onStart
     return () => { gone.current = true; recorder.current?.cancel(); player.current?.pause(); };
   }, []);
 
-  if (!state || (!state.open && !state.made)) return null;
+  if (!state) return null;
+  if (!state.open && !state.made) {
+    return (
+      <section aria-label="Your own voice" className="max-w-2xl rounded-xl border border-line p-5">
+        <h2>Your own voice</h2>
+        <p className="mt-1 text-soft">Record yourself for about a minute, and Relay can call in a copy of your voice. Every call still starts by saying it&apos;s an AI, and that the voice is a copy.</p>
+        <p className="mt-3 font-medium">{state.needsKey ? "Almost ready. It needs an ElevenLabs key: save it in Supabase, under Edge Functions, Secrets, as ELEVENLABS_API_KEY. Then you can record here." : "Coming soon."}</p>
+      </section>
+    );
+  }
 
   /** Runs one step, shows what is happening, and says what went wrong. */
   async function step(words: string, work: () => Promise<void>) {

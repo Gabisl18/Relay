@@ -14,9 +14,18 @@ export const CALL_LIMITS = { user: 5, number: 2 };
 /** For the site's owner, who tests a lot. */
 export const OWNER_CALL_LIMITS = { user: 20, number: 20 };
 
+/** Practice calls, and calls from the user's own phone, in one day. They use no minutes. */
+export const FREE_CALLS = { user: 10, owner: 50 };
+/** Ends every message about a call that didn't go through. */
+export const NOT_COUNTED = "No minutes were used.";
+/** What a call uses: whole minutes, rounded up. No call can last longer than 10. */
+export const minutesOf = (seconds: number) => Math.min(10, Math.max(1, Math.ceil(seconds / 60)));
+
 // Everything for sale. The prices are decided here, on the server.
-export const CREDIT_PACK = { credits: 10, amountCents: 500, name: "10 Relay call credits" };
-/** A month of a phone number that only this user's calls use. Calls still use credits. */
+export const MINUTES_PACK = { minutes: 30, amountCents: 500, name: "30 extra Relay minutes" };
+/** Relay Plus, paid monthly. Minutes that are left stay for one more month. */
+export const PLUS_PLAN = { minutes: 100, amountCents: 999, name: "Relay Plus, 100 minutes a month" };
+/** A month of a phone number that only this user's calls use. Calls still use minutes. */
 export const NUMBER_PLAN = { amountCents: 500, name: "Your own Relay number" };
 
 const E164 = /^\+[1-9]\d{6,14}$/;

@@ -8,7 +8,7 @@ const SCREEN = /\b(?:(?:say|state|record|give) your name|reason (?:for|you're|yo
 /** Some phones ask who is calling before they ring. */
 export const isScreening = (heard: string) => SCREEN.test(heard) && !/\bleave\b/i.test(heard);
 
-export const VOICEMAIL_ANSWERED = "Voicemail answered, so Relay hung up. The start of Relay's opening may be on it. Your credit was returned.";
+export const VOICEMAIL_ANSWERED = "Voicemail answered, so Relay hung up. The start of Relay's opening may be on it. No minutes were used.";
 
 /** A clear request never to be called again. "Don't call before nine" and "I'm not interested" aren't one. */
 const NO_MORE_CALLS = new RegExp([

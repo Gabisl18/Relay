@@ -1,6 +1,6 @@
 # Going back to an earlier version
 
-Before big changes, the version that works gets a Git tag. Going back never removes anyone's calls, chats or credits.
+Before big changes, the version that works gets a Git tag. Going back never removes anyone's calls, chats or minutes. Versions before December 23, 2026 counted credits, and don't fit the database anymore.
 
 | Tag | What it is |
 |---|---|

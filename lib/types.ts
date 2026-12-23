@@ -1,7 +1,8 @@
 /** A business found on Google, offered on the plan card. */
 export type NumberMatch = { name: string; address: string; number: string; maps_url: string };
 
-export type Profile = { user_id: string; full_name: string; credits: number; voice: string | null; agreed_at: string | null };
+/** `minutes` don't expire. The plan has this month's, and last month's in `carried`. */
+export type Profile = { user_id: string; full_name: string; minutes: number; plans: { minutes: number; carried: number; period_end: string; cancels: boolean; ended: boolean } | null; voice: string | null; agreed_at: string | null };
 
 export type Call = {
   call_id: string;
@@ -14,6 +15,7 @@ export type Call = {
   stated_state: string | null;
   status: "planned" | "calling" | "completed" | "failed";
   mode: "practice" | "real" | null;
+  minutes: number | null; // What a finished call used. Only calls through Relay's number use any.
   phone_call_id: string | null; // Set only when Twilio made the call.
   scheduled_at: string | null;
   scheduled_way: "phone" | "relay" | null;

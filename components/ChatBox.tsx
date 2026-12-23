@@ -170,7 +170,7 @@ export function ChatBox({ chatId }: { chatId?: string }) {
 
   const roomy = !chatId || IN_APP; // Its buttons get a line of their own.
   const composer = (
-    <form className={`composer ${roomy ? "p-2 pt-3" : "p-1.5"}`} onSubmit={(event) => { event.preventDefault(); void send(); }}>
+    <form className={`composer green ${roomy ? "p-2 pt-3" : "p-1.5"}`} onSubmit={(event) => { event.preventDefault(); void send(); }}>
       {talking.phase !== "off" && !covered && (
         <div className="mb-2 flex min-h-11 items-center gap-3 px-3">
           <span className={`wave !h-6 text-leaf ${talking.phase === "thinking" ? "" : "on"}`} aria-hidden="true"><i /><i /><i /><i /><i /></span>

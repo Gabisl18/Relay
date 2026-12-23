@@ -74,15 +74,16 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   const refreshProfile = useCallback(async () => {
     if (!userId) return null;
     const { data, error: problem } = await supabase()
-      .from("profiles").select("user_id, full_name, credits, voice, agreed_at").eq("user_id", userId).single();
+      .from("profiles").select("user_id, full_name, minutes, voice, agreed_at, plans(minutes, carried, period_end, cancels, ended)").eq("user_id", userId).single();
     if (problem) {
       setError("Couldn't load your account. Reload the page to try again.");
       return null;
     }
     setError(null);
     setHumanVoice(data.voice);
-    setProfile(data);
-    return data as Profile;
+    const loaded = data as unknown as Profile;
+    setProfile(loaded);
+    return loaded;
   }, [userId]);
 
   useEffect(() => {

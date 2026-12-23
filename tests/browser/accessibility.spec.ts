@@ -16,15 +16,15 @@ const PAGES = [
   { path: "/calls/talking", shows: "End call", signedIn: true },
   { path: "/calls/phone", shows: "They answered", signedIn: true },
   { path: "/calls/nonumber", shows: "This plan has no phone number", signedIn: true },
-  { path: "/calls/failed", shows: "Your credit was returned", signedIn: true },
+  { path: "/calls/failed", shows: "No minutes were used", signedIn: true },
   { path: "/voice", shows: "Relay's usual voice", signedIn: true },
   { path: "/settings", shows: "Choose a voice", signedIn: true },
   { path: "/help", shows: "Three ways to run a call", signedIn: true },
   { path: "/delete-account", shows: "What stays", signedIn: true },
   { path: "/privacy", shows: "What Relay keeps", signedIn: false },
   { path: "/terms", shows: "What Relay is not for", signedIn: false },
-  { path: "/credits", shows: "Past purchases", signedIn: true },
-  { path: "/credits?number=1", shows: "Relay is getting your number", signedIn: true },
+  { path: "/plan", shows: "Past payments", signedIn: true },
+  { path: "/plan?number=1", shows: "Relay is getting your number", signedIn: true },
 ];
 
 for (const colorScheme of ["light", "dark"] as const) for (const { path, shows, signedIn } of PAGES) {

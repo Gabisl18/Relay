@@ -18,17 +18,17 @@ Start with Google Play. Most of it is ready, and the 14 days can run while you f
 - [ ] Real calls work for everyone: Twilio is upgraded and `REAL_CALLS_PER_DAY` is set. A reviewer will try the app.
 - [ ] The website with the pages `/privacy`, `/terms` and `/delete-account` is online. Both stores ask for these addresses.
 - [ ] `NEXT_PUBLIC_SUPPORT_EMAIL` is set. The stores show a support address to everyone, so make one for Relay.
-- [ ] A test Google account for the reviewers, with credits. Put its name and password in the store's own form, never in this repository.
+- [ ] A test Google account for the reviewers, with minutes. Put its name and password in the store's own form, never in this repository.
 - [ ] Gemini has billing turned on. Then Google doesn't use people's words, and you can take that sentence off `/privacy` and out of `components/Consent.tsx`.
 - [ ] A lawyer has read the privacy page and the terms.
 - [ ] The name is free. "Relay" is a common word, so plan on "Relay: AI Phone Calls".
 
 ## Paying in the apps
 
-The first version sells nothing. It shows no prices and doesn't say where to buy credits.
+The first version sells nothing. It shows no prices and doesn't say where to buy minutes.
 
 - [Google](https://support.google.com/googleplay/android-developer/answer/9858738) and [Apple](https://developer.apple.com/app-store/review/guidelines/#payments) want things used in an app to be paid through them. They take a part of each payment.
-- Apple's rule 3.1.3(b) lets people use credits they bought on the website only if the app sells them too. Payments on the website are a test now, so nobody has bought any. **Before real payments start, add in-app purchases, or ask Apple first.**
+- Apple's rule 3.1.3(b) lets people use minutes they bought on the website only if the app sells them too. Payments on the website are a test now, so nobody has bought any. **Before real payments start, add in-app purchases, or ask Apple first.**
 - An app that made calls with prepaid credits [was refused](https://developer.apple.com/forums/thread/835487) for selling them another way, according to its maker.
 
 ## Where a review could go wrong

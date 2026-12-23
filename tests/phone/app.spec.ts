@@ -25,7 +25,7 @@ test("the app opens a call and a chat from its lists, and goes back", async ({ p
 test("the app never offers something to buy, or a way of calling that isn't Relay's", async ({ page }) => {
   await signIn(page);
   await pretend(page);
-  for (const [path, shows] of [["/credits", "You have 3 call credits"], ["/calls/open?id=planned", "Call now"], ["/dashboard", "Hi Dana."], ["/help", "How it works"], ["/settings", "Sign out"]]) {
+  for (const [path, shows] of [["/plan", "You have 10 minutes left"], ["/calls/open?id=planned", "Call now"], ["/dashboard", "Hi Dana."], ["/help", "How it works"], ["/settings", "Sign out"]]) {
     await page.goto(path);
     await expect(page.getByText(shows).first()).toBeVisible();
     await page.waitForLoadState("networkidle"); // Prices could come later than the title.
@@ -67,7 +67,7 @@ for (const colorScheme of ["light", "dark"] as const) test(`everyone can use the
   await signIn(page);
   await pretend(page);
   await page.emulateMedia({ colorScheme });
-  for (const [path, shows] of [["/dashboard", "Hi Dana."], ["/help", "How it works"], ["/calls", "Your calls"], ["/chats/open?id=c1", "Book dinner"], ["/credits", "You have 3 call credits"], ["/settings", "Colors"]]) {
+  for (const [path, shows] of [["/dashboard", "Hi Dana."], ["/help", "How it works"], ["/calls", "Your calls"], ["/chats/open?id=c1", "Book dinner"], ["/plan", "You have 10 minutes left"], ["/settings", "Colors"]]) {
     await page.goto(path);
     await expect(page.getByText(shows).first()).toBeVisible();
     const { violations } = await new AxeBuilder({ page }).analyze();

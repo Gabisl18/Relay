@@ -70,7 +70,7 @@ class CallService : Service() {
             live?.close()
             phone?.close()
             status = "Relay is writing the summary…"
-            // The website shows the summary, or returns the credit if nobody talked.
+            // The website shows the summary, or says that nobody talked.
             runCatching { server.end(reason) }.onFailure { Log.w(TAG, "the website wasn't told that the call ended: ${it.message}") }
         }
     }
