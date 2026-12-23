@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:browser": "playwright test",
     "test:ai": "node scripts/test-ai.mjs",
+    "test:live": "node --experimental-transform-types --env-file-if-exists=supabase/functions/.env scripts/test-live.mjs",
     "check:functions": "deno check --no-lock --node-modules-dir=none supabase/functions/*/index.ts"
   },
   "dependencies": {

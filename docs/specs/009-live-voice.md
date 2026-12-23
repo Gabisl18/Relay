@@ -1,6 +1,6 @@
 # 009: A voice that listens and talks by itself
 
-**Status:** waiting for approval
+**Status:** built and tested with a pretend Google. Not tried with the real one yet, and off unless someone turns it on in the app
 
 ## Goal
 
@@ -17,9 +17,12 @@ A speech-to-speech model does it in one step. It hears the other person's voice 
 ## How it works
 
 1. The app says the opening and asks about notes as it does now. Code writes those sentences, not the AI.
-2. After that, the app connects to `gemini-live-1` with a key for this one call. The server makes the key and locks Relay's instructions into it. Our own Gemini key never reaches the phone.
-3. Google returns the words of both sides. The server saves them and writes the summary as it does now, and hides long numbers.
-4. If the connection fails, today's way takes over in the same call.
+2. While the opening is said, the app connects to `gemini-live-1` with a key for this one call. The server makes the key and locks Relay's instructions into it. Our own Gemini key never reaches the phone.
+3. Only after a yes does the app send sound to Google. A short, clear yes such as "sure, go ahead" is recognized by code. The AI judges any other answer.
+4. The opening is said in the same Google voice, made sentence by sentence before the phone rings, so the voice doesn't change.
+5. Google returns the words of both sides. The server saves them and writes the summary as it does now, and hides long numbers.
+6. If someone says they don't want notes later in the call, the server erases what they said and Relay hangs up.
+7. If the connection fails, or Google doesn't answer for 6 seconds, today's way takes over in the same call.
 
 ## Rules that don't change
 
@@ -40,12 +43,12 @@ So a three-minute call costs at most about 7 cents. The free kind is only for te
 
 ## Not known yet
 
-- Whether the opening can use exactly the same voice. If it can't, the change of voice will be heard.
+- Whether Google's two voices with the same name really sound the same, in the opening and in the conversation.
 - How fast it answers from the Pixel, and how it sounds through a phone line.
 
 ## How to check it
 
-1. Listen to the model in Google AI Studio before any code is written.
+1. `npm run test:live` asks the real Google for one short answer. It needs a Gemini key.
 2. Pretend calls on the Pixel: the first sound comes within a second after someone stops talking, and Relay stops when interrupted.
 3. A roommate who agreed compares a call with each voice.
 4. Nothing is sent to Google before a needed yes. The key can't be used twice.

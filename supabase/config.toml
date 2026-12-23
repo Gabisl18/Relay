@@ -16,6 +16,10 @@ verify_jwt = false
 [functions.call-turn]
 verify_jwt = false
 
+# The database's timer has no login. This function takes no input, and starts only calls that are due.
+[functions.run-scheduled]
+verify_jwt = false
+
 # The phone app has no Relay login either. This function checks the key for the one call it names.
 [functions.phone-call]
 verify_jwt = false

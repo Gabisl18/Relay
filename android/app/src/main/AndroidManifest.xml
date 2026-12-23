@@ -7,6 +7,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- For scheduled calls: an alarm at the right minute, also after a restart, that can open the app on a locked phone. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-feature android:name="android.hardware.telephony" android:required="true" />
 
     <!-- Lets the app use the phone's built-in voice and hearing. -->
@@ -40,6 +44,13 @@
         </activity>
 
         <service android:name=".CallService" android:exported="false" android:foregroundServiceType="microphone" />
+
+        <receiver android:name=".LaterAlarm" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Shizuku connects here. Normal apps can't: they never hold this permission. -->
         <provider

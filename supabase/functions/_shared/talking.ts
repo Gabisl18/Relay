@@ -1,15 +1,28 @@
 // A call that Relay hears and speaks on through a browser or the phone app, not through Twilio.
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
-import { takeTurn } from "./ai.ts";
+import { firstWords, takeTurn } from "./ai.ts";
 import { clearYes } from "./live.ts";
 import { agreedToNotes, hasSensitiveNumber, heardWords, linesOf, MAX_TURNS, saidGoodbye, UserError } from "./rules.ts";
 import { aiKeys, must } from "./server.ts";
+import { startCall } from "./twilio-call.ts";
 
 /** Stops unless this call is going on now, and Twilio didn't make it. */
 export function mustBeLive(call: Record<string, any>) {
   if (call.status !== "calling" || call.phone_call_id || !call.transcript) {
     throw new UserError("This call isn't going on anymore. Reload the page.", 409);
   }
+}
+
+/** Starts a call that a browser or the phone app talks on. Returns Relay's first words. */
+export async function startTalkedCall(db: SupabaseClient, call: Record<string, any>, mode: "practice" | "real") {
+  await startCall(db, call, mode);
+  const transcript = `Relay: ${firstWords(call as Parameters<typeof firstWords>[0])}`;
+  const { error } = await db.from("calls").update({ transcript, error: null }).eq("call_id", call.call_id);
+  if (error) {
+    must(await db.rpc("fail_call", { p_call: call.call_id, p_error: "The call couldn't start. Your credit was returned." }));
+    throw new Error(error.message);
+  }
+  return transcript;
 }
 
 /** Saves what the other person said and returns the transcript, and Relay's next words. The words can hold more than the transcript. */

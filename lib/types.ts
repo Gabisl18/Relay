@@ -15,6 +15,8 @@ export type Call = {
   status: "planned" | "calling" | "completed" | "failed";
   mode: "practice" | "real" | null;
   phone_call_id: string | null; // Set only when Twilio made the call.
+  scheduled_at: string | null;
+  scheduled_way: "phone" | "relay" | null;
   opening_line: string;
   instructions: string;
   outcome: "done" | "partly done" | "not done" | null;
@@ -27,7 +29,7 @@ export type Call = {
   created_at: string;
 };
 
-export type CallRow = Pick<Call, "call_id" | "business_name" | "task" | "status" | "mode" | "outcome" | "created_at">;
+export type CallRow = Pick<Call, "call_id" | "business_name" | "task" | "status" | "mode" | "outcome" | "scheduled_at" | "created_at">;
 export type Brief = { purpose: string; who: string; goal: string; backup: string; limits: string; state: string; suggestions: string[] };
 export type Chat = { chat_id: string; title: string; created_at: string };
 export type Message = { message_id: number; sender: "user" | "relay"; body: string; call_id: string | null };

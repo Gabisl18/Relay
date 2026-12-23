@@ -184,3 +184,23 @@ test("only the server saves a user's voice, and only its owner can read it", asy
   expect(await as("authenticated", sam, "select voice from profiles where user_id = $1", [dana])).toEqual([]);
   await expect(as("authenticated", dana, "update profiles set voice = 'Miles'")).rejects.toThrow("permission denied");
 });
+
+test("a scheduled call starts once, only from Relay's number, and not when it's late or canceled", async () => {
+  const at = (id: string, minutes: number, way: string) =>
+    server(`update calls set scheduled_at = now() + $2 * interval '1 minute', scheduled_way = $3 where call_id = $1 returning call_id`, [id, minutes, way]);
+  const [due, early, phone, late, started, canceled] = await Promise.all(Array.from({ length: 6 }, () => newCall(dana)));
+  await at(due, -1, "relay"); await at(early, 5, "relay"); await at(phone, -1, "phone"); await at(late, -31, "phone"); await at(started, -1, "relay"); await at(canceled, -1, "relay");
+  await db.query("update calls set status = 'calling' where call_id = $1", [started]);
+  await db.query("update calls set scheduled_at = null, scheduled_way = null where call_id = $1", [canceled]);
+  const claim = async () => (await db.query("select * from claim_due_calls()")).rows;
+  expect(await claim()).toEqual([{ call_id: due, user_id: dana }]);
+  expect(await claim()).toEqual([]);
+  const state = async (id: string) => (await db.query<any>("select scheduled_way, error from calls where call_id = $1", [id])).rows[0];
+  expect((await state(late)).error).toContain("Your phone didn't start this call");
+  expect((await state(late)).scheduled_way).toBeNull();
+  expect(await state(phone)).toEqual({ scheduled_way: "phone", error: null });
+  expect(await state(early)).toEqual({ scheduled_way: "relay", error: null });
+  await expect(as("authenticated", dana, "select * from claim_due_calls()")).rejects.toThrow("permission denied");
+  await expect(as("authenticated", dana, "update calls set scheduled_at = now()")).rejects.toThrow("permission denied");
+  await expect(server("update calls set scheduled_at = now() where call_id = $1 returning call_id", [canceled])).rejects.toThrow("check");
+});

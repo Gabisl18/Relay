@@ -15,16 +15,16 @@ export const appDidntOpen = () => new URLSearchParams(window.location.search).ge
 export const onAndroid = () => /Android/i.test(navigator.userAgent);
 export const hasPhoneApp = () => onAndroid() && localStorage.getItem(HAS_APP) === "1";
 
-/** The link that hands one call to the app. If the app is gone, the browser opens the call's page instead. */
-export function appLink(callId: string, key: string, site: string) {
+/** The link that hands one call to the app, now or for its scheduled time. If the app is gone, the browser opens the call's page instead. */
+export function appLink(callId: string, key: string, site: string, later = false) {
   const back = encodeURIComponent(`${site}/calls/${callId}?app=0`);
-  return `intent://call/${callId}#Intent;scheme=relay;package=com.relay.phone;S.key=${key};S.browser_fallback_url=${back};end`;
+  return `intent://call/${callId}#Intent;scheme=relay;package=com.relay.phone;S.key=${key};${later ? "S.later=1;" : ""}S.browser_fallback_url=${back};end`;
 }
 
 /** Keeps the key in this tab, so the app can be opened again if the first try didn't work. */
 export const saveKey = (callId: string, key: string) => sessionStorage.setItem(keyName(callId), key);
 
-export function savedLink(callId: string) {
+export function savedLink(callId: string, later = false) {
   const key = sessionStorage.getItem(keyName(callId));
-  return key && appLink(callId, key, window.location.origin);
+  return key && appLink(callId, key, window.location.origin, later);
 }

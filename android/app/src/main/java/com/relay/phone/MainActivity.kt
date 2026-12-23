@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.text.format.DateUtils
 import android.view.View
 import android.view.WindowInsets
 import android.widget.Button
@@ -21,6 +22,8 @@ import android.widget.ScrollView
 import android.widget.TextView
 import kotlin.concurrent.thread
 import rikka.shizuku.Shizuku
+
+private const val FORMAT_TIME = DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_SHOW_WEEKDAY
 
 /** The human voice chosen in the app. Empty means the phone's own voice, and null means the voice from the website. */
 fun chosenSpeaker(context: Context): String? = context.getSharedPreferences("relay", Context.MODE_PRIVATE).getString("speaker", null)
@@ -37,6 +40,8 @@ class MainActivity : Activity() {
     private lateinit var check: Button
     private lateinit var hangUp: Button
     private var waiting: RelayServer? = null // The call from the website, until it starts.
+    private var scheduled = false // The waiting call was scheduled, and its time has come.
+    private val later by lazy { Later(this) }
     private var checking = false
 
     private val shizukuAnswer = Shizuku.OnRequestPermissionResultListener { _, answer ->
@@ -61,18 +66,60 @@ class MainActivity : Activity() {
 
     override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, results: IntArray) {
         super.onRequestPermissionsResult(code, permissions, results)
+        if (code == 3) return // For a scheduled call. It asks again when the time comes.
         if (needed().isEmpty()) go() else show("Relay needs the Phone and Microphone permissions to talk on a call. You can allow them in the phone's Settings.")
     }
 
     /** relay://call/ID, with the key for that call. */
     private fun take(intent: Intent) {
-        val callId = intent.data?.takeIf { it.scheme == "relay" && it.host == "call" }?.lastPathSegment ?: return
+        val address = intent.data?.takeIf { it.scheme == "relay" } ?: return
+        if (address.host == "later") { intent.data = null; return startLater(address.lastPathSegment.orEmpty()) }
+        val callId = address.takeIf { it.host == "call" }?.lastPathSegment ?: return
         val key = intent.getStringExtra("key") ?: return
         intent.data = null // Opening the app again must not call again.
+        val forLater = intent.hasExtra("later")
         intent.removeExtra("key")
         if (!Regex("[0-9a-f-]{36}").matches(callId) || !Regex("[0-9a-f]{64}").matches(key)) return
+        if (forLater) return keepForLater(RelayServer(callId, key))
         if (CallService.busy) return show("Relay is already on a call.")
+        scheduled = false
         waiting = RelayServer(callId, key)
+        go()
+    }
+
+    /** The user scheduled a call on the website. The first one from each account needs a yes here, like a call now. */
+    private fun keepForLater(server: RelayServer) {
+        show("Getting the call from Relay…")
+        background("The call wasn't scheduled on this phone") {
+            val plan = server.later()
+            val at = plan.at ?: throw java.io.IOException("It has no time.")
+            fun keep() {
+                later.add(LaterCall(server.callId, server.key, plan.name, at))
+                if (needed().isNotEmpty() || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) requestPermissions(arrayOf(*needed().toTypedArray(), Manifest.permission.POST_NOTIFICATIONS), 3)
+                show("Relay will call ${plan.name} on ${DateUtils.formatDateTime(this, at, DateUtils.FORMAT_SHOW_DATE or FORMAT_TIME)}. Keep this phone on, online, and with Shizuku running.${Helper.missing()?.let { "\n\n$it" } ?: ""}")
+            }
+            main.post {
+                if (settings.getString("account", null) == plan.accountId) keep()
+                else AlertDialog.Builder(this).setTitle("Connect this phone to ${plan.accountName}'s Relay?")
+                    .setMessage("Relay will call ${plan.name} at ${plan.number} at the time you chose. After this, calls from this account start without another question. Your phone plan's prices apply.")
+                    .setPositiveButton("Connect") { _, _ -> settings.edit().putString("account", plan.accountId).apply(); keep() }
+                    .setNegativeButton("Cancel") { _, _ -> show("This phone won't make that call. You can cancel it on Relay's website.") }.show()
+            }
+        }
+    }
+
+    /** From the alarm or its notification. Another app could open this too, but only a call that is due can start. */
+    private fun startLater(callId: String) {
+        val call = later.find(callId) ?: return show("This scheduled call isn't on this phone anymore.")
+        when (dueNow(call.at, System.currentTimeMillis(), later.onAnotherCall())) {
+            Due.WAIT -> return show("Relay will call ${call.name} on ${DateUtils.formatDateTime(this, call.at, DateUtils.FORMAT_SHOW_DATE or FORMAT_TIME)}.")
+            Due.TOO_LATE, Due.TRY_AGAIN -> return later.due(callId)
+            Due.NOW -> Unit
+        }
+        setShowWhenLocked(true)
+        setTurnScreenOn(true)
+        scheduled = true
+        waiting = RelayServer(call.callId, call.key)
         go()
     }
 
@@ -88,7 +135,13 @@ class MainActivity : Activity() {
         val server = waiting ?: return test()
         show("Getting the call from Relay…")
         background("The call didn't start") {
-            val plan = server.open()
+            val mine = scheduled
+            val plan = try { if (mine) server.start() else server.open() } catch (e: Exception) {
+                // Canceled or already made, so the alarm isn't needed. When the internet failed, the user can try again.
+                if (mine && e is Refused) { later.remove(server.callId); waiting = null }
+                throw e
+            }
+            if (mine) later.remove(server.callId)
             main.post { if (settings.getString("account", null) == plan.accountId) start(plan) else askAccount(plan) }
         }
     }

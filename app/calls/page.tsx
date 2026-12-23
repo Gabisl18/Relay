@@ -13,7 +13,7 @@ function CallList() {
   const [error, setError] = useState(false);
 
   useEffect(() => {
-    void supabase().from("calls").select("call_id, business_name, task, status, mode, outcome, created_at")
+    void supabase().from("calls").select("call_id, business_name, task, status, mode, outcome, scheduled_at, created_at")
       .order("created_at", { ascending: false }).limit(50)
       .then(({ data, error: problem }) => (problem ? setError(true) : setCalls(data as CallRow[])));
   }, []);

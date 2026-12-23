@@ -49,6 +49,27 @@ const STATES: Record<string, string> = {
   WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming", CNMI: "Northern Mariana Islands",
 };
 
+// One city in each time zone of a state. States with only one zone in them are in the first four lists.
+const ZONES: [string, string][] = [
+  ["America/New_York", "CT DE DC GA ME MD MA NH NJ NY NC OH PA RI SC VT VA WV FL IN KY MI TN"],
+  ["America/Chicago", "AL AR IL IA LA MN MS MO OK WI FL IN KY KS MI NE ND SD TN TX"],
+  ["America/Denver", "CO MT NM UT WY ID KS NE ND OR SD TX"],
+  ["America/Los_Angeles", "CA NV WA ID OR"],
+  ["America/Phoenix", "AZ"], ["America/Anchorage", "AK"], ["Pacific/Honolulu", "HI"], ["America/Puerto_Rico", "PR VI"],
+];
+
+/** The time there when it's a bad hour to call: before 8 AM or from 9 PM, anywhere in the state. Null when it's fine or unknown. */
+export function badHour(call: { phone_number: string | null; stated_state?: string | null }, at: Date): string | null {
+  const area = call.phone_number?.match(/^\+1(\d{3})\d{7}$/)?.[1];
+  const state = readState(call.stated_state) ?? Object.keys(AREA_CODES).find((name) => area && AREA_CODES[name].split(" ").includes(area));
+  for (const [zone, states] of ZONES) {
+    if (!state || !states.split(" ").includes(state)) continue;
+    const hour = Number(at.toLocaleString("en-US", { timeZone: zone, hour: "numeric", hourCycle: "h23" }));
+    if (hour < 8 || hour >= 21) return at.toLocaleTimeString("en-US", { timeZone: zone, hour: "numeric", minute: "2-digit" });
+  }
+  return null;
+}
+
 const TOLL_FREE = ["800", "833", "844", "855", "866", "877", "888"];
 
 /** A normal US number, including toll-free ones. Leaves out other countries and paid lines (900 and 976), which can cost a lot. */

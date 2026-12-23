@@ -64,6 +64,23 @@ There is a short pause before each answer. A call has at most 9 turns for Relay,
 
 If nobody answers, you get your credit back.
 
+### Schedule a call for later
+
+1. On the plan, open **Schedule it for later** and choose a day and a time on your own clock, up to 30 days ahead. Relay warns you when it's very early or late where the number is from.
+2. Choose **Schedule the call**. The plan and the **Calls** page then show the time.
+3. To change your mind, choose **Cancel this time**. You can also run the call right away.
+
+Without the phone app, the call comes from a Relay number, so everything on your side can be off. It starts within about a minute of its time.
+
+With the phone app, your own phone makes the call:
+
+- Relay Phone opens when you schedule, so it can set its alarm. The phone then shows an alarm icon.
+- At that time the phone must be on, online and with Shizuku running. After a restart, start Shizuku again.
+- If the phone is locked, the call starts by itself. If you're using the phone, tap Relay's notification.
+- If you're on another call, Relay waits.
+
+A call that is more than 30 minutes late isn't made, and the plan says why. A credit is used only when the call starts.
+
 ### Choose Relay's voice
 
 1. Choose **Voice** at the top of the page.
@@ -88,6 +105,8 @@ If Relay recognizes voicemail, it leaves no message and you get your credit back
 To change the voice, press **Choose Relay's voice** in the app and tap a name to hear it. Then press **Use this voice**. The first time, it downloads about 65 MB, so use Wi-Fi. A voice chosen in the app counts only on that phone. Choose **The voice I chose on Relay's website** to follow the website again. If the phone is too busy to make the voice in time, its own voice takes over for the rest of the call.
 
 The phone's own voices are at the end of the list. Online ones send Relay's words to the maker of the voice app.
+
+The app also has a test called **Google's live voice**. After the other person agrees to notes, Google hears the call and answers by itself, so Relay reacts to how they talk and not only to their words. In Google's free version, people at Google may listen to the sound, so use it only with someone who knows about the test. It works only for approved accounts. If it stops, the usual voice goes on with the call.
 
 If people can't hear Relay, do a sound check with someone you know:
 

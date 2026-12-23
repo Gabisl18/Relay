@@ -24,6 +24,7 @@ book:
         - specs/007-find-phone-number.md
         - specs/008-voices.md
         - specs/009-live-voice.md
+        - specs/010-scheduled-calls.md
     - releases.md
 
 format:

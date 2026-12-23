@@ -3,6 +3,7 @@ package com.relay.phone
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.time.OffsetDateTime
 import java.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
@@ -11,18 +12,29 @@ const val SITE = "https://relay-chi-roan.vercel.app"
 private const val PHONE_CALL = "https://udzebhsqiopopidjughc.supabase.co/functions/v1/phone-call"
 
 /** The website's plan for one call. */
-class Plan(val callId: String, val key: String, val name: String, val number: String, val intro: String, val words: String, val accountId: String, val accountName: String, val voice: String?)
+class Plan(val callId: String, val key: String, val name: String, val number: String, val intro: String, val words: String, val accountId: String, val accountName: String, val voice: String?, /** For a scheduled call. */ val at: Long? = null)
 
 /** Once they [agreed] to notes, the live voice can take over. Then the words are empty. */
 class Reply(val words: String, val finished: Boolean, val agreed: Boolean = false)
 
+/** Relay said no, so trying the same again won't help. */
+class Refused(message: String) : IOException(message)
+
 /** Talks to Relay online. The key works for this one call only. Never call it on the main thread. */
-class RelayServer(private val callId: String, private val key: String) {
-    fun open(): Plan {
-        val plan = ask("open")
+class RelayServer(val callId: String, val key: String) {
+    /** A call that the user started on the website now. */
+    fun open() = plan("open")
+    /** What a scheduled call is, and its time. Nothing starts. */
+    fun later() = plan("when")
+    /** Starts a scheduled call. The website refuses when it was canceled, or when it isn't the time. */
+    fun start() = plan("start")
+
+    private fun plan(action: String): Plan {
+        val plan = ask(action)
         val account = plan.getJSONObject("account")
         val number = usNumber(plan.getString("number")) ?: throw IOException("Relay can only call normal US numbers.")
-        return Plan(callId, key, plan.getString("name"), number, plan.optString("intro").ifEmpty { plan.getString("words") }, plan.getString("words"), account.getString("id"), account.getString("name"), account.optString("voice").ifEmpty { null })
+        return Plan(callId, key, plan.getString("name"), number, plan.optString("intro").ifEmpty { plan.getString("words") }, plan.getString("words"), account.getString("id"), account.getString("name"), account.optString("voice").ifEmpty { null },
+            plan.optString("at").takeIf { it.isNotEmpty() && it != "null" }?.let { OffsetDateTime.parse(it).toInstant().toEpochMilli() })
     }
 
     fun say(words: String, live: Boolean = false) = ask("say", words) { if (live) put("live", true) }
@@ -46,7 +58,9 @@ class RelayServer(private val callId: String, private val key: String) {
     private fun ask(action: String, words: String? = null, waitMs: Int = 30_000, more: JSONObject.() -> Unit = {}): JSONObject {
         val (status, text) = post(JSONObject().put("callId", callId).put("key", key).put("action", action).put("words", words).apply(more), waitMs)
         val reply = runCatching { JSONObject(text) }.getOrDefault(JSONObject())
-        if (status != 200) throw IOException(reply.optString("error").ifEmpty { "Relay didn't answer (code $status)." })
+        val problem = reply.optString("error").ifEmpty { "Relay didn't answer (code $status)." }
+        if (status in 400..499) throw Refused(problem)
+        if (status != 200) throw IOException(problem)
         return reply
     }
 

@@ -1,9 +1,12 @@
 // The Android app uses this while the user's own phone makes a call. The app has no Relay login.
 // It has a key that works for one call, made after the user pressed the call button on the website.
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { firstWords } from "../_shared/ai.ts";
 import { addLines, googleVoice, liveKey, NO_NOTES_GOODBYE, openingSentences } from "../_shared/live.ts";
 import { agreedToNotes, DAILY_VOICE_LIMIT, isOwner, linesOf, numberToCall, UserError } from "../_shared/rules.ts";
-import { endCall, env, googleEmail, must, serveApp } from "../_shared/server.ts";
-import { mustBeLive, sayOnCall } from "../_shared/talking.ts";
+import { isDue } from "../_shared/schedule.ts";
+import { endCall, env, googleEmail, must, realCallNumber, serveApp } from "../_shared/server.ts";
+import { mustBeLive, sayOnCall, startTalkedCall } from "../_shared/talking.ts";
 import { voiceOf } from "../_shared/voice.ts";
 
 // Why a call ended when nobody talked. The app sends the name, and the words are ours.
@@ -14,17 +17,30 @@ const ENDINGS = new Map([
 ]);
 const lastWords = (transcript: string) => linesOf(transcript, "Relay").at(-1)!.slice("Relay: ".length);
 
+/** What the app needs for one call. */
+async function planFor(db: SupabaseClient, call: Record<string, any>, transcript: string) {
+  const owner = must(await db.from("profiles").select("full_name, voice").eq("user_id", call.user_id).single());
+  return {
+    name: call.business_name, number: numberToCall(call.phone_number), intro: call.opening_line, words: lastWords(transcript), at: call.scheduled_at,
+    account: { id: call.user_id, name: owner!.full_name, voice: owner!.voice ?? "" }, // The app asks before a new account may use the phone.
+  };
+}
+
 serveApp(async ({ call, db, body }) => {
+  // A scheduled call: the app first learns its time, and starts it when the time comes. Nobody is called before that.
+  if (body.action === "when" || body.action === "start") {
+    if (call.status !== "planned" || call.scheduled_way !== "phone") throw new UserError("This call was canceled, or already made.", 410);
+    if (body.action === "when") return await planFor(db, call, `Relay: ${firstWords(call as Parameters<typeof firstWords>[0])}`);
+    if (!isDue(call.scheduled_at)) throw new UserError("It isn't time for this call.", 409);
+    realCallNumber(call, call.person_agreed);
+    return await planFor(db, call, await startTalkedCall(db, call, "real"));
+  }
   mustBeLive(call);
   if (call.mode !== "real") throw new UserError("This call isn't a real call.", 409);
 
   if (body.action === "open") {
     if (call.transcript.includes("\n")) throw new UserError("This call has already started.", 409);
-    const owner = must(await db.from("profiles").select("full_name, voice").eq("user_id", call.user_id).single());
-    return {
-      name: call.business_name, number: numberToCall(call.phone_number), intro: call.opening_line, words: lastWords(call.transcript),
-      account: { id: call.user_id, name: owner!.full_name, voice: owner!.voice ?? "" }, // The app asks before a new account may use the phone.
-    };
+    return await planFor(db, call, call.transcript);
   }
   if (body.action === "say") {
     const { transcript, words, finished } = await sayOnCall(db, call, body.words, body.live === true);
@@ -47,5 +63,5 @@ serveApp(async ({ call, db, body }) => {
     return { finished, words: finished ? NO_NOTES_GOODBYE : "" };
   }
   if (body.action === "end") return { result: await endCall(db, call, ENDINGS.get(String(body.reason)) ?? "Nobody answered.") };
-  throw new UserError("Choose open, say, live, voice, lines or end.");
+  throw new UserError("Choose when, start, open, say, live, voice, lines or end.");
 });

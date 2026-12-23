@@ -85,6 +85,9 @@ export function serveUser(handler: (context: Context) => Promise<unknown>) {
   });
 }
 
+/** Runs a function that the database's timer asks for. It must be safe for anyone to ask. */
+export const serveTimer = (handler: (db: SupabaseClient) => Promise<unknown>) => serve((_request, db) => handler(db));
+
 /** Lets the phone app work on one call. Only our server can make this key. */
 export const appKey = (callId: string) => callKey(secretKey(), `app:${callId}`);
 

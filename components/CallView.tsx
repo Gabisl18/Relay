@@ -8,6 +8,7 @@ import { AppCall } from "@/components/AppCall";
 import { Icon } from "@/components/Icon";
 import { Notice } from "@/components/Notice";
 import { NumberChoices } from "@/components/NumberChoices";
+import { ScheduleCall, ScheduledCall } from "@/components/ScheduleCall";
 import { StatusLabel } from "@/components/StatusLabel";
 import { startOnPhone, startTalking, TalkCall } from "@/components/TalkCall";
 import { Transcript } from "@/components/Transcript";
@@ -222,6 +223,8 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
 
       {call.status === "planned" && replaced && <p className="text-sm text-soft">There&apos;s a newer plan below.</p>}
 
+      {call.status === "planned" && (call.scheduled_at ? <ScheduledCall call={call} reload={load} /> : call.error && <Notice>{call.error}</Notice>)}
+
       {call.status === "planned" && !replaced && (
         <section className="space-y-5">
           <div>
@@ -241,7 +244,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
             </div>
           ) : (
             <div>
-              <h2>Choose how to run it</h2>
+              <h2>{call.scheduled_at ? "Or run it now" : "Choose how to run it"}</h2>
               {!call.phone_number && !call.number_choices && rules.realCall && (
                 <p className="mt-3 rounded-lg bg-sun/30 px-4 py-3">This plan has no phone number, so Relay can&apos;t make a real call. {inChat ? "Send the full number below, like 212 555 0123." : "Go back to the chat and send the full number, like 212 555 0123."}</p>
               )}
@@ -278,6 +281,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
               </div>
               {real && !ownNumber && <p className="mt-3 text-sm">Don&apos;t want to use your phone&apos;s number? <Link href="/credits#number" className="font-medium text-pine underline">Get your own Relay number</Link></p>}
               {error && <div className="mt-3"><Notice>{error}</Notice></div>}
+              {real && !call.scheduled_at && <div className="mt-3"><ScheduleCall call={call} app={app} personAgreed={agreed} disabled={busy || waiting} reload={load} /></div>}
               {placing && (
                 <p role="status" className="mt-4 rounded-lg bg-sun/30 px-4 py-3">
                   {placing === "practice" ? "The practice call is running. You'll be able to listen to it when it ends." : "Relay is dialing…"}
