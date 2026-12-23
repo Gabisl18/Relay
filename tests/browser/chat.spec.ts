@@ -13,13 +13,12 @@ test("a short answer is sent with one tap", async ({ page }) => {
   await expect.poll(() => sent).toEqual([{ chatId: "c2", message: "Next week" }]);
 });
 
-test("a real personal call waits for the person's yes", async ({ page }) => {
+test("a real personal call waits for the person's yes, then takes one click", async ({ page }) => {
   const sent: unknown[] = [];
   await signIn(page);
   await pretend(page, { "place-call": (body) => { sent.push(body); return { ok: true }; } });
-  page.on("dialog", (dialog) => void dialog.accept());
   await page.goto("/calls/personal");
-  const real = page.getByRole("button", { name: "Call from Relay's number" });
+  const real = page.getByRole("button", { name: "Call Maya now" });
   await expect(real).toBeDisabled();
   await expect(real).toContainText("Check the box above first.");
   await page.getByRole("checkbox").check();

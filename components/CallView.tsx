@@ -130,7 +130,6 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
   }
 
   const place = (mode: "practice" | "real") => act(async () => {
-    if (mode === "real" && !window.confirm(`Relay will dial ${call?.phone_number} now. A real phone will ring. Continue?`)) return;
     setPlacing(mode);
     try {
       await callFunction("place-call", { callId: id, mode, personAgreed: agreed });
@@ -216,17 +215,17 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
                   </label>
                 )}
                 {real && (
-                  <>
-                    <Choice main icon="phone" title="Call from my phone" disabled={busy || waiting} onClick={() => void talk(true)}>
-                      {waiting ? "Check the box above first." : "They see your number. Needs a phone connected to this computer."}
-                    </Choice>
-                    <Choice icon="phone" title="Call from Relay's number" disabled={busy || waiting} onClick={() => void place("real")}>
-                      {waiting ? "Check the box above first." : "Relay calls through Twilio, and your phone isn't used. Approved numbers only."}
-                    </Choice>
-                  </>
+                  <Choice main icon="phone" title={`Call ${call.business_name} now`} disabled={busy || waiting} onClick={() => void place("real")}>
+                    {waiting ? "Check the box above first." : `Rings ${call.phone_number} right away. Relay does all the talking, and your phone isn't used. Approved numbers only for now.`}
+                  </Choice>
                 )}
                 <Choice main={!real} icon="mic" title="Talk to Relay yourself" disabled={busy} onClick={() => void talk()}>Practice: you play the person who answers, out loud or by typing. Nobody&apos;s phone rings.</Choice>
                 <Choice icon="play" title="Run a practice call" disabled={busy} onClick={() => void place("practice")}>The AI plays both sides, and you listen to it afterwards. Nobody&apos;s phone rings.</Choice>
+                {real && (
+                  <Choice icon="phone" title="Call from my phone" disabled={busy || waiting} onClick={() => void talk(true)}>
+                    {waiting ? "Check the box above first." : "They see your number. You start the call yourself, on a phone connected to this computer. Still being tested."}
+                  </Choice>
+                )}
               </div>
               {placing && (
                 <p role="status" className="mt-4 rounded-lg bg-sun/30 px-4 py-3">

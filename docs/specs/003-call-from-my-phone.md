@@ -8,7 +8,7 @@ A user can make a real call from their own phone and number, without Twilio. Rel
 
 ## What the user sees
 
-- **Call from my phone** is the first choice on a plan with a phone number.
+- **Call from my phone** is the last choice on a plan with a phone number.
 - The next screen opens the call in the app connected to their phone, such as Windows Phone Link. When someone answers, the user chooses **They answered** and Relay starts talking.
 - Relay listens, answers, says goodbye and writes the summary. The user hangs up.
 

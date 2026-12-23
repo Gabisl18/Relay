@@ -85,7 +85,7 @@ export default function Home() {
           <div>
             <h2 className="text-3xl tracking-tight text-balance">3 calls free, then $5 for 10</h2>
             <p className="mt-2 max-w-xl text-soft">
-              You pay once. There&apos;s no subscription. Relay is still being tested: payments don&apos;t charge real money, and real calls need your phone connected to a computer.
+              You pay once. There&apos;s no subscription. Relay is still being tested: payments don&apos;t charge real money, and Relay only calls approved numbers.
             </p>
           </div>
           <button className="btn shrink-0" onClick={() => void signIn()}>Continue with Google</button>
