@@ -33,6 +33,7 @@ book:
         - specs/016-accounts-and-privacy.md
         - specs/017-store-apps.md
         - specs/018-call-again.md
+        - specs/019-talk-and-contacts.md
     - releases.md
     - going-back.md
 
