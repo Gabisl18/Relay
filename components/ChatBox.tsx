@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useAccount } from "@/components/AccountProvider";
 import { Brief } from "@/components/Brief";
 import { CallView } from "@/components/CallView";
 import { Icon } from "@/components/Icon";
@@ -14,6 +16,7 @@ import { type Phase, useTalking } from "@/lib/use-talking";
 
 const DOING: Record<Exclude<Phase, "off">, string> = { listening: "Relay is listening…", thinking: "Relay is thinking…", speaking: "Relay is talking…" };
 let goesOn: string | null = null; // A chat that started by talking. Its own page goes on talking.
+const drafts = new Map<string, string>(); // What isn't sent yet, for someone who looks at another page and comes back.
 
 function Bubble({ sender, children }: { sender: Message["sender"]; children: React.ReactNode }) {
   const relay = sender === "relay";
@@ -27,10 +30,13 @@ function Bubble({ sender, children }: { sender: Message["sender"]; children: Rea
 /** The conversation with Relay. Without a chatId it starts a new chat. */
 export function ChatBox({ chatId }: { chatId?: string }) {
   const router = useRouter();
+  const { session, profile } = useAccount();
+  const mine = `${session?.user.id} ${chatId}`;
   const [messages, setMessages] = useState<Message[] | null>(chatId ? null : []);
   const [brief, setBrief] = useState<Known | null>(null);
   const [examples, setExamples] = useState<Template[]>([]);
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState(() => drafts.get(mine) ?? "");
+  useEffect(() => { drafts.set(mine, draft); }, [mine, draft]);
   const [sending, setSending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -145,30 +151,38 @@ export function ChatBox({ chatId }: { chatId?: string }) {
   const knows = brief?.purpose && messages.length > 0 && !messages.at(-1)!.call_id && !messages.some((item) => item.call_id) ? brief : null;
   const lastPlan = messages.findLast((item) => item.call_id)?.message_id;
 
+  const roomy = !chatId || IN_APP; // Its buttons get a line of their own.
   const composer = (
-    <>
+    <form className={`composer ${roomy ? "p-2 pt-3" : "p-1.5"}`} onSubmit={(event) => { event.preventDefault(); void send(); }}>
       {talking.phase !== "off" && (
-        <div className="mb-2 flex min-h-11 items-center gap-3">
-          <span className={`wave !h-6 ${talking.phase === "thinking" ? "" : "on"} ${chatId ? "text-leaf" : "text-sun"}`} aria-hidden="true"><i /><i /><i /><i /><i /></span>
-          <p role="status">{DOING[talking.phase]}</p>
-          {talking.phase === "speaking" && <button type="button" className={`ml-auto ${chatId ? "btn-plain" : "btn-dark"}`} onClick={talking.hear}>Answer now</button>}
+        <div className="mb-2 flex min-h-11 items-center gap-3 px-3">
+          <span className={`wave !h-6 text-leaf ${talking.phase === "thinking" ? "" : "on"}`} aria-hidden="true"><i /><i /><i /><i /><i /></span>
+          <div>
+            <p role="status">{DOING[talking.phase]}</p>
+            {talking.phase === "listening" && <p className="text-sm text-soft">Your {IN_APP ? "phone" : "browser"} turns your voice into text, and may send the sound to its maker for that.</p>}
+          </div>
+          {talking.phase === "speaking" && <button type="button" className="chip ml-auto shrink-0" onClick={talking.hear}>Answer now</button>}
         </div>
       )}
-      <form className={`flex items-end justify-end gap-2 ${IN_APP ? "flex-wrap sm:flex-nowrap" : ""}`} onSubmit={(event) => { event.preventDefault(); void send(); }}>
-        <textarea ref={input} aria-label="Message" className={`field !mt-0 flex-1 resize-none text-ink ${IN_APP ? "basis-full sm:basis-0" : ""}`} rows={chatId ? 2 : 3} maxLength={1000} value={draft}
+      {talking.hint && <p role="alert" className="mb-2 px-3 text-sm font-medium">{talking.hint}</p>}
+      <div className={`flex flex-wrap items-end gap-1 ${roomy ? "" : "pl-3"}`}>
+        <textarea ref={input} aria-label="Message" className={`max-h-52 resize-none bg-transparent text-[1.0625rem] outline-none placeholder:text-soft ${roomy ? `basis-full px-3 ${chatId ? "min-h-10" : "min-h-14"}` : "min-h-11 min-w-0 flex-1 py-2"}`} rows={roomy ? 2 : 1} maxLength={1000} value={draft}
           placeholder={chatId ? "Reply to Relay" : "Book a dentist cleaning for my mom, mornings are best"} onChange={(event) => { talking.stop(); setDraft(event.target.value); }}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send(); }
           }} />
-        {IN_APP && <button type="button" className="btn-icon" aria-label="Choose from my contacts" title="Choose from my contacts" disabled={!!sending} onClick={() => void choosePerson()}><Icon name="person" /></button>}
-        {talking.able && (talking.phase === "off"
-          ? <button type="button" className="btn-icon" aria-label="Talk instead of typing" title="Talk instead of typing" disabled={!!sending} onClick={() => { typed.current = draft.trim(); talking.hear(); }}><Icon name="mic" /></button>
-          : <button type="button" className="btn-icon" aria-label="Stop talking" title="Stop talking" onClick={talking.stop}><Icon name="stop" /></button>)}
-        <button className={chatId ? "btn" : "btn-white"} disabled={!!sending || !draft.trim()}>Send</button>
-      </form>
-      <p className={`mt-2 text-sm ${chatId ? "text-soft" : "text-white/80"}`}>{talking.hint && <span role="alert" className="mb-1 block font-medium">{talking.hint}</span>}Leave out card numbers, Social Security numbers and private health details.{talking.phase === "listening" && ` Your ${IN_APP ? "phone" : "browser"} turns your voice into text, and may send the sound to its maker for that.`}</p>
-    </>
+        {roomy && <Link href="/voice" className="chip mb-0.5 ml-1" aria-label={`Relay's voice: ${profile?.voice ?? "the usual one"}. Change it`} title="Relay's voice"><Icon name="voice" />{profile?.voice ?? "Voice"}</Link>}
+        {IN_APP && <button type="button" className="btn-round" aria-label="Choose from my contacts" title="Choose from my contacts" disabled={!!sending} onClick={() => void choosePerson()}><Icon name="person" /></button>}
+        <span className="ml-auto flex gap-1">
+          {talking.able && (talking.phase === "off"
+            ? <button type="button" className="btn-round" aria-label="Talk instead of typing" title="Talk instead of typing" disabled={!!sending} onClick={() => { typed.current = draft.trim(); talking.hear(); }}><Icon name="mic" /></button>
+            : <button type="button" className="btn-round" aria-label="Stop talking" title="Stop talking" onClick={talking.stop}><Icon name="stop" /></button>)}
+          <button className="btn-round bg-pine text-white hover:bg-pine-dark" aria-label="Send" title="Send" disabled={!!sending || !draft.trim()}><Icon name="send" /></button>
+        </span>
+      </div>
+    </form>
   );
+  const fine = <p className="pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 text-center text-sm text-balance text-soft">{!chatId && "You'll check the plan before Relay calls anyone. "}Leave out card numbers, Social Security numbers and private health details.</p>;
   const writing = sending ? (
     <>
       <Bubble sender="user">{sending}</Bubble>
@@ -177,7 +191,7 @@ export function ChatBox({ chatId }: { chatId?: string }) {
   ) : asking && (
     <>
       <Bubble sender="user">{asking.message}</Bubble>
-      <div ref={question} className="scroll-mb-[calc(var(--tabs)+1rem)] rounded-2xl border border-line p-5" role="group" aria-label={asking.choices ? "Who do you mean?" : "Relay and your contacts"}>
+      <div ref={question} className="scroll-mb-48 rounded-2xl border border-line p-5" role="group" aria-label={asking.choices ? "Who do you mean?" : "Relay and your contacts"}>
         {asking.choices ? (
           <>
             <h2>Who do you mean?</h2>
@@ -202,34 +216,31 @@ export function ChatBox({ chatId }: { chatId?: string }) {
   );
 
   if (!chatId) {
+    const name = profile?.full_name?.trim().split(/\s+/)[0];
+    // On a phone the message box is at the bottom, where a thumb reaches. On a computer it's in the middle.
     return (
-      <section>
-        <div className="band on-dark -mt-[41px] bg-pine-dark pb-10 pt-9 text-white md:pb-14 md:pt-12">
-          <h1 className="text-4xl md:text-5xl">What call don&apos;t you want to make?</h1>
-          <p className="mb-6 mt-3 text-lg text-white/85">Tell Relay who to call and what to say. You&apos;ll check the plan before Relay does anything.</p>
-          {composer}
-        </div>
-        {error && <div className="mt-6"><Notice>{error}</Notice></div>}
-        {writing ? <div className="mt-8 space-y-4">{writing}</div> : examples.length > 0 && (
-          <div className="mt-8">
-            <h2 className="text-2xl tracking-tight">Or start with an example</h2>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {examples.map((item) => (
-                <button key={item.template_id} type="button" className="flex flex-col items-start rounded-xl bg-wash p-4 text-left transition-colors hover:bg-line/70"
-                  onClick={() => { setDraft(`Call ${item.business_name}. ${item.task}`); input.current?.focus(); }}>
-                  <span className="block font-semibold text-leaf">{item.title}</span>
-                  <span className="mt-1 block text-sm text-soft">{item.task}</span>
-                </button>
-              ))}
-            </div>
+      <section className="flex flex-1 flex-col">
+        {writing ? <div className="mb-auto space-y-4 pb-6"><h1 className="sr-only">Chat with Relay</h1>{writing}</div> : (
+          <h1 className="mt-auto pb-5 text-[2rem] leading-[1.1] lg:pb-7 lg:text-5xl lg:leading-[1.1]">
+            {name && <span className="block text-soft">Hi {name}.</span>} What call don&apos;t you want to make?
+          </h1>
+        )}
+        {error && <div className="order-1 pb-4"><Notice>{error}</Notice></div>}
+        <div className="sticky bottom-0 order-3 bg-paper pt-2 lg:order-1">{composer}</div>
+        {!writing && (
+          <div className="order-2 mb-auto flex min-h-10 flex-wrap gap-2 pb-4 lg:pt-5" role="group" aria-label="Ideas">
+            {examples.filter(({ title }) => !title.startsWith("Practice")).map((item) => (
+              <button key={item.template_id} type="button" className="chip" onClick={() => { setDraft(`Call ${item.business_name}. ${item.task}`); input.current?.focus(); }}>{item.title}</button>
+            ))}
           </div>
         )}
+        <div className="order-4">{fine}</div>
       </section>
     );
   }
 
   return (
-    <section>
+    <section className="flex flex-1 flex-col">
       <div className="space-y-4" role="log" aria-label="Chat with Relay">
         {messages.map((item) => (
           <div key={item.message_id} className="space-y-4">
@@ -250,7 +261,7 @@ export function ChatBox({ chatId }: { chatId?: string }) {
         </div>
       )}
       {error && <div className="mt-4"><Notice>{error}</Notice></div>}
-      <div className="sticky bottom-(--tabs) mt-6 bg-paper pb-4 pt-2">{composer}</div>
+      <div className="sticky bottom-0 mt-auto bg-paper pt-6">{composer}{fine}</div>
     </section>
   );
 }

@@ -28,14 +28,8 @@
   --color-signal: #ff9d7a;
 }
 
-/* The height of the phone apps' bar at the bottom. The website has none. */
-:root { --tabs: 0px; }
-.has-tabs { --tabs: calc(3.75rem + env(safe-area-inset-bottom)); }
-/* Keeps the phone's white clock and battery on green when the page scrolls. */
-.has-tabs::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top); background: var(--color-pine-dark); z-index: 30; }
-
 @layer base {
-  body { @apply bg-paper overflow-x-clip text-ink antialiased; padding: 0 env(safe-area-inset-right) max(var(--tabs), env(safe-area-inset-bottom)) env(safe-area-inset-left); }
+  body { @apply bg-paper overflow-x-clip text-ink antialiased; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
   h1 { @apply text-3xl font-semibold tracking-tight text-balance; }
   h2 { @apply text-lg font-semibold; }
   button { @apply cursor-pointer disabled:cursor-not-allowed; }
@@ -45,15 +39,25 @@
 
 @layer components {
   .btn { @apply inline-flex items-center justify-center rounded-lg bg-pine px-4 py-2.5 font-medium text-white transition-colors hover:bg-pine-dark disabled:opacity-60; }
+  .btn-round { @apply inline-flex size-11 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-wash disabled:opacity-60; }
+  .chip { @apply inline-flex min-h-10 items-center gap-2 rounded-full border border-line px-4 font-medium transition-colors hover:bg-wash; }
   .btn-white { @apply inline-flex items-center justify-center rounded-lg bg-white px-5 py-2.5 font-semibold text-pine-dark transition-colors hover:bg-white/85 disabled:bg-white/20 disabled:text-white/80; }
   .btn-dark { @apply inline-flex items-center justify-center rounded-lg border border-white/40 px-4 py-2.5 font-medium text-white transition-colors hover:bg-white/10 disabled:opacity-60; }
   .btn-plain { @apply inline-flex items-center justify-center rounded-lg border border-line bg-paper px-4 py-2.5 font-medium transition-colors hover:bg-wash disabled:opacity-60; }
-  .btn-icon { @apply inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-line bg-paper text-leaf transition-colors hover:bg-wash disabled:opacity-60; }
   .field { @apply mt-1.5 block w-full rounded-lg border border-line bg-paper px-3 py-2.5 placeholder:text-soft/70; }
 }
 
-/* A block of color that reaches both edges of the window. */
-.band { margin-inline: calc(50% - 50vw); padding-inline: calc(50vw - 50%); }
+/* The message box. The whole box shows the focus, because the text field inside has no edge of its own. */
+.composer { border: 1px solid var(--color-line); border-radius: 1.625rem; background: var(--color-paper); box-shadow: 0 1px 2px #14231f14, 0 8px 28px #14231f14; }
+.composer:has(textarea:focus-visible) { border-color: var(--color-leaf); box-shadow: 0 0 0 1px var(--color-leaf), 0 8px 28px #14231f14; }
+.composer textarea { field-sizing: content; }
+[data-theme="dark"] .composer { background: var(--color-wash); }
+
+/* The menu on a phone. */
+.drawer { margin: 0; height: 100dvh; max-height: none; width: min(19rem, 85vw); max-width: none; background: var(--color-pine-dark); color: #fff; }
+.drawer::backdrop { background: #0009; }
+.drawer[open] { animation: drawer 0.2s ease-out; }
+@keyframes drawer { from { transform: translateX(-100%); } }
 
 /* The bars that move while someone talks. */
 .wave { display: flex; align-items: center; gap: 4px; height: 36px; }
@@ -64,4 +68,4 @@
 .wave i:nth-child(4) { animation-delay: -0.7s; }
 .wave i:nth-child(5) { animation-delay: -0.35s; }
 @keyframes wave { to { transform: scaleY(1); } }
-@media (prefers-reduced-motion: reduce) { .wave.on i { animation: none; transform: scaleY(0.6); } }
+@media (prefers-reduced-motion: reduce) { .drawer[open] { animation: none; } .wave.on i { animation: none; transform: scaleY(0.6); } }

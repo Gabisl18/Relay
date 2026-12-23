@@ -6,10 +6,10 @@ const KINDS = [
   ["Real call", "One click, and Relay calls and does all the talking. Not for sales, surveys or debt collection. Real calls have daily limits."],
 ];
 
-/** Explains Relay to someone who has signed in, below the message box. */
+/** Explains Relay to someone who has signed in, on the Help page. */
 export function CallGuide() {
   return (
-    <div className="mt-14 space-y-14">
+    <div className="space-y-12">
       <section>
         <h2 className="mb-5 text-2xl tracking-tight">How it works</h2>
         <HowItWorks />

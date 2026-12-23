@@ -1,6 +1,6 @@
 # Relay for the App Store and Google Play
 
-The apps hold the website's own pages, plus the parts of a phone that a website can't use well: a bar at the bottom, reminders, the share sheet, and signing in through the phone's browser. [Capacitor](https://capacitorjs.com) (open source) connects the two. All calls are made by Relay's server through Twilio, never by the phone.
+The apps hold the website's own pages, plus the parts of a phone that a website can't use well: reminders, the share sheet, and signing in through the phone's browser. [Capacitor](https://capacitorjs.com) (open source) connects the two. All calls are made by Relay's server through Twilio, never by the phone.
 
 This is not the test app in `android/`, which calls through the phone's own SIM. That one can't go in a store.
 
@@ -10,7 +10,7 @@ This is not the test app in `android/`, which calls through the phone's own SIM.
 | `ios/` | The iPhone project. Only a Mac can build it |
 | `store/` | Icons, pictures and the words for the store pages |
 
-What differs from the website is in `lib/store-app.ts`, `components/TabBar.tsx` and wherever `IN_APP` is used.
+What differs from the website is in `lib/store-app.ts`, `lib/contacts.ts` and wherever `IN_APP` is used.
 
 ## Build and test
 

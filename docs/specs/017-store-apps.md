@@ -8,7 +8,7 @@ People can get Relay from the App Store and Google Play. Calls go through Relay'
 
 ## What the user sees
 
-- The same Relay, with a bar at the bottom: Chat, Calls, Credits, Settings.
+- The same Relay, with a bar at the bottom: Chat, Calls, Credits, Settings. (Since [spec 021](021-chat-first-look.md) the menu slides in from the left instead.)
 - Signing in opens the phone's browser and comes back to the app.
 - After scheduling a call, the phone reminds them five minutes after its time to see how it went.
 - A finished call can be shared with any app, and its appointment goes to the phone's calendar.

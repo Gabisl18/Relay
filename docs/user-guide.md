@@ -4,14 +4,16 @@
 
 1. Open Relay and choose **Continue with Google**.
 2. Pick your Google account.
-3. The first time, read **Before you start**, check the box and choose **Agree and continue**. It says who sees your words. A new chat opens, and you have 3 free credits. Below the message box, the page explains how Relay works and the ways to run a call.
+3. The first time, read **Before you start**, check the box and choose **Agree and continue**. It says who sees your words. A new chat opens, and you have 3 free credits.
 
-**Settings**, at the top, has the voice, the colors, a way to write to us, and signing out. At the bottom of every page you can also choose **Light**, **Dark** or **Auto**, which follows your device.
+The green menu has everything else: **New chat**, **Calls**, **Relay's voice**, your past chats, **Help**, your credits and **Settings**. On a computer it's always on the left. On a phone, open it with the button at the top left. **Help** explains how Relay works and the ways to run a call.
+
+**Settings** has the voice, the colors, a way to write to us, and signing out. For the colors, choose **Light**, **Dark** or **Auto**, which follows your device.
 
 ## Chat with Relay
 
-1. Type who to call and what you need. It can be any call you don't want to make: a doctor's office, a bill, a friend you have to cancel on. You can also choose an example such as **Reserve a table**. Say so if the call is for someone else, such as your mother.
-2. Press Enter or choose **Send**. Relay works out what kind of call it is and asks for what it needs to finish without you: the goal, the backup if that isn't possible, anything it shouldn't say or agree to, and the state the person is in. Tap a suggested answer, type your own, or say "skip". **What Relay knows so far** shows what it has understood.
+1. Type who to call and what you need. It can be any call you don't want to make: a doctor's office, a bill, a friend you have to cancel on. You can also choose an idea such as **Reserve a table**. Say so if the call is for someone else, such as your mother.
+2. Press Enter or the round button with the arrow, **Send**. Relay works out what kind of call it is and asks for what it needs to finish without you: the goal, the backup if that isn't possible, anything it shouldn't say or agree to, and the state the person is in. Tap a suggested answer, type your own, or say "skip". **What Relay knows so far** shows what it has understood.
 3. When Relay knows enough, a plan appears in the chat. Read the opening sentence, and open **Everything Relay will be told** for the full instructions.
 4. To change something, just say so. Relay makes a new plan.
 
@@ -25,7 +27,7 @@ Chatting is free, up to 200 messages a day. For a real call, add the full phone 
 
 1. Press the microphone next to **Send**. Allow the microphone if your browser or phone asks.
 2. Say what you need. Your words appear while you speak, and they send themselves after a short silence.
-3. Relay answers out loud, in the voice you chose in **Settings**. When it asks something, it listens again. **Answer now** cuts it short.
+3. Relay answers out loud, in the voice you chose under **Relay's voice**. When it asks something, it listens again. **Answer now** cuts it short.
 4. When the plan is ready, Relay reads it out loud and stops listening. You start the call with a button, as always.
 
 The square button stops it, and so does typing. If you type, Relay stays silent. It works in Chrome, Edge and Safari, and in the apps. Firefox can't turn speech into text by default, so it shows no microphone. Your browser or phone may send the sound to its maker, such as Google or Apple, to turn it into text. Relay gets only the text.
@@ -109,7 +111,7 @@ A call that is more than 30 minutes late isn't made, and the plan says why. A cr
 
 ### Choose Relay's voice
 
-1. Choose **Settings** at the top of the page, then **Choose a voice**.
+1. Choose **Relay's voice** in the menu, or the voice button in the message box.
 2. Press **Hear** next to a name.
 3. Press **Use this voice**. The first time, it downloads about 65 MB to this device. Keep the page open until it says the voice is ready.
 
@@ -165,13 +167,13 @@ The result appears in the chat: the outcome, what happened, key details and what
 
 ![The result in the chat](images/chat-result.png)
 
-**Calls**, at the top of the page, lists all your calls. **New chat** lists your past chats.
+**Calls**, in the menu, lists all your calls. Your past chats are below it.
 
 AI can make mistakes. Check important dates and prices against the transcript.
 
 ## Buy credits
 
-1. Choose your credits at the top of the page, then **Buy for $5**.
+1. Choose your credits in the menu, then **Buy for $5**.
 2. Stripe is in test mode, so no real money moves. Use card `4242 4242 4242 4242`, any future date, any CVC and any ZIP code.
 3. You return to Relay, and 10 credits appear within a few seconds.
 
@@ -179,7 +181,7 @@ AI can make mistakes. Check important dates and prices against the transcript.
 
 Your own US number for Relay's calls, for $5 a month. Your phone isn't used, and people don't see your real number. It isn't open to everyone yet: if you see **Coming soon**, you can still call from Relay's shared number or from your own phone.
 
-1. Choose your credits at the top of the page.
+1. Choose your credits in the menu.
 2. Under **Your own Relay number**, type an area code if you want one.
 3. Choose **Get a number for $5 a month** and pay. Your number appears within a few seconds.
 

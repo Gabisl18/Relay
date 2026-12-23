@@ -50,8 +50,8 @@ test("the app explains itself once, then finds the one person who fits", async (
   expect(await asked(page, "RelayContacts")).toEqual([["checkPermissions", undefined]]);
   expect(sent).toEqual([]);
   await expect(page.getByRole("button", { name: "Continue" })).toBeInViewport({ ratio: 1 });
-  const bar = (await page.getByRole("navigation", { name: "Main pages" }).boundingBox())!.y;
-  expect((await page.getByRole("button", { name: "Continue" }).boundingBox())!.y + 40).toBeLessThan(bar); // Not behind the bar.
+  const box = (await page.getByLabel("Message").boundingBox())!.y;
+  expect((await page.getByRole("button", { name: "Continue" }).boundingBox())!.y + 40).toBeLessThan(box); // Not behind the message box.
   await page.getByRole("button", { name: "Continue" }).click();
   await expect.poll(() => sent).toEqual(["Call Mom and tell her I'm late\nMom's phone number, picked from my contacts, is (310) 555-0123."]);
   expect(sent.join()).not.toContain("0177"); // Nobody else's number leaves the phone.

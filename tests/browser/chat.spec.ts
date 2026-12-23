@@ -26,7 +26,8 @@ test("a real personal call waits for the person's yes, then takes one click", as
   await expect.poll(() => sent).toEqual([{ callId: "personal", mode: "real", personAgreed: true }]);
 });
 
-test("a refused call says why, right under the buttons", async ({ page }) => {
+for (const height of [900, 600]) test(`a refused call says why, right under the buttons, on a screen ${height} high`, async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height });
   await signIn(page);
   await pretend(page); // Every function answers with an error.
   await page.goto("/calls/planned");

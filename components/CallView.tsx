@@ -101,6 +101,8 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
   const [busy, setBusy] = useState(false);
   const [placing, setPlacing] = useState<"practice" | "real" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const refused = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (error) refused.current?.scrollIntoView({ block: "nearest" }); }, [error]); // It may be below the screen.
   const [agreed, setAgreed] = useState(false);
   const [hangUp, setHangUp] = useState(false);
   const [ownNumber, setOwnNumber] = useState<string | null>(null); // A Relay number that the user pays for.
@@ -327,7 +329,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
                 </details>
               )}
               {real && !IN_APP && !ownNumber && <p className="mt-3 text-sm">{app ? <>Don&apos;t want to use your phone&apos;s number?</> : <>Want people to see the same number every time?</>} <Link href="/credits#number" className="font-medium text-leaf underline">Get your own Relay number</Link></p>}
-              {error && <div className="mt-3"><Notice>{error}</Notice></div>}
+              {error && <div ref={refused} className="mt-3 scroll-mb-40"><Notice>{error}</Notice></div>}
               {real && !call.scheduled_at && <div className="mt-3"><ScheduleCall call={call} app={app} personAgreed={agreed} disabled={busy || waiting} reload={load} /></div>}
               {placing && (
                 <p role="status" className="mt-4 rounded-lg bg-sun/30 px-4 py-3">

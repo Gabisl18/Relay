@@ -19,6 +19,7 @@ const PAGES = [
   { path: "/calls/failed", shows: "Your credit was returned", signedIn: true },
   { path: "/voice", shows: "Relay's usual voice", signedIn: true },
   { path: "/settings", shows: "Choose a voice", signedIn: true },
+  { path: "/help", shows: "Three ways to run a call", signedIn: true },
   { path: "/delete-account", shows: "What stays", signedIn: true },
   { path: "/privacy", shows: "What Relay keeps", signedIn: false },
   { path: "/terms", shows: "What Relay is not for", signedIn: false },

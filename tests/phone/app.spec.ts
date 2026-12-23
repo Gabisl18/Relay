@@ -7,23 +7,25 @@ test("the app opens a call and a chat from its lists, and goes back", async ({ p
   await pretend(page);
   await page.goto("/");
   await expect(page.getByText("What call don't you want to make?")).toBeVisible(); // Signed in, so it skips the first page.
-  const tabs = page.getByRole("navigation", { name: "Main pages" });
-  await tabs.getByRole("link", { name: "Calls" }).click();
+  const menu = page.getByRole("dialog", { name: "Menu" });
+  await page.getByRole("button", { name: "Open the menu" }).click();
+  await menu.getByRole("link", { name: "Calls" }).click();
+  await expect(menu).toBeHidden();
   await page.getByRole("link", { name: /Luna Trattoria.*Finished|Luna Trattoria.*Done/s }).first().click();
   await expect(page).toHaveURL(/\/calls\/open\?id=/);
   await expect(page.getByText("What happened")).toBeVisible();
   await expect(page.getByRole("button", { name: "Share" })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole("heading", { name: "Your calls" })).toBeVisible();
-  await tabs.getByRole("link", { name: "Chat" }).click();
-  await page.getByRole("link", { name: /Dinner on Friday/ }).click();
+  await page.getByRole("button", { name: "Open the menu" }).click();
+  await menu.getByRole("link", { name: "Dinner on Friday" }).click();
   await expect(page.getByText("Book dinner at Luna Trattoria.")).toBeVisible();
 });
 
 test("the app never offers something to buy, or a way of calling that isn't Relay's", async ({ page }) => {
   await signIn(page);
   await pretend(page);
-  for (const [path, shows] of [["/credits", "You have 3 call credits"], ["/calls/open?id=planned", "Choose how to run it"], ["/dashboard", "How it works"], ["/settings", "Sign out"]]) {
+  for (const [path, shows] of [["/credits", "You have 3 call credits"], ["/calls/open?id=planned", "Choose how to run it"], ["/dashboard", "Hi Dana."], ["/help", "How it works"], ["/settings", "Sign out"]]) {
     await page.goto(path);
     await expect(page.getByText(shows).first()).toBeVisible();
     await page.waitForLoadState("networkidle"); // Prices could come later than the title.
@@ -39,7 +41,7 @@ test("a page still opens when the phone reloads the app there", async ({ page })
   await page.goto("/calls/open?id=done");
   await expect(page).toHaveURL(/\/calls\/open\?id=done$/);
   await expect(page.getByText("What happened")).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Main pages" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open the menu" })).toBeVisible();
 });
 
 test("without internet the app says so, and one press tries again", async ({ page }) => {
@@ -65,7 +67,7 @@ for (const colorScheme of ["light", "dark"] as const) test(`everyone can use the
   await signIn(page);
   await pretend(page);
   await page.emulateMedia({ colorScheme });
-  for (const [path, shows] of [["/dashboard", "Past chats"], ["/calls", "Your calls"], ["/chats/open?id=c1", "Book dinner"], ["/credits", "You have 3 call credits"], ["/settings", "Colors"]]) {
+  for (const [path, shows] of [["/dashboard", "Hi Dana."], ["/help", "How it works"], ["/calls", "Your calls"], ["/chats/open?id=c1", "Book dinner"], ["/credits", "You have 3 call credits"], ["/settings", "Colors"]]) {
     await page.goto(path);
     await expect(page.getByText(shows).first()).toBeVisible();
     const { violations } = await new AxeBuilder({ page }).analyze();

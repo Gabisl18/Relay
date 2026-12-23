@@ -1,9 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Figtree } from "next/font/google";
 import { AccountProvider } from "@/components/AccountProvider";
-import { Header } from "@/components/Header";
-import { Main } from "@/components/Main";
-import { TabBar } from "@/components/TabBar";
+import { Shell } from "@/components/Shell";
 import { IN_APP, START_SCRIPT } from "@/lib/store-app";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
@@ -23,13 +21,11 @@ export const viewport: Viewport = { viewportFit: "cover" };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={body.variable} suppressHydrationWarning>{/* The script below sets data-theme before React starts. */}
-      <body className="flex min-h-screen flex-col">
+      <body>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         {IN_APP && <script dangerouslySetInnerHTML={{ __html: START_SCRIPT }} />}
         <AccountProvider>
-          <Header />
-          <Main>{children}</Main>
-          <TabBar />
+          <Shell>{children}</Shell>
         </AccountProvider>
       </body>
     </html>

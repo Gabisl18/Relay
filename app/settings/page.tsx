@@ -26,6 +26,7 @@ function Settings() {
         <Row title="Relay's voice" text={profile?.voice ? `Relay uses the voice ${profile.voice}.` : "Relay uses its usual voice."}><Link href="/voice" className="btn-plain">Choose a voice</Link></Row>
         <Row title="Colors" text="Auto follows this device."><ThemeChoice /></Row>
         <Row title="Problems" text="Something wrong or offensive, or an idea? Tell us."><ReportProblem button /></Row>
+        <Row title="Privacy and terms" text="What Relay keeps, who sees it, and what Relay is not for."><span className="flex gap-3"><Link href="/privacy" className="btn-plain">Privacy</Link><Link href="/terms" className="btn-plain">Terms</Link></span></Row>
         <Row title="Sign out" text="Your chats and calls stay in your account."><button className="btn-plain" onClick={() => void supabase().auth.signOut()}>Sign out</button></Row>
         <Row title="Delete account" text="Removes your chats, calls, summaries and reports for good."><Link href="/delete-account" className="btn-plain">Delete my account</Link></Row>
       </div>

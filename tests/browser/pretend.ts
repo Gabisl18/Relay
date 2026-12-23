@@ -35,7 +35,9 @@ const tables: Record<string, unknown[]> = {
     { message_id: 1, sender: "user", body: "Book dinner at Luna Trattoria.", call_id: null },
   ],
   payments: [{ stripe_session_id: "s1", credits: 10, amount_cents: 500, created_at: day }],
-  call_templates: [{ template_id: 1, title: "Reserve a table", business_name: "Luna Trattoria", task: "Book a table for 4." }],
+  call_templates: [{ template_id: 1, title: "Reserve a table", business_name: "Luna Trattoria", task: "Book a table for 4." }, { template_id: 2, title: "Schedule a dentist visit", business_name: "Bright Smile", task: "Book a cleaning." },
+    { template_id: 3, title: "Cancel a membership", business_name: "Peak Fitness Gym", task: "Ask how to cancel." }, { template_id: 4, title: "Question a bill", business_name: "City Water Company", task: "Ask why it is higher." },
+    { template_id: 5, title: "Cancel on a friend", business_name: "my friend Maya", task: "Tell her I can't make it." }, { template_id: 6, title: "Practice a sales pitch", business_name: "a local café", task: "Offer a tasting." }],
 };
 
 /** Answers every request to Supabase from the data above. Functions can be answered per test. */
