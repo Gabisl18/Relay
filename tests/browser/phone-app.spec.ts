@@ -33,10 +33,26 @@ test("the page follows the app's call, and can return the credit", async ({ page
   await expect.poll(() => sent).toEqual([{ callId: "phone", action: "end" }]);
 });
 
-test("without the app, the other ways to call come back", async ({ page }) => {
+test("an app that didn't open once isn't forgotten, unless the user says it's gone", async ({ page }) => {
   await signIn(page);
-  await page.addInitScript(() => localStorage.setItem("relay-phone-app", "1"));
   await pretend(page);
+  await page.goto("/calls/planned?app=1");
+  await page.evaluate(() => sessionStorage.setItem("relay-call-phone", "a1"));
   await page.goto("/calls/phone?app=0");
+  await expect(page.getByText("Relay Phone didn't open")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open Relay Phone" })).toBeVisible();
+  await page.goto("/calls/planned");
+  await expect(page.getByText("from your own number")).toBeVisible();
+  await page.goto("/calls/phone?app=0");
+  await page.getByRole("button", { name: "I don't have the app" }).click();
   await expect(page.getByRole("link", { name: "Call +13105550123" })).toBeVisible();
+});
+
+test("an Android phone can always choose the app, even in a browser that doesn't know about it", async ({ page }) => {
+  const sent: { onPhone?: boolean }[] = [];
+  await signIn(page);
+  await pretend(page, { talk: (body) => { sent.push(body); return { transcript: "", finished: false, appKey: "a1" }; } });
+  await page.goto("/calls/planned");
+  await page.getByRole("button", { name: "Call with the Relay Phone app" }).click();
+  await expect.poll(() => sent.map((body) => body.onPhone)).toEqual([true]);
 });

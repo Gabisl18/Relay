@@ -1,16 +1,19 @@
 // The Android app in android/ calls from the user's own number. It opens the website with ?app=1,
-// so this browser remembers that the app is on this phone. ?app=0 means it wasn't found.
+// so this browser remembers that the app is on this phone. ?app=0 means it didn't open this time. That also happens while
+// the app updates, so only the user can say that it's gone.
 const HAS_APP = "relay-phone-app";
 const keyName = (callId: string) => `relay-call-${callId}`;
 
 /** Runs when any page loads. */
 export function noticePhoneApp() {
-  const app = new URLSearchParams(window.location.search).get("app");
-  if (app === "1") localStorage.setItem(HAS_APP, "1");
-  if (app === "0") localStorage.removeItem(HAS_APP);
+  if (new URLSearchParams(window.location.search).get("app") === "1") rememberPhoneApp();
 }
 
-export const hasPhoneApp = () => /Android/i.test(navigator.userAgent) && localStorage.getItem(HAS_APP) === "1";
+export const rememberPhoneApp = () => localStorage.setItem(HAS_APP, "1");
+export const forgetPhoneApp = () => localStorage.removeItem(HAS_APP);
+export const appDidntOpen = () => new URLSearchParams(window.location.search).get("app") === "0";
+export const onAndroid = () => /Android/i.test(navigator.userAgent);
+export const hasPhoneApp = () => onAndroid() && localStorage.getItem(HAS_APP) === "1";
 
 /** The link that hands one call to the app. If the app is gone, the browser opens the call's page instead. */
 export function appLink(callId: string, key: string, site: string) {
