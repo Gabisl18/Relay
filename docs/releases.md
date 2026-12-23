@@ -2,7 +2,7 @@
 
 Newest first. Each release is a Git tag.
 
-## v1.0-finalProjectSubmission (not tagged yet)
+## v1.0-finalProjectSubmission (December 22, 2026)
 
 - Sign in with Google.
 - Tell Relay about a call in a chat. It works out the kind of call and asks for what it needs to finish without you. Check the plan, then run a practice call or an approved real call.
