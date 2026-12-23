@@ -23,7 +23,7 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 4. **Call.** `place-call` checks permission, then the database takes one credit and sets the status to `calling` in a single step.
    - Practice: the AI writes both sides, and the function finishes the call.
    - Practice with the user: `talk` runs instead of `place-call`. The browser turns speech into text and reads Relay's words aloud. `talk` saves each turn and asks the AI for the next words, the same way as a real call.
-   - Real, from the user's phone: `talk` again, after the same checks as `place-call`. The page opens a `tel:` link, the user's phone makes the call, and the browser listens and speaks through the computer. These calls have the mode `real` and no `phone_call_id`.
+   - Real, from the user's phone: `talk` again, after `realCallNumber` checks the purpose and the person's yes. The page opens a `tel:` link, the user's phone makes the call, and the browser listens and speaks through the computer. These calls have the mode `real` and no `phone_call_id`.
    - Real, from Relay's number: Twilio dials and asks `call-turn` what to say. Each time the other person talks, Twilio turns it into text and sends it to `call-turn`, which saves it, asks the AI for the next words and sends them back to be read aloud. The page calls `check-call` every 5 seconds until Twilio says the call ended.
    - All live calls: `takeTurn` handles each exchange. Where `rulesFor` says to ask first, it saves `(not saved)` in place of the other person's words until they agree to notes. The AI judges whether they agreed, and code decides what to keep. After two unclear answers, or any no, it says goodbye and erases what they said.
 5. **Finish.** `endCall` returns the credit if nobody talked or agreed to notes. Otherwise `finishCall` asks the AI for a summary, builds the PDF, stores it, and sets the status to `completed`.
@@ -46,9 +46,9 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 | Function | What it does | Who may call it |
 |---|---|---|
 | `chat` | Answers a message and makes a plan when it can | A signed-in user, 60 messages a day |
-| `place-call` | Runs a planned call | Its owner. Real calls also need an approved email and number |
+| `place-call` | Runs a planned call | Its owner. Calls through Twilio also need an approved email and number |
 | `check-call` | Checks a call in progress | Its owner |
-| `talk` | Starts, continues and ends a call where the browser listens and speaks: practice with the user, or a real call from the user's phone | Its owner. Real calls also need an approved email and number |
+| `talk` | Starts, continues and ends a call where the browser listens and speaks: practice with the user, or a real call from the user's phone | Its owner |
 | `speak` | Reads one line of a call aloud, up to 200 lines a day per user | Its owner |
 | `call-turn` | Relay's next words in a real call | Twilio only, proved by a secret key in each call's address |
 | `create-checkout` | Opens Stripe Checkout | A signed-in user |
@@ -86,7 +86,8 @@ These database functions do a check and a change together, so two requests at on
 
 | Risk | What Relay does |
 |---|---|
-| Someone uses Relay to call strangers | Real calls need an approved Google account and an approved number |
+| Someone uses Relay to call strangers | Calls from the user's own phone may go to any number: they show the user's number, use their phone plan and need a click for each call. Relay refuses sales, survey and debt calls and says it's an AI, but it can't check that the user named the purpose honestly |
+| Someone runs up the owner's phone bill | Calls through Twilio need an approved Google account and an approved number |
 | The AI hides that it's an AI | Code writes the opening sentence and adds the rules to every call |
 | A call breaks a recording or sales-call law | `calling-rules.ts` refuses real calls for sales, surveys and debt, and asks before notes where the law may need it. It looks only at the state of the number called, not the user's own state, and no lawyer has checked it |
 | Instructions hidden in a task or said on the call | The fixed rules come last and say they win. The AI can only talk: it can't reach the database or pay. Prompt injection can't be ruled out completely |

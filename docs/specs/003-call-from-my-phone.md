@@ -20,7 +20,8 @@ A user can make a real call from their own phone and number, without Twilio. Rel
 
 ## How to check it
 
-- The same rules as other real calls: approved account and number, the person's yes for a personal call, and no sales calls.
+- Every account can call every number. A personal call still needs the person's yes, and sales calls are still refused.
+- Calls through Twilio still need an approved account and number.
 - Relay says nothing until the user chooses **They answered**. Its first sentence says it's an AI.
 - If nobody answered, the credit comes back.
 - Another user can't join or read the call.

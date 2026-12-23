@@ -11,7 +11,7 @@ serveUser(async ({ user, db, body }) => {
   if (body.action === "start") {
     const onPhone = body.onPhone === true;
     if (onPhone) {
-      realCallNumber(call, user, body.personAgreed);
+      realCallNumber(call, body.personAgreed); // Any account and any number: the user's own phone makes the call.
       if (body.personAgreed === true) must(await db.from("calls").update({ person_agreed: true }).eq("call_id", call.call_id));
     }
     const started = must(await db.rpc("start_call", { p_user: user.id, p_call: call.call_id, p_mode: onPhone ? "real" : "practice" }));

@@ -1,6 +1,6 @@
 // Runs a planned call after the user confirms it: a practice call, or a real one.
 import { firstWords, practiceCall } from "../_shared/ai.ts";
-import { UserError } from "../_shared/rules.ts";
+import { checkRealCall, UserError } from "../_shared/rules.ts";
 import { aiKeys, env, finishCall, must, ownCall, realCallNumber, serveUser, twilioKeys } from "../_shared/server.ts";
 import { dial, turnUrl } from "../_shared/twilio.ts";
 
@@ -13,7 +13,14 @@ serveUser(async ({ user, db, body }) => {
   let number = "";
   const twilio = twilioKeys();
   if (mode === "real") {
-    number = realCallNumber(call, user, body.personAgreed);
+    realCallNumber(call, body.personAgreed);
+    // Relay's owner pays for these calls, so the account and the number must be approved.
+    // Only trust an email that Google verified. Anyone can type any address into an email sign-up.
+    const viaGoogle = user.app_metadata.providers?.includes("google");
+    number = checkRealCall(call.phone_number, viaGoogle ? user.email : undefined, {
+      allowedNumbers: env("ALLOWED_NUMBERS"),
+      callerEmails: env("REAL_CALLER_EMAILS"),
+    });
     if (!twilio.sid || !twilio.token) {
       throw new UserError("Real calls aren't set up on this site. You can run a practice call.", 503);
     }

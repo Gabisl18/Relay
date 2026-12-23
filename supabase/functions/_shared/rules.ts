@@ -28,7 +28,13 @@ function list(raw: string | undefined): string[] {
   return (raw ?? "").split(",").map((item) => item.trim()).filter(Boolean);
 }
 
-/** Refuses a real call unless both the caller and the number are approved. */
+/** The number a real call goes to. Short numbers such as 911 are refused. */
+export function numberToCall(number: string | null): string {
+  if (!number) throw new UserError("This call has no phone number. You can run a practice call.");
+  return normalizeNumber(number);
+}
+
+/** Refuses a call that Relay's own phone account pays for, unless both the caller and the number are approved. */
 export function checkRealCall(
   number: string | null,
   email: string | undefined,
@@ -36,12 +42,11 @@ export function checkRealCall(
 ): string {
   const callers = list(env.callerEmails).map((item) => item.toLowerCase());
   if (!email || !callers.includes(email.toLowerCase())) {
-    throw new UserError("Your account isn't approved for real calls. You can run a practice call.", 403);
+    throw new UserError("Your account isn't approved for calls from Relay's number. You can call from your own phone.", 403);
   }
-  if (!number) throw new UserError("This call has no phone number. You can run a practice call.");
-  const cleaned = normalizeNumber(number);
+  const cleaned = numberToCall(number);
   if (!list(env.allowedNumbers).map(normalizeNumber).includes(cleaned)) {
-    throw new UserError("Relay may only dial approved numbers, and this one isn't on the list.", 403);
+    throw new UserError("Relay's number may only call approved numbers, and this one isn't on the list. You can call it from your own phone.", 403);
   }
   return cleaned;
 }

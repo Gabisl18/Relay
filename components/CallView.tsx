@@ -218,7 +218,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
                 {real && (
                   <>
                     <Choice main icon="phone" title="Call from my phone" disabled={busy || waiting} onClick={() => void talk(true)}>
-                      {waiting ? "Check the box above first." : "They see your number. Needs a phone connected to this computer. Approved numbers only."}
+                      {waiting ? "Check the box above first." : "They see your number. Needs a phone connected to this computer."}
                     </Choice>
                     <Choice icon="phone" title="Call from Relay's number" disabled={busy || waiting} onClick={() => void place("real")}>
                       {waiting ? "Check the box above first." : "Relay calls through Twilio, and your phone isn't used. Approved numbers only."}

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { checkRealCall, hasSensitiveNumber, normalizeNumber, numberFromUser, openingLine, readMessage, safetyRules, heardWords, linesOf, saidGoodbye } from "../supabase/functions/_shared/rules";
+import { checkRealCall, numberToCall, hasSensitiveNumber, normalizeNumber, numberFromUser, openingLine, readMessage, safetyRules, heardWords, linesOf, saidGoodbye } from "../supabase/functions/_shared/rules";
 
 const env = { allowedNumbers: "+1 (555) 010-1234", callerEmails: "Owner@example.com" };
 
@@ -20,6 +20,9 @@ test("phone numbers are tidied, and bad ones refused", () => {
 });
 
 test("a real call needs an approved caller and an approved number", () => {
+  expect(numberToCall("+1 (555) 010-9999")).toBe("+15550109999");
+  expect(() => numberToCall("911")).toThrow("country code");
+  expect(() => numberToCall(null)).toThrow("no phone number");
   expect(checkRealCall("+15550101234", "owner@example.com", env)).toBe("+15550101234");
   expect(() => checkRealCall("+15550109999", "owner@example.com", env)).toThrow("approved numbers");
   expect(() => checkRealCall("+15550101234", "stranger@example.com", env)).toThrow("isn't approved");

@@ -43,7 +43,7 @@ Relay is for people who want to check a call before it happens, including calls 
 | R4 | When Relay knows enough, a call plan appears in the chat. The user sees all of it before the call and can ask for changes. |
 | R5 | Every call opens with a sentence saying it is an AI calling on behalf of the user. |
 | R6 | A user can run a practice call. AI plays both sides, nobody is called, and the result is clearly labeled as practice. The user can also play the person who answers, talk with Relay out loud and interrupt it. |
-| R7 | An approved user can start a real call to an approved number, after confirming it, from their own phone or from Relay's number. |
+| R7 | A user can start a real call to any number from their own phone, after confirming it. An approved user can also call approved numbers from Relay's number. |
 | R8 | After a call, the user sees the outcome, a summary, key details, next steps and the transcript. |
 | R9 | Relay creates a PDF report of each finished call, stored privately, that the user can download. |
 | R10 | Each call uses 1 credit. If a call fails, the credit is returned. |
@@ -60,7 +60,7 @@ Relay is for people who want to check a call before it happens, including calls 
 - Hiding that the caller is an AI.
 - Audio recording.
 - Paying for anything, or accepting contracts, on a call.
-- Calling any number a user types. Relay dials only approved numbers for now.
+- Calling any number from Relay's own number. That works only for approved numbers for now.
 - Medical, legal or financial advice.
 
 ## How Relay makes money

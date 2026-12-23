@@ -42,11 +42,11 @@ Relay's natural voice comes from Google Gemini. If it isn't available, your brow
 
 ## Make a real call
 
-You see these choices only if you added a phone number. Relay can only practice calls for sales, surveys, fundraising or debt collection. They work only if the site's owner approved your account and that number.
+You see these choices only if you added a phone number. Relay can only practice calls for sales, surveys, fundraising or debt collection.
 
 ### Call from my phone
 
-The other person sees your own number. You need a computer connected to your phone, for example with Phone Link on Windows. Use Chrome or Edge.
+This works for every account and every number. The other person sees your own number, and your phone plan's prices apply. You need a computer connected to your phone, for example with Phone Link on Windows. Use Chrome or Edge.
 
 1. Choose **Call from my phone**, then **Call** and the number. The app connected to your phone opens. Start the call there and keep its sound on the computer.
 2. When they answer, choose **They answered**. Then stay quiet, because Relay does the talking. If nobody answers, choose **Nobody answered** to get your credit back.
@@ -55,6 +55,8 @@ The other person sees your own number. You need a computer connected to your pho
 Keep your phone near the computer. This way of calling is new, and some computers filter out the sound of their own speakers, so ask the other person whether they can hear Relay.
 
 ### Call from Relay's number
+
+This works only if the site's owner approved your account and the number.
 
 1. Choose **Call from Relay's number**, then confirm. A real phone rings.
 2. Relay says that it's an AI. Then it tells the other person it's taking notes, or asks first, as shown on the plan. If they say no, Relay ends the call, keeps nothing they said and returns your credit.
