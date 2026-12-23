@@ -32,6 +32,8 @@ Choose **Talk to Relay yourself** to play the person who answers in a practice c
 2. When you see "Relay is listening", answer as that person would. You can type your answer instead.
 3. The call ends when Relay says goodbye, or when you choose **End call**. Then you get the summary and the PDF.
 
+To cut in while Relay is talking, check **Let me interrupt Relay by talking**. When Relay stops, say your answer from the start. It works best with headphones, and the first time it downloads about 17 MB. The part that notices your voice runs in your browser. You can also choose **Skip to my turn**.
+
 If Relay asks to take written notes, answer yes to go on. If you say no, or end the call before you say anything, you get your credit back. Speaking works best in Chrome or Edge. Your browser may use its maker's service, such as Google or Microsoft, to turn your voice into text. Relay saves only the text.
 
 Relay's natural voice comes from Google Gemini. If it isn't available, your browser's own voice takes over for the rest of your visit.

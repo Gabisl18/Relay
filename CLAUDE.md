@@ -15,7 +15,8 @@ Relay is an AI assistant that makes phone calls for people. Read docs/developer-
 
 ## Working on the code
 
-- Run `npm test`, `npm run check:functions` and `npm run build` before you push.
+- Run `npm test`, `npm run test:browser` and `npm run check:functions` before you push. The browser tests build the app too.
+- After changing an AI prompt, ask Gabriel to run `npm run test:ai`. It needs his key.
 - A database change is a new file in `supabase/migrations/`. Never edit one that has already run.
 - Every new table needs Row Level Security and a test in `tests/database.test.ts`.
 - Keep each pull request to one feature or fix.

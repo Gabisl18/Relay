@@ -19,7 +19,7 @@ git pull
 git switch -c a-short-name-for-your-change
 ```
 
-Make one change, then run `npm test` and `npm run build`. Then:
+Make one change, then run `npm test` and `npm run test:browser`. Then:
 
 ```bash
 git add -A

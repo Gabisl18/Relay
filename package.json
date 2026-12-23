@@ -3,20 +3,27 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/copy-listening-files.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/copy-listening-files.mjs",
     "build": "next build",
     "start": "next start",
     "test": "vitest run",
+    "test:browser": "playwright test",
+    "test:ai": "node scripts/test-ai.mjs",
     "check:functions": "deno check --no-lock --node-modules-dir=none supabase/functions/*/index.ts"
   },
   "dependencies": {
+    "@ricky0123/vad-web": "^0.0.31",
     "@supabase/supabase-js": "^2.121.0",
     "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@electric-sql/pglite": "^0.6.4",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",

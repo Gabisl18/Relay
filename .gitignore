@@ -10,3 +10,6 @@ deno.lock
 supabase/.temp/
 supabase/.branches/
 .claude/settings.local.json
+/public/listen/
+/test-results/
+/playwright-report/

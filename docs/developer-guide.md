@@ -34,7 +34,7 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 |---|---|
 | `app/` | The pages: home, `dashboard` (a new chat), `chats/[id]`, `calls`, `calls/[id]`, `credits` |
 | `components/` | Shared parts. `ChatBox` is the chat, `CallView` is a call in the chat or on its own page, `TalkCall` is the talking practice call, `Transcript` shows what was said and reads it aloud, `HowItWorks` is the three steps, `CallGuide` is the explanations under a new chat, `Main` sets the page width and shows the footer, and `AccountProvider` signs people in and knows their credits |
-| `lib/` | The Supabase connection, the types, and `speech.ts`, which plays voices and listens |
+| `lib/` | The Supabase connection, the types, `speech.ts`, which plays voices and listens, and `interrupt.ts`, which notices when someone talks over Relay |
 | `supabase/migrations/` | Tables, security rules and database functions, in order |
 | `supabase/functions/` | One folder per Edge Function |
 | `supabase/functions/_shared/` | `rules.ts` safety rules, `calling-rules.ts` what is allowed by purpose and state, `area-codes.ts` area codes by state, `ai.ts` AI requests, `report.ts` the PDF, `voice.ts` natural voices, `twilio.ts` phone calls, `server.ts` sign-in check and database |
@@ -99,6 +99,8 @@ Before Relay has real users or real payments, a security professional should rev
 
 ## Decisions
 
+- **2026-12-22: open source tools we added.** [vad](https://github.com/ricky0123/vad) lets people interrupt Relay, axe-core checks accessibility and promptfoo tests the AI. Relay serves the speech detector's files itself, so no other site can change that code.
+- **2026-12-22: open source tools we didn't add.** [Kokoro](https://github.com/hexgrad/kokoro)'s browser version contains eSpeak NG, whose GPL license could require us to share our code. [Pipecat](https://github.com/pipecat-ai/pipecat) and [Patter](https://github.com/PatterAI/Patter) are for live phone audio. Pipecat's Twilio connection uses `<Stream>`, which Twilio's free trial blocks, and needs an always-on server. We'll compare the two when we have a paid Twilio account.
 - **2026-12-22: Gemini's natural voice on the website, instead of ElevenLabs.** It uses the key we already have, has a free tier, and is cheaper per call: about $0.03 for 100 seconds of speech at 2027 prices, against about $0.06 for ElevenLabs Flash. If it fails or takes over 9 seconds, the browser's own voice takes over. We ask Google not to store the request. On the free tier, Google can still use content to improve its products, so a real launch needs the paid tier. Real phone calls use Twilio's voice.
 - **2026-12-22: code decides what a call may do, and AI only names its purpose.** A rule in code can be tested, and the plan page and the server read the same file. Area codes come from the [North American Numbering Plan list](https://reports.nanpa.com/public/npa_report.csv). Sources disagree about consent in Michigan and Oregon, so Relay follows the stricter reading. An unknown state is treated as strict.
 - **2026-12-22: Relay never hides that it's an AI, and doesn't make cold calls.** [Federal rules](https://www.law.cornell.edu/cfr/text/47/64.1200) generally require written consent before an artificial voice makes a sales call to a cell phone or home, and Relay has no way to check consent.
@@ -116,9 +118,13 @@ Before Relay has real users or real payments, a security professional should rev
 
 ```bash
 npm test
+npm run test:browser
 npm run check:functions
-npm run build
 ```
+
+`npm run test:browser` builds the app and opens it in Edge or Chrome with a pretend Supabase. It checks every page with [axe-core](https://github.com/dequelabs/axe-core), which finds many accessibility problems but not all.
+
+`npm run test:ai` uses [promptfoo](https://github.com/promptfoo/promptfoo) to try to trick Relay's AI in 19 ways, such as a hidden sales call or someone asking for a card number. It needs `GEMINI_API_KEY` in `supabase/functions/.env`, takes a few minutes and isn't run by GitHub. AI answers vary, so read a failure before changing a prompt.
 
 `npm test` runs the real migrations in an in-memory Postgres and signs in as two made-up users to check the security rules. AI replies are faked, so tests need no keys. GitHub Actions runs all three commands on every push to `main` and every pull request.
 

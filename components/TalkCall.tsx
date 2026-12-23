@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { Notice } from "@/components/Notice";
 import { Bubble } from "@/components/Transcript";
+import { canInterrupt, noticeSpeech, prepareInterrupting } from "@/lib/interrupt";
 import { canListen, canSpeak, listen, speakLine, stopSpeaking, wakeVoice } from "@/lib/speech";
 import { callFunction, messageOf } from "@/lib/supabase";
 import { readTranscript } from "@/lib/transcript";
@@ -37,6 +38,8 @@ export function TalkCall({ callId, saved, onEnded }: { callId: string; saved: st
   const [mic, setMic] = useState(false);
   const step = useRef(0); // Answers from an older step are ignored.
   const stopListening = useRef<(() => void) | null>(null);
+  const [interrupting, setInterrupting] = useState<"off" | "loading" | "on">("off");
+  const mayInterrupt = useRef(false); // The same choice, for steps that started before it changed.
   const bottom = useRef<HTMLDivElement>(null);
   const lines = useMemo(() => readTranscript(transcript), [transcript]);
 
@@ -77,7 +80,25 @@ export function TalkCall({ callId, saved, onEnded }: { callId: string; saved: st
     const line = spoken.at(-1);
     if (!line || !canSpeak()) return after();
     setPhase("thinking");
-    void speakLine({ callId, index: spoken.length - 1, line, onStart: () => setPhase("speaking"), onDone: after, onError: after });
+    void speakLine({ callId, index: spoken.length - 1, line, onStart: () => {
+      setPhase("speaking");
+      if (mayInterrupt.current && !finished) stopListening.current = noticeSpeech(() => { if (mine === step.current) hear(); });
+    }, onDone: after, onError: after });
+  }
+
+  async function chooseInterrupting(wanted: boolean) {
+    mayInterrupt.current = false;
+    if (!wanted) return setInterrupting("off");
+    setInterrupting("loading");
+    setHint(null);
+    try {
+      await prepareInterrupting();
+      mayInterrupt.current = true;
+      setInterrupting("on");
+    } catch {
+      setInterrupting("off");
+      setHint("Interrupting needs your microphone. Allow it for this site, or use Skip to my turn.");
+    }
   }
 
   async function answer(words: string) {
@@ -152,6 +173,13 @@ export function TalkCall({ callId, saved, onEnded }: { callId: string; saved: st
           {!over && phase === "speaking" && <button className="btn-dark" onClick={hear}>Skip to my turn</button>}
           {phase !== "ending" && <button className="btn-dark" disabled={busy} onClick={() => void end()}>End call</button>}
         </div>
+        {!over && mic && phase !== "ending" && canInterrupt() && (
+          <label className="flex w-fit items-center gap-3 text-sm text-white/85">
+            <input type="checkbox" className="size-5 accent-white" checked={interrupting !== "off"} disabled={interrupting === "loading"}
+              onChange={(event) => void chooseInterrupting(event.target.checked)} />
+            {interrupting === "loading" ? "Getting ready…" : "Let me interrupt Relay by talking. Works best with headphones."}
+          </label>
+        )}
       </div>
     </section>
   );

@@ -25,6 +25,8 @@ Working on Relay with us? Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 npm install
 npm run dev              # the app, at http://localhost:3000
 npm test                 # tests: no keys, no network, no cost
+npm run test:browser     # opens every page in Edge or Chrome and checks accessibility
+npm run test:ai          # tries to trick the AI: needs a Gemini key
 npm run check:functions  # type-check the Edge Functions
 npm run build            # what Vercel runs
 ```

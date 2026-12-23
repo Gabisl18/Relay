@@ -1,0 +1,32 @@
+// Checks every page with axe-core (https://github.com/dequelabs/axe-core): unreadable colors, buttons
+// without a name and similar problems. It finds many of them, not all, so a person should check too.
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+import { pretend, signIn } from "./pretend";
+
+const PAGES = [
+  { path: "/", shows: "Continue with Google", signedIn: false },
+  { path: "/dashboard", shows: "Reserve a table", signedIn: true },
+  { path: "/chats/c1", shows: "Book dinner at Luna Trattoria.", signedIn: true },
+  { path: "/calls", shows: "Luna Trattoria", signedIn: true },
+  { path: "/calls/planned", shows: "What's allowed on this call", signedIn: true },
+  { path: "/calls/done", shows: "What happened", signedIn: true },
+  { path: "/calls/talking", shows: "End call", signedIn: true },
+  { path: "/calls/failed", shows: "Your credit was returned", signedIn: true },
+  { path: "/credits", shows: "Past purchases", signedIn: true },
+];
+
+for (const { path, shows, signedIn } of PAGES) {
+  test(`everyone can use ${path}`, async ({ page }) => {
+    await pretend(page);
+    if (signedIn) await signIn(page);
+    await page.goto(path);
+    await expect(page.getByText(shows).first()).toBeVisible();
+    for (const width of [1200, 375]) {
+      await page.setViewportSize({ width, height: 800 });
+      const { violations } = await new AxeBuilder({ page }).analyze();
+      expect(violations.map((problem) => `${problem.id}: ${problem.help}\n  ${problem.nodes.map((node) => node.html.slice(0, 150)).join("\n  ")}`), `at ${width} pixels wide`).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no sideways scrolling").toBe(true);
+    }
+  });
+}

@@ -21,6 +21,7 @@ export default function ChatPage() {
 
   return (
     <SignedIn>
+      <h1 className="sr-only">Chat with Relay</h1>
       <div className="mb-6 text-right">
         <button className="text-sm text-soft hover:text-signal hover:underline" onClick={() => void remove()}>Delete this chat</button>
       </div>

@@ -21,4 +21,4 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run check:functions
-      - run: npm run build
+      - run: npm run test:browser # builds the app too, and uses the Chrome that GitHub installs

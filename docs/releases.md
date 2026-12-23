@@ -9,6 +9,6 @@ Newest first. Each release is a Git tag.
 - See what's allowed on each call, based on its purpose and likely state. Relay asks before taking notes where the law may need it.
 - Summary, transcript and PDF report for each call.
 - Listen to a finished call, read aloud in a natural voice.
-- Answer a practice call yourself and talk with Relay out loud, in a natural voice.
+- Answer a practice call yourself and talk with Relay out loud, in a natural voice. You can interrupt it.
 - Buy call credits with Stripe, in test mode.
 - A fuller home page and new chat page that explain how Relay works, what it costs and how you stay in control.
