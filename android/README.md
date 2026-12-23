@@ -21,6 +21,8 @@ If the build says "Unable to establish loopback connection" on Windows, set `JAV
 
 To run the tests: `./gradlew testDebugUnitTest`.
 
+To hear how the phone copes with a whole conversation, without calling anyone, run `adb shell am start -n com.relay.phone/.PretendCall` and read the log with `adb logcat -s RelayPretend`. A made-up person answers in the quality of a phone line.
+
 ## How it works
 
 - `MainActivity.kt`: the screen. It takes a call from the website, checks the phone and starts the call.

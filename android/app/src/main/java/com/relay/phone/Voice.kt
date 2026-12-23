@@ -1,5 +1,6 @@
 package com.relay.phone
 
+import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.abs
@@ -110,6 +111,43 @@ class TalkDetector {
         if (talking && quiet >= 45) { talking = false; loud = 0; return Change.END } // 900 milliseconds.
         return null
     }
+}
+
+/** Makes quiet talk louder. The phone understands it better. */
+fun louder(sound: ByteArray): ByteArray {
+    val times = minOf(20_000.0 / maxOf(1, loudness(sound)), 10.0)
+    if (times <= 1) return sound
+    val data = ByteBuffer.wrap(sound).order(ByteOrder.LITTLE_ENDIAN)
+    return toBytes(ShortArray(sound.size / 2) { (data.getShort(it * 2) * times).toInt().toShort() })
+}
+
+/** Keeps only the first 200 milliseconds of each pause. After a longer one, the phone can stop listening too early. */
+fun shorterPauses(sound: ByteArray): ByteArray {
+    val out = ByteArrayOutputStream()
+    val limit = loudness(sound) / 10
+    var quiet = 0
+    for (at in sound.indices step FRAME) {
+        val frame = sound.copyOfRange(at, minOf(at + FRAME, sound.size))
+        quiet = if (loudness(frame) < limit) quiet + 1 else 0
+        if (quiet <= 10) out.write(frame)
+    }
+    return out.toByteArray()
+}
+
+/** Collects what the phone understood. It sends a sentence in pieces, and the final answer can be empty. */
+class HeardWords {
+    private var done = ""
+    private var current = ""
+
+    fun soFar(words: String?) { if (!words.isNullOrBlank()) current = words.trim() }
+
+    fun finished(words: String?) {
+        soFar(words)
+        done = text
+        current = ""
+    }
+
+    val text get() = "$done $current".trim()
 }
 
 fun silence(milliseconds: Int) = ByteArray(RATE * 2 * milliseconds / 1000 / 2 * 2)

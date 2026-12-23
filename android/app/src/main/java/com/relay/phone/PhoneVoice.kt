@@ -55,14 +55,18 @@ class PhoneVoice(private val context: Context) {
     /** Turns the other person's sound into words. Returns "" when there were none. */
     fun understand(sound: ByteArray): String {
         val heard = CompletableFuture<String>()
+        val words = HeardWords()
+        fun wordsIn(results: Bundle?) = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
         val (read, write) = ParcelFileDescriptor.createPipe()
         thread(name = "relay-hearing") {
             // The phone may stop reading early, and that's fine.
-            runCatching { ParcelFileDescriptor.AutoCloseOutputStream(write).use { it.write(sound); it.write(silence(600)) } }
+            runCatching { ParcelFileDescriptor.AutoCloseOutputStream(write).use { it.write(shorterPauses(louder(sound))); it.write(silence(600)) } }
         }
         val ask = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US")
+            .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            .putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_AUDIO_SOURCE) // Listen until the sound ends, even after a pause.
             .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, read)
             .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1)
             .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
@@ -73,10 +77,14 @@ class PhoneVoice(private val context: Context) {
                     else SpeechRecognizer.createSpeechRecognizer(context)).also { recognizer = it }
                 ears.setRecognitionListener(object : RecognitionListener {
                     override fun onResults(results: Bundle?) {
-                        heard.complete(results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: "")
+                        words.finished(wordsIn(results))
+                        heard.complete(words.text)
                     }
+                    override fun onSegmentResults(results: Bundle) = words.finished(wordsIn(results))
+                    override fun onEndOfSegmentedSession() { heard.complete(words.text) }
+                    override fun onPartialResults(results: Bundle?) = words.soFar(wordsIn(results))
                     override fun onError(error: Int) {
-                        if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) heard.complete("")
+                        if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) heard.complete(words.text)
                         else heard.completeExceptionally(IOException("The phone couldn't turn speech into words (code $error)."))
                     }
                     override fun onReadyForSpeech(params: Bundle?) = Unit
@@ -84,7 +92,6 @@ class PhoneVoice(private val context: Context) {
                     override fun onRmsChanged(rmsdB: Float) = Unit
                     override fun onBufferReceived(buffer: ByteArray?) = Unit
                     override fun onEndOfSpeech() = Unit
-                    override fun onPartialResults(partialResults: Bundle?) = Unit
                     override fun onEvent(eventType: Int, params: Bundle?) = Unit
                 })
                 ears.startListening(ask)

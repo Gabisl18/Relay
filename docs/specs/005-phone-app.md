@@ -25,6 +25,8 @@ Relay calls any number from the user's own phone and number, with one button and
 ## What we know
 
 - On a Pixel 11 with Android 17, the app places calls through the SIM and sends its voice into the line.
+- On the same phone, a pretend conversation in phone quality works from the hello to the goodbye, with pauses of about 1 to 2 seconds before the AI's own thinking time.
+- The phone's speech recognition stops early after a long pause, so the app makes the sound louder and the pauses shorter first.
 - Not proven yet: hearing the other person well enough, and a whole conversation with a person.
 - Google Play won't accept an app that works this way. A version for many people still needs a phone company.
 

@@ -59,6 +59,25 @@ class VoiceTest {
         assertEquals(emptyList<Any>(), hear(5000, 60)) // A click isn't talk.
     }
 
+    @Test fun `words count even when the final answer is empty`() {
+        val words = HeardWords()
+        words.soFar("a table"); words.soFar("a table for four"); words.finished(null)
+        assertEquals("a table for four", words.text)
+        words.soFar("at"); words.finished(" at seven ")
+        assertEquals("a table for four at seven", words.text)
+        assertEquals("", HeardWords().apply { finished(" ") }.text)
+    }
+
+    @Test fun `quiet talk gets louder, and long pauses get shorter`() {
+        fun tone(level: Int, frames: Int) = ByteArray(FRAME * frames) { if (it % 2 == 0) level.toByte() else (level shr 8).toByte() }
+        assertEquals(20_000, loudness(louder(tone(4_000, 5))))
+        assertEquals(30_000, loudness(louder(tone(30_000, 5))))
+        assertEquals(1_000, loudness(louder(tone(100, 5)))) // At most 10 times, so silence stays quiet.
+        val talk = tone(4_000, 20)
+        assertEquals(FRAME * 50, shorterPauses(talk + silence(800) + talk).size)
+        assertEquals(FRAME * 45, shorterPauses(talk + silence(100) + talk).size)
+    }
+
     private fun wav(rate: Int, samples: ShortArray): ByteArray {
         val out = ByteBuffer.allocate(44 + samples.size * 2).order(ByteOrder.LITTLE_ENDIAN)
         out.put("RIFF".toByteArray()).putInt(36 + samples.size * 2).put("WAVEfmt ".toByteArray()).putInt(16)
