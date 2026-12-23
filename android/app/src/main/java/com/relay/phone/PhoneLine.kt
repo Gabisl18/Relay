@@ -4,16 +4,21 @@ import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.util.Log
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 
 /** A real phone call, through the helper. */
 class PhoneLine(private val sound: ICallSound, voice: ParcelFileDescriptor, private val phone: PhoneVoice, first: List<String>, private val show: (String) -> Unit) : Line {
     private val frames = LinkedBlockingQueue<ByteArray>()
-    private val ready = first.associateWith(phone::make) // Made before the phone rings, so nobody waits.
+    private val ready = ConcurrentHashMap(mapOf(first[0] to phone.make(first[0]))) // Made before the phone rings, so nobody waits.
+    private val stops = AtomicInteger()
+    @Volatile private var hurry = false // Relay needs to say something else now.
     @Volatile private var over = false
     private val ears = Executors.newSingleThreadExecutor()
     private val understand = { sound: ByteArray -> ears.submit<String> { phone.understand(sound) } }
@@ -24,6 +29,13 @@ class PhoneLine(private val sound: ICallSound, voice: ParcelFileDescriptor, priv
     private val turns = Turns(::next, level, understand)
 
     init {
+        // The other sentences are made while the phone rings.
+        for (words in first.drop(1)) mouth.submit {
+            if (over || hurry || ready.containsKey(words)) return@submit
+            val before = stops.get()
+            val sound = phone.make(words)
+            if (stops.get() == before) ready[words] = sound // Otherwise it was cut short.
+        }
         thread(name = "relay-ear") {
             runCatching {
                 ParcelFileDescriptor.AutoCloseInputStream(voice).use { input ->
@@ -65,18 +77,23 @@ class PhoneLine(private val sound: ICallSound, voice: ParcelFileDescriptor, priv
     }
 
     override fun say(words: String, canInterrupt: Boolean, finish: Boolean): Boolean {
+        if (over) return false
         show("Relay is talking.")
+        hurry = !ready.containsKey(words)
         val stopped = AtomicBoolean()
         fun talk(voice: ByteArray) { for (start in voice.indices step 64_000) if (!stopped.get()) sound.say(voice.copyOfRange(start, minOf(start + 64_000, voice.size))) }
         val started = CompletableFuture<Unit>() // The rest is still being made while the beginning is said.
-        val more = mouth.submit {
+        val work = Runnable {
             try {
-                ready[words]?.let { started.complete(Unit); talk(it); return@submit }
+                ready[words]?.let { started.complete(Unit); talk(it); return@Runnable } // It was being made until now.
                 phone.speak(words) { if (it.isNotEmpty()) { started.complete(Unit); talk(it) } }
             } finally {
                 started.complete(Unit)
             }
         }
+        val made = ready[words]
+        val more = if (made != null) { started.complete(Unit); talk(made); CompletableFuture.completedFuture(Unit) }
+        else try { mouth.submit(work) } catch (e: RejectedExecutionException) { return false } // They just hung up.
         started.get()
         val before = early.toList() // They started during the sentence before this one.
         early.clear()
@@ -96,6 +113,7 @@ class PhoneLine(private val sound: ICallSound, voice: ParcelFileDescriptor, priv
             if (other.interrupts(frame)) {
                 if (finish) { talkedOver = true; continue }
                 stopped.set(true)
+                stops.incrementAndGet()
                 phone.stopSpeaking()
                 sound.stopTalking()
                 early.addAll(other.sound)

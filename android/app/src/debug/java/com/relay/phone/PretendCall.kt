@@ -95,6 +95,14 @@ class PretendCall : Activity() {
             override fun hangUp() = Unit
             override fun destroy() = Unit
         }
+        val replies = ArrayDeque(story.replies.toList())
+        val intro = "Hi, I'm an AI assistant calling on behalf of Dana. I'd like to book a table for four people on Friday evening at seven, if you still have one free."
+        val opening = "$intro Is it OK if I take notes?"
+        val began = SystemClock.elapsedRealtime()
+        val real = PhoneLine(line, theirs, phone, Opening(intro, opening).words + intro + SORRY + MOMENT) {}
+        note("ready to call after ${SystemClock.elapsedRealtime() - began} ms")
+        // The person answers after the phone has rung a few seconds.
+        SystemClock.sleep(4_000)
         thread {
             runCatching {
                 ParcelFileDescriptor.AutoCloseOutputStream(mine).use { out ->
@@ -113,10 +121,6 @@ class PretendCall : Activity() {
                 }
             }
         }
-        val replies = ArrayDeque(story.replies.toList())
-        val intro = "Hi, I'm an AI assistant calling on behalf of Dana. I'd like to book a table for four people on Friday evening at seven, if you still have one free."
-        val opening = "$intro Is it OK if I take notes?"
-        val real = PhoneLine(line, theirs, phone, Opening(intro, opening).words) {}
         val result = if (story.name == "check") checkSound(real, intro) else converse(real, intro, opening) { heard ->
             note("understood: $heard")
             Reply(replies.removeFirst(), replies.isEmpty())
