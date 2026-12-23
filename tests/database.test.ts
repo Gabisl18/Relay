@@ -162,3 +162,18 @@ test("calls Relay pays for stop at each limit, and start again a day later", asy
   await db.exec("update phone_call_log set created_at = now() - interval '25 hours'");
   expect(await claim(kim, "+12125550001")).toBe("ok");
 });
+
+test("only the server sets a call's number and Google's matches, and only its owner can read them", async () => {
+  const id = await newCall(dana);
+  const matches = JSON.stringify([{ name: "Luna", address: "1 Main St", number: "+12125550123", maps_url: "" }]);
+  await server("update calls set number_choices = $2::jsonb where call_id = $1 returning call_id", [id, matches]);
+  expect((await as("authenticated", dana, "select number_choices from calls where call_id = $1", [id]))[0].number_choices[0].name).toBe("Luna");
+  expect(await as("authenticated", sam, "select number_choices from calls where call_id = $1", [id])).toEqual([]);
+  for (const sql of [
+    `update calls set phone_number = '+12125550199' where call_id = '${id}'`,
+    `update calls set number_choices = '[]' where call_id = '${id}'`,
+    `update calls set number_source = 'lookup' where call_id = '${id}'`,
+  ]) await expect(as("authenticated", dana, sql), sql).rejects.toThrow("permission denied");
+  await expect(server("update calls set number_source = 'guess' where call_id = $1 returning call_id", [id])).rejects.toThrow("check");
+  await expect(server("update calls set number_choices = '{}' where call_id = $1 returning call_id", [id])).rejects.toThrow("check");
+});

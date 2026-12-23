@@ -29,6 +29,7 @@ Keep this table open. Later steps tell you when to use each one.
 | `STRIPE_SECRET_KEY` | Stripe in test mode, Developers, API keys. Starts with `sk_test_` | Supabase secrets |
 | `STRIPE_WEBHOOK_SECRET` | Stripe, the webhook you create in step 7. Starts with `whsec_` | Supabase secrets |
 | `SITE_URL` | The app's address, with no slash at the end | Supabase secrets |
+| `GOOGLE_PLACES_API_KEY` | Google Cloud, the key you make in step 11 (optional). Without it, users type numbers themselves | Supabase secrets |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER` | Twilio console (optional) | Supabase secrets |
 | `TWILIO_VOICE` | You choose: another [Twilio voice](https://www.twilio.com/docs/voice/twiml/say/text-speech) for real calls, such as `Polly.Joanna-Generative` (optional) | Supabase secrets |
 | `REAL_CALLS_PER_DAY` | You choose: how many real calls the whole site may make in 24 hours. It opens real calls to every Google account and US number (optional) | Supabase secrets |
@@ -144,11 +145,22 @@ To offer users their own number for $5 a month:
 3. In Stripe's billing settings, choose to cancel a subscription when its payments keep failing.
 4. Set `RELAY_NUMBERS_LIMIT`, for example to 2. While payments are in test mode, only the accounts in `REAL_CALLER_EMAILS` can get one.
 
-## 11. Add sample calls to your account (optional)
+## 11. Turn on phone number lookup (optional)
+
+Relay can look up a business's number in Google's listings. It uses the Places API, which needs a billing account in Google Cloud. Google gives some free use each month; check [Google Maps Platform pricing](https://developers.google.com/maps/billing-and-pricing/pricing) for the current limits.
+
+1. In the Google Cloud project from step 5, open **Billing** and link a billing account.
+2. Open **APIs & Services**, **Library**, and turn on **Places API (New)**.
+3. Open **APIs & Services**, **Credentials**, choose **Create credentials**, **API key**.
+4. Edit the key. Under **API restrictions**, choose **Restrict key** and pick only **Places API (New)**.
+5. Open **APIs & Services**, **Places API (New)**, **Quotas**, and lower the requests per day, for example to 100, so a mistake can't run up a bill. You can also add a budget alert under **Billing**, **Budgets & alerts**.
+6. Set the secret: `npx supabase secrets set GOOGLE_PLACES_API_KEY=your-key`
+
+## 12. Add sample calls to your account (optional)
 
 Sign in to the app once. Then open the SQL Editor in Supabase, paste `supabase/sample-calls.sql`, replace the email with yours, and run it.
 
-## 12. Check that it works
+## 13. Check that it works
 
 - [ ] Sign in with Google. You have 3 credits.
 - [ ] Choose **Reserve a table**, send it, answer any questions, and run a practice call. You have 2 credits.
@@ -163,6 +175,7 @@ Sign in to the app once. Then open the SQL Editor in Supabase, paste `supabase/s
 | "Supabase isn't set up" | `.env.local` has both values. Restart `npm run dev`. |
 | `redirect_uri_mismatch` from Google | The redirect URI in step 5 matches your project exactly. |
 | "The AI isn't set up yet" | Set `OPENAI_API_KEY` or `GEMINI_API_KEY`. |
+| "Relay couldn't find a phone number" every time | `GOOGLE_PLACES_API_KEY` is set, Places API (New) is on, and the project has billing. Then the `chat` function's logs in Supabase. |
 | "The AI service didn't answer" | Your Gemini usage limit or OpenAI balance, then the function's logs in Supabase. |
 | Paid, but no Relay number | In Stripe, open the webhook's last delivery and send it again. The function's logs in Supabase show Twilio's answer. |
 | Paid, but no credits | In Stripe, open the webhook and read its last delivery. A 400 means the signing secret is wrong. |

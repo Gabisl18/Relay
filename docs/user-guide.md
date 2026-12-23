@@ -18,6 +18,14 @@ Before a real call to a person you know, check the box that says they told you a
 
 Chatting is free, up to 60 messages a day. For a real call, add the full phone number. US numbers have 10 digits, and Relay tells you if one is missing.
 
+### Don't know the number?
+
+Name the business and its town, and Relay looks it up on Google, even if you misspell a word. The plan shows every match it finds, up to 5, with the address and a **See on Google Maps** link. Choose **Use this number** on the right one. Relay never chooses for you.
+
+- **None is right:** add a detail in the chat, such as the street, and Relay searches again. Or send the number.
+- **Google lists a different number** than the one you typed: the plan warns you, in case of a typo. Choose Google's number, or **Keep** yours.
+- Relay doesn't look up people you know, only businesses.
+
 Leave out card numbers, Social Security numbers and private health details. Relay refuses the first two.
 
 ![A plan in the chat](images/chat-plan.png)
@@ -42,7 +50,7 @@ Relay's natural voice comes from Google Gemini. If it isn't available, your brow
 
 ## Make a real call
 
-You see these choices only if you added a phone number. Relay can only practice calls for sales, surveys, fundraising or debt collection.
+You see these choices only once the plan has a phone number. Relay can only practice calls for sales, surveys, fundraising or debt collection.
 
 ### Let Relay call
 

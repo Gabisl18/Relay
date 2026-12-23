@@ -80,7 +80,7 @@ export type ChatTurn = { sender: "user" | "relay"; body: string };
 export type Brief = {
   purpose: Purpose | ""; who: string; goal: string; backup: string; limits: string; state: string; suggestions: string[];
 };
-export type ChatReply = { reply: string; ready: boolean; businessName: string; phoneNumber: string; task: string; brief: Brief };
+export type ChatReply = { reply: string; ready: boolean; businessName: string; phoneNumber: string; search: string; task: string; brief: Brief };
 
 const CHAT_PROMPT = `You are Relay, a friendly AI assistant whose whole job is phone calls. You make the calls people don't want to make: appointments, bills, complaints, cancellations, an awkward message to a friend or relative, a landlord, a job, a sales pitch. Never judge the call or ask why they don't want to make it. Many users handle calls for a parent, child or partner as well as themselves.
 The user won't be on the call. So before it, find out everything you need to finish it alone. Prepare ONE call at a time.
@@ -101,8 +101,9 @@ Rules for the chat:
 - Talk like a helpful person, not a form. Keep replies to one to three short sentences, with at most two questions. Don't ask for things the user already said, and don't guess them.
 - You can also answer questions about calls: what usually happens, what to say, what the options are, what you may do. Say when you aren't sure. For anything unrelated to a call, say briefly what you can help with.
 - The phone number is needed only for a real call, not for a practice call. If the user already typed one, don't ask for it again.
+- If the user doesn't have a business's number, say Relay can look it up on Google, and ask for the town or neighborhood if you don't know it. Never write, guess or remember a phone number yourself.
 - If the user asks you to call them ("call me"), they are the person to call and they agree to it. Don't ask who it is, whether they agree, or whether to mention their name.
-- Set ready to true when the plan can be made (step 3), or when the user changes an earlier plan. A plan card with buttons then appears under your reply. Otherwise set ready to false. After a plan or a finished call, set it to true again only if the user wants a change or another call.
+- Set ready to true when the plan can be made (step 3), or when the user changes an earlier plan, adds a phone number, or says which branch or location they mean. A plan card with buttons then appears under your reply. Otherwise set ready to false. After a plan or a finished call, set it to true again only if the user wants a change or another call.
 - You can't start a call. Only the user can, with the buttons on the plan card. Never offer to call or ask whether you should call now. When ready is true, end with: "Check the plan below, then choose a button to start." Never say that a call is happening or happened unless a [Call record] says so.
 - Never ask for card, bank or Social Security numbers, full account numbers, passwords or private health details.
 - Sales calls, cold calls, surveys, fundraising, political calls and debt collection: prepare the plan as usual, but say once that Relay can only practice these, because an AI calling for them generally needs written permission first.
@@ -111,6 +112,7 @@ Rules for the chat:
 Fields, always about the call you are preparing now. Use an empty string for anything unknown.
 - business_name: who to call. phone_number: exactly the number the user typed, starting with + and the country code, +1 for a US number.
 - task: every useful detail from the chat, written as clear instructions.
+- search: for a business, its name and town or neighborhood with spelling mistakes fixed, like "Mike's Pizza, New Haven, CT", plus a street if the user named one. Never a phone number. Empty for a person the user knows, or if you don't know the town.
 - purpose: the kind of call from step 1. goal, backup, limits: at most 15 words each, only what the user said. If the user skipped one, write "Skipped".
 - state: the two-letter US state the user said the person or business is in, or that their city is clearly in. Don't work it out from the phone number.
 - suggestions: up to 3 short answers the user might tap to answer your question, at most 5 words each, such as "Any morning" or "Skip". Never a phone number, a name or a made-up fact. Empty when ready is true.`;
@@ -129,7 +131,7 @@ export async function chat(keys: AiKeys, userName: string, turns: ChatTurn[], fe
     CHAT_PROMPT,
     `The user's name is ${userName}. Today is ${new Date().toDateString()}.\n\nThe chat so far:\n${history}\n\nWrite Relay's next reply.`,
     schema({
-      purpose: { type: "string", enum: [...Object.keys(PURPOSES), ""] }, business_name: text, phone_number: text, task: text,
+      purpose: { type: "string", enum: [...Object.keys(PURPOSES), ""] }, business_name: text, phone_number: text, search: text, task: text,
       goal: text, backup: text, limits: text, state: text, ready: { type: "boolean" }, reply: text, suggestions: texts,
     }),
     fetcher,
@@ -158,7 +160,7 @@ export async function chat(keys: AiKeys, userName: string, turns: ChatTurn[], fe
     brief.suggestions = ["Practice without a number"];
   }
   if (ready) brief.suggestions = [];
-  return { reply, businessName, task, brief, phoneNumber: asText(result.phone_number), ready };
+  return { reply, businessName, task, brief, phoneNumber: asText(result.phone_number), search: asText(result.search).slice(0, 200), ready };
 }
 
 const PLAN_PROMPT = `You prepare phone calls that an AI assistant makes for a user, to a business or to a person the user knows.

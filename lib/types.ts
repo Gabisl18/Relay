@@ -1,9 +1,14 @@
+/** A business found on Google, offered on the plan card. */
+export type NumberMatch = { name: string; address: string; number: string; maps_url: string };
+
 export type Profile = { user_id: string; full_name: string; credits: number };
 
 export type Call = {
   call_id: string;
   business_name: string;
   phone_number: string | null;
+  number_source: "typed" | "lookup" | null;
+  number_choices: NumberMatch[] | null;
   task: string;
   purpose: string;
   stated_state: string | null;

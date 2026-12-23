@@ -54,6 +54,7 @@ Relay is for people who want to check a call before it happens, including calls 
 | R14 | Each user can make at most 60 chat messages a day. |
 | R15 | A user can return to a past chat, ask about its calls, and delete it. |
 | R16 | Relay works out each call's purpose and likely US state, shows what is allowed on that call, and follows it. Where the law is strict or the state is unknown, it saves nothing the other person says until they agree to written notes. If anyone objects, it ends the call and erases what they said. A real call to a person the user knows also needs the user to confirm that the person agreed to a call from an AI. |
+| R17 | If the user doesn't know a business's number, Relay looks it up on Google and shows every match, up to 5, with its address. The user chooses one. A typed number that differs from Google's listing gets a warning. |
 
 ## Out of scope
 

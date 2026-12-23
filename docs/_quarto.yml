@@ -21,6 +21,7 @@ book:
         - specs/004-open-calls.md
         - specs/005-phone-app.md
         - specs/006-relay-number.md
+        - specs/007-find-phone-number.md
     - releases.md
 
 format:
