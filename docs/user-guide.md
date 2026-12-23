@@ -3,9 +3,10 @@
 ## Sign in
 
 1. Open Relay and choose **Continue with Google**.
-2. Pick your Google account. A new chat opens, and you have 3 free credits. Below the message box, the page explains how Relay works and the ways to run a call.
+2. Pick your Google account.
+3. The first time, read **Before you start**, check the box and choose **Agree and continue**. It says who sees your words. A new chat opens, and you have 3 free credits. Below the message box, the page explains how Relay works and the ways to run a call.
 
-At the bottom of every page you can choose **Light**, **Dark** or **Auto**, which follows your device.
+**Settings**, at the top, has the voice, the colors, a way to write to us, and signing out. At the bottom of every page you can also choose **Light**, **Dark** or **Auto**, which follows your device.
 
 ## Chat with Relay
 
@@ -89,7 +90,7 @@ A call that is more than 30 minutes late isn't made, and the plan says why. A cr
 
 ### Choose Relay's voice
 
-1. Choose **Voice** at the top of the page.
+1. Choose **Settings** at the top of the page, then **Choose a voice**.
 2. Press **Hear** next to a name.
 3. Press **Use this voice**. The first time, it downloads about 65 MB to this device. Keep the page open until it says the voice is ready.
 
@@ -167,7 +168,17 @@ From then on, the people Relay calls for you see this number. Each call still us
 
 To stop paying, choose **Stop at the end of the month**. You keep the number until then.
 
+## Report a problem
+
+If Relay says something wrong or offensive, open that chat or call and choose **Report a problem**. For anything else, choose **Write to us** in **Settings**.
+
 ## Delete a call or a chat
 
 - **A call:** open it from **Calls** and choose **Delete this call**. This also deletes its PDF report.
 - **A chat:** open it and choose **Delete this chat**. Its calls stay under **Calls**.
+
+## Delete your account
+
+1. Choose **Settings**, then **Delete my account**.
+2. Read what is deleted and what stays.
+3. Type the word delete and choose **Delete my account**. This can't be undone. A monthly Relay number stops right away.

@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAccount } from "@/components/AccountProvider";
-import { supabase } from "@/lib/supabase";
 
 export function Header() {
   const { ready, session, profile, signIn } = useAccount();
@@ -27,8 +26,7 @@ export function Header() {
             <Link href="/credits" className={link(path === "/credits")}>
               {profile ? `${profile.credits} ${profile.credits === 1 ? "credit" : "credits"}` : "Credits"}
             </Link>
-            <Link href="/voice" className={link(path === "/voice")}>Voice</Link>
-            <button className="whitespace-nowrap text-white/75 hover:underline" onClick={() => void supabase().auth.signOut()}>Sign out</button>
+            <Link href="/settings" className={link(path === "/settings" || path === "/voice")}>Settings</Link>
           </nav>
         )}
         {ready && !session && (

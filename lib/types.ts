@@ -1,7 +1,7 @@
 /** A business found on Google, offered on the plan card. */
 export type NumberMatch = { name: string; address: string; number: string; maps_url: string };
 
-export type Profile = { user_id: string; full_name: string; credits: number; voice: string | null };
+export type Profile = { user_id: string; full_name: string; credits: number; voice: string | null; agreed_at: string | null };
 
 export type Call = {
   call_id: string;

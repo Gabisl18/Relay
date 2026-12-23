@@ -8,6 +8,7 @@ import { AppCall } from "@/components/AppCall";
 import { Icon } from "@/components/Icon";
 import { Notice } from "@/components/Notice";
 import { NumberChoices } from "@/components/NumberChoices";
+import { ReportProblem } from "@/components/ReportProblem";
 import { ScheduleCall, ScheduledCall } from "@/components/ScheduleCall";
 import { StatusLabel } from "@/components/StatusLabel";
 import { startOnPhone, startTalking, TalkCall } from "@/components/TalkCall";
@@ -347,7 +348,12 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
         </>
       )}
 
-      {!calling && !inChat && <button className="text-sm text-soft hover:text-signal hover:underline" disabled={busy} onClick={() => void remove()}>Delete this call</button>}
+      {!calling && !inChat && (
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <button className="text-sm text-soft hover:text-signal hover:underline" disabled={busy} onClick={() => void remove()}>Delete this call</button>
+          <ReportProblem callId={id} />
+        </div>
+      )}
     </article>
   );
 }

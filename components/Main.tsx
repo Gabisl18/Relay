@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ThemeChoice } from "@/components/ThemeChoice";
 
@@ -12,7 +13,11 @@ export function Main({ children }: { children: React.ReactNode }) {
       <footer className="border-t border-line text-sm text-soft">
         <div className={`mx-auto flex flex-wrap items-center justify-between gap-4 px-4 py-6 ${home ? "max-w-5xl" : "max-w-4xl"}`}>
           <p>Relay makes the calls you don&apos;t want to make, and always says it&apos;s an AI.</p>
-          <ThemeChoice />
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+            <Link href="/privacy" className="hover:underline">Privacy</Link>
+            <Link href="/terms" className="hover:underline">Terms</Link>
+            <ThemeChoice />
+          </div>
         </div>
       </footer>
     </>

@@ -39,8 +39,8 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 
 | Folder | Holds |
 |---|---|
-| `app/` | The pages: home, `dashboard` (a new chat), `chats/[id]`, `calls`, `calls/[id]`, `voice`, `credits` |
-| `components/` | Shared parts. `ChatBox` is the chat, `CallView` is a call in the chat or on its own page, `NumberChoices` is the businesses Google found, on the plan, `TalkCall` is a call that the browser listens to and speaks on, `Transcript` shows what was said and reads it aloud, `HowItWorks` is the three steps, `CallGuide` is the explanations under a new chat, `RelayNumber` is the monthly number, `VoiceChoice` is the list of voices, `Main` sets the page width and shows the footer, and `AccountProvider` signs people in and knows their credits |
+| `app/` | The pages: home, `dashboard` (a new chat), `chats/[id]`, `calls`, `calls/[id]`, `voice`, `credits`, `settings`, `delete-account`, `privacy`, `terms` |
+| `components/` | Shared parts. `ChatBox` is the chat, `CallView` is a call in the chat or on its own page, `NumberChoices` is the businesses Google found, on the plan, `TalkCall` is a call that the browser listens to and speaks on, `Transcript` shows what was said and reads it aloud, `HowItWorks` is the three steps, `CallGuide` is the explanations under a new chat, `RelayNumber` is the monthly number, `VoiceChoice` is the list of voices, `Consent` asks for a yes before the AI is used, `ReportProblem` sends a report, `Main` sets the page width and shows the footer, and `AccountProvider` signs people in and knows their credits |
 | `lib/` | The Supabase connection, the types, `speech.ts`, which plays voices and listens, `human-voice.ts`, which makes the voice the user chose, `interrupt.ts`, which notices when someone talks over Relay, `live-call.ts`, the live voice in practice calls, `calendar.ts`, which makes the calendar file, and `theme.ts`, which keeps the choice of light or dark |
 | `supabase/migrations/` | Tables, security rules and database functions, in order |
 | `supabase/functions/` | One folder per Edge Function |
@@ -67,13 +67,14 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 | `create-checkout` | Opens Stripe Checkout | A signed-in user |
 | `rent-number` | Opens Stripe Checkout for a monthly Relay number, stops it or keeps it | A signed-in user. Starting one needs an approved email and `RELAY_NUMBERS_LIMIT` |
 | `choose-voice` | Saves the user's choice of voice, if it's on our list | A signed-in user |
+| `account` | Saves that the user agreed to how the AI is used, saves a report, up to 20 a day, and deletes the account | A signed-in user, for their own account |
 | `stripe-webhook` | Adds paid credits. Gets a paid number from Twilio, and gives it back when the subscription ends | Stripe only, proved by its signature |
 
 ## Database
 
 | Table | One row is | The browser may |
 |---|---|---|
-| `profiles` | A user: name, credits and chosen voice | Read its own |
+| `profiles` | A user: name, credits, chosen voice and when they agreed to how the AI is used | Read its own |
 | `calls` | A call: task, plan, phone number and where it came from (`number_source`: typed or lookup), Google's matches (`number_choices`), status, scheduled time (`scheduled_at`) and who makes it then (`scheduled_way`), result, what it booked (`event`), transcript | Read its own. Delete its own unless it is in progress |
 | `blocked_numbers` | A number whose owner asked Relay not to call again | Nothing |
 | `chats` | A conversation, its title and what Relay has understood | Read and delete its own |
@@ -82,9 +83,11 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 | `ai_usage` | One user's messages and voice lines on one day | Nothing |
 | `phone_call_log` | One call that Relay's phone account paid for, kept even if the call is deleted | Nothing |
 | `relay_numbers` | A phone number that a user pays for monthly | Read its own, without the Stripe and Twilio IDs |
+| `reports` | A problem that a user wrote to us about, with the call or chat | Nothing |
+| `former_users` | A deleted account: a fingerprint of its email address and the credits left | Nothing |
 | `call_templates` | An example call | Read, when signed in |
 
-`calls`, `chats`, `messages`, `payments` and `ai_usage` each have a `user_id` that points at `profiles`, and `profiles.user_id` points at Supabase's `auth.users`. Deleting a user deletes their rows. Deleting a chat deletes its messages but keeps its calls.
+`calls`, `chats`, `messages`, `payments` and `ai_usage` each have a `user_id` that points at `profiles`, and `profiles.user_id` points at Supabase's `auth.users`. Deleting a user deletes their rows, but `phone_call_log` keeps the numbers called without the user, so the limits still count. Deleting a chat deletes its messages but keeps its calls.
 
 The browser can't insert or update anything. It could otherwise set its own credits, or write a message that looks like it came from Relay.
 
@@ -101,6 +104,7 @@ These database functions do a check and a change together, so two requests at on
 | `start_call` | Takes a credit and starts the call |
 | `fail_call` | Marks a call failed and returns the credit, once |
 | `add_paid_credits` | Adds paid credits, once per payment |
+| `delete_account` | Deletes a user and everything of theirs, but not during a call |
 
 ## Security
 
@@ -120,6 +124,7 @@ These database functions do a check and a change together, so two requests at on
 | Someone connects to the sound bridge | It gives nothing without the secret of a call that is going on now, and each call can use it once. It holds no lasting keys |
 | A scheduled call starts twice, or long after its time | The database gives out each due call once, and refuses calls that are more than 30 minutes late |
 | Another website makes the user's phone dial | The app takes a call only with a key from Relay's server, and asks before it works for a new account |
+| Someone makes new accounts for free calls | A deleted account that comes back gets its old credits. Another Google account still gets 3 |
 | High AI costs | 200 messages and 200 voice lines a day per user, and each call costs a credit. `speak` takes a line number, not words, so nobody can use it to read other text |
 | Card or Social Security numbers in a message | The server refuses them |
 
@@ -127,6 +132,7 @@ Before Relay has real users or real payments, a security professional should rev
 
 ## Decisions
 
+- **2026-12-23: new migrations start with 90.** File names sort as text, so 16 would run before 2, and this one changes a table from migration 8. Numbers from 90 to 99 run after 8 and before 9.
 - **2026-12-23: the live voice on website calls needs a small program of its own.** Twilio sends a call's sound over one connection that stays open for the whole call. A Supabase function stops after 150 seconds on the free plan, so the bridge runs as a Cloudflare Durable Object, one for each call. We wrote it ourselves instead of using a voice framework, because Relay's rules about notes and goodbyes already exist and have tests. The ideas of asking Twilio when the sound has played, and dropping it on an interruption, are also in [realtime-voice-agents](https://github.com/yakovsinwani/realtime-voice-agents).
 - **2026-12-23: scheduled calls use the database's own timer.** `pg_cron` is part of Supabase, so there is nothing new to run or pay for. For calls from the user's phone, the phone keeps the alarm, because a website can't wake it up. Android doesn't let an app open by itself while someone uses the phone, so it shows a notification then.
 - **2026-12-23: test a live voice for calls.** With separate steps for hearing, thinking and speaking, the voice never hears how someone talks. `gemini-live-1` does all three at once, and our key already covers it. The app connects to Google directly, which saves a trip through our server. Code still says the opening, asks about notes and ends the call. [OkHttp](https://github.com/square/okhttp) makes the connection.

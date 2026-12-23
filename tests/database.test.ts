@@ -220,3 +220,26 @@ test("only the server sets a call's calendar event", async () => {
   await expect(as("authenticated", dana, "update calls set event = null")).rejects.toThrow("permission denied");
   await expect(server("update calls set event = '[]' where call_id = $1 returning call_id", [id])).rejects.toThrow("check");
 });
+
+test("deleting an account removes everything, and coming back brings the old credits, not new ones", async () => {
+  const kim = await addUser("Kim");
+  const id = await newCall(kim);
+  await as("service_role", null, "insert into reports (user_id, call_id, words) values ($1, $2, 'It was rude')", [kim, id]);
+  await expect(as("authenticated", kim, "select * from reports")).rejects.toThrow("permission denied");
+  await expect(as("authenticated", kim, "select * from former_users")).rejects.toThrow("permission denied");
+  await expect(as("authenticated", kim, `select delete_account('${kim}')`)).rejects.toThrow("permission denied");
+  expect(await server("select claim_phone_call($1, '+12125550188', 9, 1, 99)", [kim])).toBe("ok");
+
+  // Not while a call is going. A call that never closed doesn't count.
+  await server("select start_call($1, $2, 'practice')", [kim, id]);
+  expect(await server("select delete_account($1)", [kim])).toBe("calling");
+  await db.query("update calls set started_at = now() - interval '1 hour' where call_id = $1", [id]);
+  expect(await server("select delete_account($1)", [kim])).toBe("ok");
+  expect(await server("select delete_account($1)", [kim])).toBe("gone");
+  for (const table of ["profiles", "calls", "reports"]) expect(await as("service_role", null, `select * from ${table} where user_id = $1`, [kim]), table).toEqual([]);
+
+  const again = await addUser("KIM"); // The same address, written differently.
+  expect(await credits(again)).toBe(2);
+  expect(await server("select claim_phone_call($1, '+12125550188', 9, 1, 99)", [again])).toBe("number"); // The limits remember.
+  expect(JSON.stringify(await as("service_role", null, "select * from former_users"))).not.toContain("@");
+});
