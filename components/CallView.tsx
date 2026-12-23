@@ -15,6 +15,7 @@ import { startOnPhone, startTalking, TalkCall } from "@/components/TalkCall";
 import { Transcript } from "@/components/Transcript";
 import { calendarFile, eventDay } from "@/lib/calendar";
 import { appLink, hasPhoneApp, onAndroid, rememberPhoneApp, saveKey } from "@/lib/phone-app";
+import { callPath, canShare, IN_APP, openOver, shareFile, shareText } from "@/lib/store-app";
 import { callFunction, messageOf, supabase } from "@/lib/supabase";
 import type { Call } from "@/lib/types";
 import { rulesFor, type Rules } from "@/supabase/functions/_shared/calling-rules";
@@ -71,6 +72,13 @@ function Choice({ icon, title, children, main = false, disabled, onClick }: {
   );
 }
 
+/** The result as a message to someone else. It leaves out the transcript, which has the other person's words. */
+const shareable = (call: Call) => [
+  `${call.mode === "practice" ? "Practice call" : "Call"} to ${call.business_name}: ${call.summary}`,
+  ...call.details.map((detail) => `- ${detail}`),
+  ...(call.next_steps.length ? ["To do:", ...call.next_steps.map((step) => `- ${step}`)] : []),
+].join("\n");
+
 /** A call: its plan, its progress and its result. In a chat it is a card; on its own page it shows everything. */
 export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
   id: string; inChat?: boolean; replaced?: boolean; onLoaded?: () => void;
@@ -87,7 +95,8 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
   const [ownNumber, setOwnNumber] = useState<string | null>(null); // A Relay number that the user pays for.
   const [app, setApp] = useState(false); // The Relay Phone app is on this phone.
   const [android, setAndroid] = useState(false);
-  useEffect(() => { setApp(hasPhoneApp()); setAndroid(onAndroid()); }, []);
+  const [sharing, setSharing] = useState(false);
+  useEffect(() => { setApp(!IN_APP && hasPhoneApp()); setAndroid(onAndroid()); setSharing(canShare()); }, []);
 
   const load = useCallback(async () => {
     const { data, error: problem } = await supabase().from("calls").select("*").eq("call_id", id).maybeSingle();
@@ -170,7 +179,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
     } finally {
       await Promise.all([load(), refreshProfile()]);
     }
-    if (inChat) router.push(`/calls/${id}`); // The chat's own message box would be confusing during a call.
+    if (inChat) router.push(callPath(id)); // The chat's own message box would be confusing during a call.
   });
 
   /** One press: the app opens and calls right away. */
@@ -189,12 +198,15 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
     const { data, error: problem } = await supabase().storage.from("call-reports")
       .createSignedUrl(call!.report_path!, 60, { download: `relay-${call!.business_name.replace(/[^a-z0-9]+/gi, "-")}.pdf` });
     if (problem) throw new Error("Couldn't get the report. Try again.");
-    window.location.href = data.signedUrl;
+    if (IN_APP) await openOver(data.signedUrl);
+    else window.location.href = data.signedUrl;
   });
 
   function addToCalendar() {
+    const file = calendarFile(call!.event!, id, call!.summary ?? "");
+    if (IN_APP) return void shareFile("relay-event.ics", file);
     const link = document.createElement("a");
-    link.href = URL.createObjectURL(new Blob([calendarFile(call!.event!, id, call!.summary ?? "")], { type: "text/calendar" }));
+    link.href = URL.createObjectURL(new Blob([file], { type: "text/calendar" }));
     link.download = "relay-event.ics";
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
@@ -250,7 +262,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
           {noCredits ? (
             <div className="space-y-3">
               <p>You&apos;re out of call credits.</p>
-              <Link href="/credits" className="btn">Buy credits</Link>
+              {!IN_APP && <Link href="/credits" className="btn">Buy credits</Link>}
             </div>
           ) : (
             <div>
@@ -271,25 +283,25 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
                       : `. Relay does all the talking, and your phone isn't used. They see ${ownNumber && ownNumber !== call.phone_number ? `your Relay number, ${ownNumber}` : "Relay's number"}.`}`}
                   </Choice>
                 )}
-                <Choice main={!real} icon="mic" title="Talk to Relay yourself" disabled={busy} onClick={() => void talk()}>Practice: you play the person who answers, out loud or by typing. Nobody&apos;s phone rings.</Choice>
+                <Choice main={!real} icon="mic" title="Talk to Relay yourself" disabled={busy} onClick={() => void talk()}>{`Practice: you play the person who answers, ${IN_APP ? "by" : "out loud or by"} typing. Nobody's phone rings.`}</Choice>
                 <Choice icon="play" title="Run a practice call" disabled={busy} onClick={() => void place("practice")}>The AI plays both sides, and you listen to it afterwards. Nobody&apos;s phone rings.</Choice>
                 {real && app && ownNumber && (
                   <Choice icon="phone" title="Call from my Relay number" disabled={busy || waiting} onClick={() => void place("real")}>
                     {waiting ? "Check the box above first." : `They see ${ownNumber}, and your phone isn't used.`}
                   </Choice>
                 )}
-                {real && !app && android && (
+                {real && !IN_APP && !app && android && (
                   <Choice icon="phone" title="Call with the Relay Phone app" disabled={busy || waiting} onClick={() => void callInApp()}>
                     {waiting ? "Check the box above first." : "They see your number, and Relay does all the talking. The app has to be on this phone."}
                   </Choice>
                 )}
-                {real && !app && !android && (
+                {real && !IN_APP && !app && !android && (
                   <Choice icon="phone" title="Call from my phone" disabled={busy || waiting} onClick={() => void talk(true)}>
                     {waiting ? "Check the box above first." : "They see your number. You start the call yourself, on a phone connected to this computer. Still being tested."}
                   </Choice>
                 )}
               </div>
-              {real && !ownNumber && <p className="mt-3 text-sm">Don&apos;t want to use your phone&apos;s number? <Link href="/credits#number" className="font-medium text-leaf underline">Get your own Relay number</Link></p>}
+              {real && !IN_APP && !ownNumber && <p className="mt-3 text-sm">Don&apos;t want to use your phone&apos;s number? <Link href="/credits#number" className="font-medium text-leaf underline">Get your own Relay number</Link></p>}
               {error && <div className="mt-3"><Notice>{error}</Notice></div>}
               {real && !call.scheduled_at && <div className="mt-3"><ScheduleCall call={call} app={app} personAgreed={agreed} disabled={busy || waiting} reload={load} /></div>}
               {placing && (
@@ -297,7 +309,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
                   {placing === "practice" ? "The practice call is running. You'll be able to listen to it when it ends." : "Relay is dialing…"}
                 </p>
               )}
-              <p className="mt-3 text-sm text-soft">Uses 1 credit. When Relay listens through this computer, your browser may send the sound to Google or Microsoft to turn it into text. Relay saves only the text.</p>
+              <p className="mt-3 text-sm text-soft">Uses 1 credit.{!IN_APP && " When Relay listens through this computer, your browser may send the sound to Google or Microsoft to turn it into text. Relay saves only the text."}</p>
             </div>
           )}
         </section>
@@ -306,7 +318,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
       {talking && (app && call.mode === "real"
         ? <AppCall callId={id} name={call.business_name} text={call.transcript!} reload={load} />
         : inChat
-        ? <Link href={`/calls/${id}`} className="btn">Go to the call</Link>
+        ? <Link href={callPath(id)} className="btn">Go to the call</Link>
         : <TalkCall callId={id} saved={call.transcript!} phone={call.mode === "real" ? call.phone_number! : undefined}
             onEnded={() => { setHangUp(call.mode === "real"); return load(); }} />)}
       {hangUp && !calling && <p role="status" className="rounded-lg bg-sun/30 px-4 py-3">Relay is done. Make sure the call is hung up on your phone.</p>}
@@ -340,8 +352,9 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
               <List title="What's left for you" items={call.next_steps} />
             </div>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-              {call.report_path && <button className="btn-plain" disabled={busy} onClick={() => void download()}>Download the PDF report</button>}
-              {inChat && <Link href={`/calls/${id}`} className="font-medium text-leaf hover:underline">Read the transcript</Link>}
+              {call.report_path && <button className="btn-plain" disabled={busy} onClick={() => void download()}>{IN_APP ? "Open" : "Download"} the PDF report</button>}
+              {sharing && <button className="btn-plain" onClick={() => void shareText(call.business_name, shareable(call))}>Share</button>}
+              {inChat && <Link href={callPath(id)} className="font-medium text-leaf hover:underline">Read the transcript</Link>}
             </div>
           </section>
           {call.transcript && !inChat && <section className="space-y-4"><h2>Transcript</h2><Transcript callId={id} text={call.transcript} /></section>}

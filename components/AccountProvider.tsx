@@ -1,9 +1,11 @@
 "use client";
 
 import type { Session } from "@supabase/supabase-js";
+import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { setHumanVoice } from "@/lib/human-voice";
 import { noticePhoneApp } from "@/lib/phone-app";
+import { IN_APP, listenToPhone, openOver, returnAddress } from "@/lib/store-app";
 import { messageOf, supabase } from "@/lib/supabase";
 import type { Profile } from "@/lib/types";
 
@@ -13,7 +15,7 @@ type Account = {
   profile: Profile | null;
   error: string | null;
   refreshProfile: () => Promise<Profile | null>;
-  signIn: () => Promise<void>;
+  signIn: (provider?: "google" | "apple") => Promise<void>;
 };
 
 const AccountContext = createContext<Account | null>(null);
@@ -46,14 +48,24 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const signIn = useCallback(async () => {
+  const router = useRouter();
+  useEffect(() => listenToPhone({
+    code: (code) => {
+      void supabase().auth.exchangeCodeForSession(code).then(({ error: problem }) => problem && setError("Signing in didn't work. Try again."));
+    },
+    problem: () => setError("Signing in didn't work. Try again."),
+    open: (path) => router.push(path),
+  }), [router]);
+
+  const signIn = useCallback(async (provider: "google" | "apple" = "google") => {
     setError(null);
     try {
-      const { error: problem } = await supabase().auth.signInWithOAuth({
-        provider: "google",
-        options: { redirectTo: `${window.location.origin}/dashboard` },
+      const { data, error: problem } = await supabase().auth.signInWithOAuth({
+        provider,
+        options: { redirectTo: returnAddress(), skipBrowserRedirect: IN_APP },
       });
       if (problem) throw problem;
+      if (IN_APP) await openOver(data.url!); // Google refuses to sign people in inside an app's own pages.
     } catch (problem) {
       setError(messageOf(problem));
     }

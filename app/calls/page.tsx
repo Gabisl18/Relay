@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Notice } from "@/components/Notice";
 import { SignedIn } from "@/components/SignedIn";
 import { StatusLabel } from "@/components/StatusLabel";
+import { callPath } from "@/lib/store-app";
 import { supabase } from "@/lib/supabase";
 import type { CallRow } from "@/lib/types";
 
@@ -30,7 +31,7 @@ function CallList() {
         <ul className="mt-4 divide-y divide-line border-y border-line">
           {calls.map((call) => (
             <li key={call.call_id}>
-              <Link href={`/calls/${call.call_id}`} className="flex items-start justify-between gap-4 px-2 py-4 hover:bg-wash">
+              <Link href={callPath(call.call_id)} className="flex items-start justify-between gap-4 px-2 py-4 hover:bg-wash">
                 <span className="min-w-0">
                   <span className="block font-medium">{call.business_name}</span>
                   <span className="block truncate text-sm text-soft">{call.task}</span>

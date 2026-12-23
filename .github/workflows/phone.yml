@@ -1,0 +1,59 @@
+# Builds the apps for the stores, so a change to the website can't break them unnoticed. Nothing is uploaded or signed.
+name: Phone apps
+on:
+  push:
+    branches: [main, phone-apps]
+    paths: &paths ["app/**", "components/**", "lib/**", "phone/**", "tests/phone/**", "scripts/build-phone.mjs", "capacitor.config.ts", "package-lock.json", ".github/workflows/phone.yml"]
+  pull_request:
+    paths: *paths
+
+concurrency:
+  group: phone-${{ github.ref }}
+  cancel-in-progress: true
+
+env: # A pretend address: these builds are only tests.
+  NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54999
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_pretend
+  CAPACITOR_TELEMETRY: "0"
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci
+      - run: npm run test:phone
+      - run: npm run build:phone
+      - run: bash ./gradlew --console=plain assembleDebug bundleRelease lintRelease
+        working-directory: phone/android
+
+  iphone:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run build:phone
+      - name: Build for a pretend iPhone
+        run: |
+          set -o pipefail
+          xcodebuild -project phone/ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build-ios CODE_SIGNING_ALLOWED=NO build 2>&1 | tee xcode.log | grep -E "error:|warning: .*App/|BUILD" || { grep -m5 "error:" xcode.log | sed 's/^/::error::/'; exit 1; }
+      - name: Open it on a pretend iPhone
+        run: |
+          PHONE=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print(next(d['udid'] for r in json.load(sys.stdin)['devices'].values() for d in r if 'iPhone' in d['name']))")
+          xcrun simctl boot "$PHONE" && xcrun simctl bootstatus "$PHONE" -b
+          xcrun simctl install "$PHONE" build-ios/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl launch "$PHONE" com.relaycalls.app
+          sleep 15
+          xcrun simctl spawn "$PHONE" launchctl list | grep com.relaycalls.app || { echo "::error::The app closed by itself."; exit 1; }
+          xcrun simctl io "$PHONE" screenshot iphone.png
+      - uses: actions/upload-artifact@v4
+        with: { name: iphone-picture, path: iphone.png }

@@ -6,6 +6,7 @@ import { CallGuide } from "@/components/CallGuide";
 import { ChatBox } from "@/components/ChatBox";
 import { Notice } from "@/components/Notice";
 import { SignedIn } from "@/components/SignedIn";
+import { chatPath } from "@/lib/store-app";
 import { supabase } from "@/lib/supabase";
 import type { Chat } from "@/lib/types";
 
@@ -26,7 +27,7 @@ function PastChats() {
       <ul className="mt-3 divide-y divide-line border-y border-line">
         {chats.map((chat) => (
           <li key={chat.chat_id}>
-            <Link href={`/chats/${chat.chat_id}`} className="flex justify-between gap-4 px-2 py-3 hover:bg-wash">
+            <Link href={chatPath(chat.chat_id)} className="flex justify-between gap-4 px-2 py-3 hover:bg-wash">
               <span className="truncate">{chat.title}</span>
               <span className="shrink-0 text-sm text-soft">{new Date(chat.created_at).toLocaleDateString()}</span>
             </Link>

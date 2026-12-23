@@ -5,6 +5,7 @@ import { useAccount } from "@/components/AccountProvider";
 import { Notice } from "@/components/Notice";
 import { RelayNumber } from "@/components/RelayNumber";
 import { SignedIn } from "@/components/SignedIn";
+import { IN_APP } from "@/lib/store-app";
 import { callFunction, messageOf, supabase } from "@/lib/supabase";
 
 type Payment = { stripe_session_id: string; credits: number; amount_cents: number; created_at: string };
@@ -50,16 +51,17 @@ function Credits() {
       </div>
       {justPaid && <p role="status" className="rounded-lg bg-wash px-4 py-3">Thanks for your payment. New credits usually show up within a few seconds.</p>}
       {error && <Notice>{error}</Notice>}
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-wash p-6">
+      {/* The app stores allow paying for credits only through them, so the apps don't sell any. See spec 017. */}
+      {!IN_APP && <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-wash p-6">
         <div>
           <h2>10 call credits</h2>
           <p className="text-soft">$5.00, paid once. No subscription.</p>
         </div>
         <button className="btn" disabled={busy} onClick={() => void buy()}>{busy ? "Opening Stripe…" : "Buy for $5"}</button>
-      </section>
-      <RelayNumber />
-      <p className="text-sm text-soft">Payments are in Stripe&apos;s test mode, so no real money is charged. Use card 4242 4242 4242 4242 with any future date and any CVC.</p>
-      {payments.length > 0 && (
+      </section>}
+      {!IN_APP && <RelayNumber />}
+      {!IN_APP && <p className="text-sm text-soft">Payments are in Stripe&apos;s test mode, so no real money is charged. Use card 4242 4242 4242 4242 with any future date and any CVC.</p>}
+      {!IN_APP && payments.length > 0 && (
         <section>
           <h2>Past purchases</h2>
           <ul className="mt-3 divide-y divide-line border-y border-line">

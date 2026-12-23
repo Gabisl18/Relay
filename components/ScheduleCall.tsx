@@ -3,6 +3,7 @@
 import { useEffect, useId, useState } from "react";
 import { Notice } from "@/components/Notice";
 import { appDidntOpen, appLink, rememberPhoneApp, savedLink, saveKey } from "@/lib/phone-app";
+import { forgetReminder, remind } from "@/lib/store-app";
 import { callFunction, messageOf } from "@/lib/supabase";
 import type { Call } from "@/lib/types";
 import { badHour } from "@/supabase/functions/_shared/calling-rules";
@@ -29,6 +30,7 @@ export function ScheduleCall({ call, app, personAgreed, disabled, reload }: {
       const { appKey } = await callFunction<{ appKey?: string }>("schedule-call", {
         callId: call.call_id, action: "set", at: chosen!.toISOString(), way: app ? "phone" : "relay", personAgreed,
       });
+      await remind(call, chosen!).catch(() => {}); // The call is set, with or without a reminder.
       await reload();
       if (appKey) {
         saveKey(call.call_id, appKey);
@@ -81,6 +83,7 @@ export function ScheduledCall({ call, reload }: { call: Call; reload: () => Prom
     setError(null);
     try {
       await callFunction("schedule-call", { callId: call.call_id, action: "cancel" });
+      await forgetReminder(call.call_id).catch(() => {});
     } catch (problem) {
       setError(messageOf(problem));
     }

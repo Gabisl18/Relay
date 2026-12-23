@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAccount } from "@/components/AccountProvider";
+import { IN_APP } from "@/lib/store-app";
 
 export function Header() {
   const { ready, session, profile, signIn } = useAccount();
   const path = usePathname();
   const link = (here: boolean) => `whitespace-nowrap py-1 underline-offset-4 hover:underline ${here ? "font-semibold underline decoration-white decoration-2" : ""}`;
   return (
-    <header className="on-dark bg-pine-dark text-white">
+    <header className="on-dark bg-pine-dark pt-[env(safe-area-inset-top)] text-white">
       <div className={`mx-auto flex ${path === "/" ? "max-w-5xl" : "max-w-4xl"} flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3`}>
         <Link href={session ? "/dashboard" : "/"} className="flex items-center gap-2 text-xl font-semibold tracking-tight">
           {/* The same shape as app/icon.svg, in colors that show on the green bar. */}
@@ -19,7 +20,7 @@ export function Header() {
           </svg>
           Relay
         </Link>
-        {session && (
+        {session && !IN_APP && (
           <nav className="flex items-center gap-4 text-sm sm:gap-6">
             <Link href="/dashboard" className={link(path === "/dashboard")}>New chat</Link>
             <Link href="/calls" className={link(path.startsWith("/calls"))}>Calls</Link>
@@ -32,7 +33,7 @@ export function Header() {
         {ready && !session && (
           <nav className="flex items-center gap-6 text-sm">
             <Link href="/#how" className="hidden underline-offset-4 hover:underline sm:inline">How it works</Link>
-            <Link href="/#price" className="hidden underline-offset-4 hover:underline sm:inline">Price</Link>
+            {!IN_APP && <Link href="/#price" className="hidden underline-offset-4 hover:underline sm:inline">Price</Link>}
             <button className="btn-dark !px-3.5 !py-1.5" onClick={() => void signIn()}>Sign in</button>
           </nav>
         )}

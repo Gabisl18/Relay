@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Brief } from "@/components/Brief";
 import { CallView } from "@/components/CallView";
 import { Notice } from "@/components/Notice";
+import { chatPath } from "@/lib/store-app";
 import { callFunction, messageOf, supabase } from "@/lib/supabase";
 import type { Brief as Known, Message, Template } from "@/lib/types";
 
@@ -61,7 +62,7 @@ export function ChatBox({ chatId }: { chatId?: string }) {
     try {
       const reply = await callFunction<{ chatId: string }>("chat", { chatId, message });
       if (chatId) await load();
-      else return router.push(`/chats/${reply.chatId}`);
+      else return router.push(chatPath(reply.chatId));
     } catch (problem) {
       // Give the words back, so nothing has to be typed again.
       setDraft(message);
@@ -146,7 +147,7 @@ export function ChatBox({ chatId }: { chatId?: string }) {
         </div>
       )}
       {error && <div className="mt-4"><Notice>{error}</Notice></div>}
-      <div className="sticky bottom-0 mt-6 bg-paper pb-4 pt-2">{composer}</div>
+      <div className="sticky bottom-(--tabs) mt-6 bg-paper pb-4 pt-2">{composer}</div>
     </section>
   );
 }

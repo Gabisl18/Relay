@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { useAccount } from "@/components/AccountProvider";
 import { HowItWorks } from "@/components/HowItWorks";
 import { Notice } from "@/components/Notice";
+import { APPLE_SIGN_IN, IN_APP } from "@/lib/store-app";
 
 const FACTS = [
   ["Nothing is dialed until you say so", "Relay can only prepare a call. Starting it always takes a button press from you."],
@@ -37,7 +38,10 @@ export default function Home() {
             <p className="mt-5 max-w-md text-lg text-white/85">
               The doctor, the bill, the friend you have to cancel on. Tell Relay what you need. You check the plan, then its AI makes the call and writes down what happened.
             </p>
-            <button className="btn-white mt-8" onClick={() => void signIn()}>Continue with Google</button>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <button className="btn-white" onClick={() => void signIn()}>Continue with Google</button>
+              {APPLE_SIGN_IN && <button className="btn-white" onClick={() => void signIn("apple")}>Continue with Apple</button>}
+            </div>
             <p className="mt-3 text-sm text-white/80">Your first 3 calls are free.</p>
             {error && <div ref={notice} className="mt-6 rounded-lg bg-paper text-ink"><Notice>{error}</Notice></div>}
           </div>
@@ -80,7 +84,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="price" className="mx-auto max-w-5xl px-4 pb-14 md:pb-20">
+      {!IN_APP && <section id="price" className="mx-auto max-w-5xl px-4 pb-14 md:pb-20">
         <div className="flex flex-col items-start justify-between gap-7 rounded-2xl border border-line bg-wash p-6 md:flex-row md:items-center md:p-9">
           <div>
             <h2 className="text-3xl tracking-tight text-balance">3 calls free, then $5 for 10</h2>
@@ -90,7 +94,7 @@ export default function Home() {
           </div>
           <button className="btn shrink-0" onClick={() => void signIn()}>Continue with Google</button>
         </div>
-      </section>
+      </section>}
     </>
   );
 }
