@@ -23,6 +23,7 @@ book:
         - specs/006-relay-number.md
         - specs/007-find-phone-number.md
         - specs/008-voices.md
+        - specs/009-live-voice.md
     - releases.md
 
 format:
