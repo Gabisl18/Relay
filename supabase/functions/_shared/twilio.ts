@@ -25,10 +25,18 @@ const MAX_SECONDS = 10 * 60; // No call can run longer, whatever happens.
 export async function dial(keys: TwilioKeys, to: string, url: string, fetcher: typeof fetch = fetch): Promise<string> {
   const form = new URLSearchParams({ To: to, Url: url, TimeLimit: String(MAX_SECONDS) });
   if (keys.from) form.set("From", keys.from);
-  const response = await fetcher(`${calls(keys.sid!)}.json`, {
-    method: "POST", headers: login(keys), body: form, signal: AbortSignal.timeout(30_000),
-  });
-  const reply = await response.json().catch(() => ({}));
+  const ask = async () => {
+    const response = await fetcher(`${calls(keys.sid!)}.json`, {
+      method: "POST", headers: login(keys), body: form, signal: AbortSignal.timeout(30_000),
+    });
+    return { response, reply: await response.json().catch(() => ({})) };
+  };
+  let { response, reply } = await ask();
+  // A free trial refuses the time limit before it dials. It ends calls after 10 minutes by itself.
+  if (response.status === 400 && /trial accounts have limited parameter/i.test(reply.message ?? "")) {
+    form.delete("TimeLimit");
+    ({ response, reply } = await ask());
+  }
   if (response.ok && reply.sid) return reply.sid;
   console.error("Twilio error", response.status, reply.code, reply.message);
   throw new UserError(
