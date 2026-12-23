@@ -17,6 +17,8 @@
     "check:functions": "deno check --no-lock --node-modules-dir=none supabase/functions/*/index.ts"
   },
   "dependencies": {
+    "@capacitor-community/speech-recognition": "^9.0.0",
+    "@capacitor-community/text-to-speech": "^9.0.0",
     "@capacitor/app": "^9.0.3",
     "@capacitor/browser": "^9.0.3",
     "@capacitor/core": "^9.2.1",

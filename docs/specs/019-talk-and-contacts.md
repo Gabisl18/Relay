@@ -1,6 +1,6 @@
 # 019: Talk to Relay, and call people from your contacts
 
-**Status:** planned, waiting for approval.
+**Status:** built. Not tried on a real phone yet.
 
 ## Goal
 
@@ -30,8 +30,9 @@ People can say "Call Mom and tell her I'm running late" instead of typing, and R
 
 - Database: none.
 - Server: none. The number arrives in the message, like a number that someone types.
-- Code: one place for listening (`lib/speech.ts`), with the browser's own on the website and the phone's own in the apps. A new file for contacts, used only in the apps. The chat gets the button and reads answers aloud.
-- Services and keys: none, and no cost. Two free add-ons (MIT) for the apps: `@capacitor-community/speech-recognition` and `@capacitor-community/contacts`.
+- Code: one place for listening (`lib/speech.ts`), with the browser's own on the website and the phone's own in the apps. A new file for contacts (`lib/contacts.ts`), used only in the apps. The chat gets the button and reads answers aloud.
+- Services and keys: none, and no cost. Two free add-ons (MIT) for the apps: `@capacitor-community/speech-recognition` to listen and `@capacitor-community/text-to-speech` to speak, because Android's pages have no voice of their own.
+- The contacts lookup is Relay's own (`RelayContacts` in `phone/`). The free add-on for it also asks to change contacts, and is made for an older Capacitor.
 
 ## Privacy
 

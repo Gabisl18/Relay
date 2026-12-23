@@ -31,6 +31,8 @@
 /* The height of the phone apps' bar at the bottom. The website has none. */
 :root { --tabs: 0px; }
 .has-tabs { --tabs: calc(3.75rem + env(safe-area-inset-bottom)); }
+/* Keeps the phone's white clock and battery on green when the page scrolls. */
+.has-tabs::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top); background: var(--color-pine-dark); z-index: 30; }
 
 @layer base {
   body { @apply bg-paper overflow-x-clip text-ink antialiased; padding: 0 env(safe-area-inset-right) max(var(--tabs), env(safe-area-inset-bottom)) env(safe-area-inset-left); }
@@ -46,6 +48,7 @@
   .btn-white { @apply inline-flex items-center justify-center rounded-lg bg-white px-5 py-2.5 font-semibold text-pine-dark transition-colors hover:bg-white/85 disabled:bg-white/20 disabled:text-white/80; }
   .btn-dark { @apply inline-flex items-center justify-center rounded-lg border border-white/40 px-4 py-2.5 font-medium text-white transition-colors hover:bg-white/10 disabled:opacity-60; }
   .btn-plain { @apply inline-flex items-center justify-center rounded-lg border border-line bg-paper px-4 py-2.5 font-medium transition-colors hover:bg-wash disabled:opacity-60; }
+  .btn-icon { @apply inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-line bg-paper text-leaf transition-colors hover:bg-wash disabled:opacity-60; }
   .field { @apply mt-1.5 block w-full rounded-lg border border-line bg-paper px-3 py-2.5 placeholder:text-soft/70; }
 }
 

@@ -15,6 +15,7 @@ Relay is an AI assistant that makes phone calls for people. Read docs/developer-
 - Never place a real call yourself. Test with practice calls and `npm test`.
 - The chat can only prepare a call. Starting one always needs the user to press a button.
 - Stripe stays in test mode.
+- The contact list never leaves the phone. `lib/contacts.ts` looks up one name at a time and sends only the person the user asked for. Relay listens only after a press, and talking never starts a call.
 - Never read, print or commit a key.
 - The browser is not trusted. Prices, credits and permissions are decided in Edge Functions or the database.
 

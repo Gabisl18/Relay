@@ -12,7 +12,7 @@
 
 Relay makes the calls you don't want to make.
 
-Booking a dentist. Asking about a bill. Canceling a plan. Tell Relay who to call and what you need, in your own words. It asks for anything it's missing, shows you the plan, and calls only after you press the button. Then you get a short summary, the things left for you to do, and the transcript.
+Booking a dentist. Asking about a bill. Canceling a plan. Tell Relay who to call and what you need, in your own words. Type it or say it. "Call Mom and tell her I'm running late" is enough. It asks for anything it's missing, shows you the plan, and calls only after you press the button. Then you get a short summary, the things left for you to do, and the transcript.
 
 HOW IT WORKS
 1. Say what you need, the way you'd tell a friend.

@@ -39,6 +39,12 @@ The first version sells nothing. It shows no prices and doesn't say where to buy
 - **Sharing with an AI company (Apple 5.1.2).** The app asks before anything goes to Google.
 - **Unwanted calls.** Say in the notes for the reviewer: every call says it's an AI, sales calls are refused, people can ask never to be called again, and each user has a daily limit.
 
+## Contacts
+
+- **Google** checks every app for Android 17 that can read contacts, with [a form](https://support.google.com/googleplay/android-developer/answer/16935362). It must be sent before January 27, 2027, or with the first upload after that. Choose **Personal assistants**. Why the phone's own list isn't enough: people say "Call Mom" out loud, and the app has to find Mom without their hands or eyes on a list.
+- If Google says no, take `READ_CONTACTS` out of `AndroidManifest.xml` and the name lookup out of `components/ChatBox.tsx`. The button that opens the phone's own list still works, because it needs no permission.
+- **Apple** wants the app to work when only some contacts are shared, or none. It does. Say in the notes for the reviewer that Relay calls one person at a time, only after the user presses a button.
+
 ## Answers for the forms
 
 **What the app collects (Google "Data safety", Apple "App privacy").** All of it belongs to the account, is sent encrypted, can be deleted, and is used only to make the app work. None is used for ads or to follow people.
@@ -46,9 +52,10 @@ The first version sells nothing. It shows no prices and doesn't say where to buy
 | Data | Why |
 |---|---|
 | Name, email address, user ID | The account |
-| Phone numbers that the user types | To make the calls |
+| Phone numbers that the user types or picks from the contacts | To make the calls |
+| Contacts | The app reads them on the phone only, one name at a time. The name and number of the person the user asks for are sent |
 | Messages, call plans, transcripts, summaries | To plan calls and show what happened |
-| Voice | Only in a practice call with the live voice. It goes to Google and isn't stored by Relay |
+| Voice | When the user talks to Relay, the phone's own system turns it into text, and Relay gets the text. In a practice call with the live voice, the sound goes to Google. Relay stores no sound |
 | Purchases | Only if you add in-app purchases |
 | Problem reports | Support |
 

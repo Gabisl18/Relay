@@ -34,7 +34,11 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Relay listens when you talk to it in a practice call.</string>
+	<string>Relay listens after you press the microphone, so you can talk instead of type.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Your words become text, so Relay can plan your call. Apple may get the sound to do that.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>When you say "Call Mom", Relay finds her number. Only the person you ask for is sent to Relay, never your contact list.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

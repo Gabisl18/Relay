@@ -21,6 +21,23 @@ Before a real call to a person you know, check the box that says they told you a
 
 Chatting is free, up to 200 messages a day. For a real call, add the full phone number. US numbers have 10 digits, and Relay tells you if one is missing.
 
+### Talk instead of typing
+
+1. Press the microphone next to **Send**. Allow the microphone if your browser or phone asks.
+2. Say what you need. Your words appear while you speak, and they send themselves after a short silence.
+3. Relay answers out loud, in the voice you chose in **Settings**. When it asks something, it listens again. **Answer now** cuts it short.
+4. When the plan is ready, Relay reads it out loud and stops listening. You start the call with a button, as always.
+
+The square button stops it, and so does typing. If you type, Relay stays silent. It works in Chrome, Edge and Safari, and in the apps. Firefox can't turn speech into text by default, so it shows no microphone. Your browser or phone may send the sound to its maker, such as Google or Apple, to turn it into text. Relay gets only the text.
+
+### Call someone from your contacts
+
+This works only in the apps. Say or type "Call Mom and tell her I'm running late". The first time, the app explains why it needs your contacts, and then your phone asks.
+
+- If one person fits the name, Relay adds the number to your message. If several do, you choose.
+- The person button next to the microphone opens your phone's own list instead. It needs no permission.
+- Your contact list stays on your phone. Only the name and number of the person you want to call go to Relay, Google's AI and the phone company.
+
 ### Don't know the number?
 
 Name the business and its town, and Relay looks it up on Google, even if you misspell a word. The plan shows every match it finds, up to 5, with the address and a **See on Google Maps** link. Choose **Use this number** on the right one. Relay never chooses for you.

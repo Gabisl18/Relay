@@ -29,7 +29,7 @@ After a change to the website, run `npm run build:phone` again. The apps don't u
 
 ## Before the first upload
 
-1. **Choose the final app ID.** It is `com.relaycalls.app` now and can never change after the first upload. It is in `capacitor.config.ts`, `lib/store-app.ts`, `phone/android/app/build.gradle`, `AndroidManifest.xml`, `MainActivity.java` and its folder, `Info.plist` and the Xcode project.
+1. **Choose the final app ID.** It is `com.relaycalls.app` now and can never change after the first upload. It is in `capacitor.config.ts`, `lib/store-app.ts`, `phone/android/app/build.gradle`, `AndroidManifest.xml`, `MainActivity.java`, `RelayContacts.java` and its folder, `Info.plist` and the Xcode project.
 2. **Let Supabase return to the app after signing in.** In Supabase, open **Authentication**, **URL Configuration**, and add the redirect URL `com.relaycalls.app://signed-in`.
 3. **Make the Android upload key.** Run this in `phone/android`. It asks for a password: choose one and keep it in a password manager.
 

@@ -18,6 +18,8 @@ Newest first. Each release is a Git tag.
 - Website calls recognize voicemail, hang up and return the credit.
 - Being tested, for approved accounts: try the live voice in a practice call, on your computer.
 - Built, but turned off until Twilio is upgraded: the live voice on website calls. It hears how people talk and stops when they interrupt.
+- Talk to Relay instead of typing. It answers out loud, asks what it needs, and reads you the plan. A call still starts only with a press.
+- In the apps, say "Call Mom" and Relay finds the number in your phone's contacts. The list stays on the phone.
 - Prepared, not in a store yet: apps for the App Store and Google Play, with reminders and sharing. They call through Relay, like the website.
 - Share a finished call's result from the website, where the browser can.
 - Settings, a privacy page and terms. People agree before their words go to an AI, can report what Relay said, and can delete their account.

@@ -16,6 +16,7 @@ export default function PrivacyPage() {
         <li><strong>A call log:</strong> which number was called and when, to keep to the call limits.</li>
         <li><strong>Problems you report.</strong></li>
       </ul>
+      <p><strong>Your contacts, only in the apps:</strong> when you ask Relay to call someone by name, your phone looks up that name if you allow it. The contact list stays on your phone. Relay keeps only the name and number of the person you chose, as part of your message.</p>
       <p>Relay doesn&apos;t record the sound of calls, sell your data, show ads or follow you on other websites.</p>
 
       <h2>People that Relay calls</h2>
@@ -28,7 +29,7 @@ export default function PrivacyPage() {
         <li><strong>Supabase and Vercel:</strong> store Relay&apos;s data and run the website.</li>
         <li><strong>Stripe:</strong> handles payments.</li>
         <li><strong>Hugging Face:</strong> sends your device a voice, if you choose one of the voices on the voice page.</li>
-        <li><strong>Your browser&apos;s maker:</strong> may turn your speech into text when you practice out loud.</li>
+        <li><strong>The maker of your browser or phone:</strong> may turn your speech into text when you talk to Relay instead of typing. It happens only after you press the microphone or start a practice call.</li>
       </ul>
       <p>The data is stored in the United States or where these companies work.</p>
 

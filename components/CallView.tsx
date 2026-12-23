@@ -317,7 +317,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
                       : `. Relay does all the talking, and your phone isn't used. They see ${ownNumber && ownNumber !== call.phone_number ? `your Relay number, ${readable(ownNumber)}` : "Relay's number"}.`}`}
                   </Choice>
                 )}
-                <Choice main={!real} icon="mic" title="Talk to Relay yourself" disabled={busy} onClick={() => void talk()}>{`Practice: you play the person who answers, ${IN_APP ? "by" : "out loud or by"} typing. Nobody's phone rings.`}</Choice>
+                <Choice main={!real} icon="mic" title="Talk to Relay yourself" disabled={busy} onClick={() => void talk()}>Practice: you play the person who answers, out loud or by typing. Nobody&apos;s phone rings.</Choice>
                 <Choice icon="play" title="Run a practice call" disabled={busy} onClick={() => void place("practice")}>The AI plays both sides, and you listen to it afterwards. Nobody&apos;s phone rings.</Choice>
               </div>
               {real && !IN_APP && otherWays.length > 0 && (
@@ -334,7 +334,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
                   {placing === "practice" ? "The practice call is running. You'll be able to listen to it when it ends." : "Relay is dialing…"}
                 </p>
               )}
-              <p className="mt-3 text-sm text-soft">Uses 1 credit.{!IN_APP && " When Relay listens through this computer, your browser may send the sound to Google or Microsoft to turn it into text. Relay saves only the text."}</p>
+              <p className="mt-3 text-sm text-soft">Uses 1 credit.{IN_APP ? " When Relay listens to you, your phone may send the sound to Google or Apple to turn it into text." : " When Relay listens through this computer, your browser may send the sound to Google or Microsoft to turn it into text."} Relay saves only the text.</p>
             </div>
           )}
         </section>
