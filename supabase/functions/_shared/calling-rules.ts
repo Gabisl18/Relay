@@ -48,6 +48,14 @@ const STATES: Record<string, string> = {
   WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming", CNMI: "Northern Mariana Islands",
 };
 
+const TOLL_FREE = ["800", "833", "844", "855", "866", "877", "888"];
+
+/** A normal US number, including toll-free ones. Leaves out other countries and paid lines (900 and 976), which can cost a lot. */
+export function isUsNumber(number: string): boolean {
+  const [, area, exchange] = number.match(/^\+1(\d{3})([2-9]\d{2})\d{4}$/) ?? [];
+  return !!area && exchange !== "976" && (TOLL_FREE.includes(area) || Object.values(AREA_CODES).some((codes) => codes.split(" ").includes(area)));
+}
+
 export type Rules = {
   purpose: string;
   /** The likely state, or null when the number doesn't show one. People keep their number when they move. */

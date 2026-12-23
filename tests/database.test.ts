@@ -46,6 +46,8 @@ test("the browser can't give itself credits, change calls, or run the server's f
     `select add_paid_credits('fake', '${dana}', 10, 500)`,
     `select claim_plan('${dana}', 99)`,
     `select claim_voice('${dana}', 99)`,
+    `select claim_phone_call('${dana}', '+12125550123', 9, 9, 9)`,
+    `select * from phone_call_log`,
     `select fail_call('${id}', 'x')`,
   ]) await expect(as("authenticated", dana, sql), sql).rejects.toThrow("permission denied");
 });
@@ -125,4 +127,17 @@ test("natural voices stop at the daily limit and don't use up messages", async (
   expect(await server("select claim_voice($1, 2)", [lee])).toBe(true);
   expect(await server("select claim_voice($1, 2)", [lee])).toBe(false);
   expect(await server("select claim_plan($1, 1)", [lee])).toBe(true);
+});
+
+test("calls Relay pays for stop at each limit, and start again a day later", async () => {
+  const [kim, max] = [await addUser("Kim"), await addUser("Max")];
+  const claim = (user: string, number: string) => server("select claim_phone_call($1, $2, 2, 1, 3)", [user, number]);
+  expect(await claim(kim, "+12125550001")).toBe("ok");
+  expect(await claim(max, "+12125550001")).toBe("number");
+  expect(await claim(kim, "+12125550002")).toBe("ok");
+  expect(await claim(kim, "+12125550003")).toBe("user");
+  expect(await claim(max, "+12125550003")).toBe("ok");
+  expect(await claim(max, "+12125550004")).toBe("site");
+  await db.exec("update phone_call_log set created_at = now() - interval '25 hours'");
+  expect(await claim(kim, "+12125550001")).toBe("ok");
 });

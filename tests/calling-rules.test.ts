@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { firstWords, planCall, takeTurn } from "../supabase/functions/_shared/ai";
 import { AREA_CODES } from "../supabase/functions/_shared/area-codes";
-import { readState, rulesFor, stricterPurpose } from "../supabase/functions/_shared/calling-rules";
+import { isUsNumber, readState, rulesFor, stricterPurpose } from "../supabase/functions/_shared/calling-rules";
 import { agreedToNotes, ASK_LINE, NOTES_LINE } from "../supabase/functions/_shared/rules";
 
 const ai = (result: unknown) =>
@@ -82,4 +82,9 @@ test("the stricter of the two purposes counts, and personal calls need the perso
   expect(stricterPurpose("personal", "appointment")).toBe("personal");
   expect(stricterPurpose("other", "service")).toBe("service");
   expect(["personal", "other", "appointment", "service"].map((purpose) => rules(NEW_YORK, purpose).needsYes)).toEqual([true, true, false, false]);
+});
+
+test("calls Relay pays for go only to normal US numbers", () => {
+  for (const good of ["+12125550123", "+18005550123"]) expect(isUsNumber(good)).toBe(true);
+  for (const bad of ["+19005550123", "+12129765555", "+14165550123", "+447700900123", "+1911", "+12121550123"]) expect(isUsNumber(bad)).toBe(false);
 });

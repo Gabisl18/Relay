@@ -20,8 +20,10 @@ export async function turnUrl(site: string, token: string, callId: string, turn:
   return `${site}/functions/v1/call-turn?call=${callId}&turn=${turn}&key=${await callKey(token, callId)}`;
 }
 
+const MAX_SECONDS = 10 * 60; // No call can run longer, whatever happens.
+
 export async function dial(keys: TwilioKeys, to: string, url: string, fetcher: typeof fetch = fetch): Promise<string> {
-  const form = new URLSearchParams({ To: to, Url: url });
+  const form = new URLSearchParams({ To: to, Url: url, TimeLimit: String(MAX_SECONDS) });
   if (keys.from) form.set("From", keys.from);
   const response = await fetcher(`${calls(keys.sid!)}.json`, {
     method: "POST", headers: login(keys), body: form, signal: AbortSignal.timeout(30_000),

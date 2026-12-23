@@ -18,6 +18,7 @@ book:
         - specs/000-template.md
         - specs/001-home-page-look.md
         - specs/003-call-from-my-phone.md
+        - specs/004-open-calls.md
     - releases.md
 
 format:

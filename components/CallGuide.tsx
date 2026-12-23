@@ -3,7 +3,7 @@ import { HowItWorks } from "@/components/HowItWorks";
 const KINDS = [
   ["Practice call", "The AI plays both sides. Nobody's phone rings and nothing is booked. Best for your first try, or for trying out a hard conversation."],
   ["Talk to Relay yourself", "You play the person who answers, out loud or by typing, and hear how Relay handles it."],
-  ["Real call", "One click, and Relay calls and does all the talking. For now, only for approved accounts and numbers, and not for sales, surveys or debt collection."],
+  ["Real call", "One click, and Relay calls and does all the talking. Not for sales, surveys or debt collection. Real calls have daily limits."],
 ];
 
 /** Explains Relay to someone who has signed in, below the message box. */

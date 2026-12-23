@@ -46,7 +46,7 @@ You see these choices only if you added a phone number. Relay can only practice 
 
 ### Let Relay call
 
-This works only if the site's owner approved your account and the number.
+Relay can call normal US numbers, up to 5 times a day for each user and twice a day to the same phone. There's also a daily limit for the whole site. You need to be signed in with Google.
 
 1. Choose the green **Call … now** button. The phone rings right away, so read the plan first. The other person sees Relay's number, and your phone isn't used.
 2. Relay says that it's an AI. Then it tells the other person it's taking notes, or asks first, as shown on the plan. If they say no, Relay ends the call, keeps nothing they said and returns your credit.

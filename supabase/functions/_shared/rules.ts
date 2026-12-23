@@ -9,6 +9,10 @@ export class UserError extends Error {
 
 export const DAILY_MESSAGE_LIMIT = 60;
 export const DAILY_VOICE_LIMIT = 200;
+/** Real calls in 24 hours, for each user and to each phone. The secret REAL_CALLS_PER_DAY limits the whole site. */
+export const CALL_LIMITS = { user: 5, number: 2 };
+/** For the site's owner, who tests a lot. */
+export const OWNER_CALL_LIMITS = { user: 20, number: 20 };
 
 // The only thing for sale. The price is decided here, on the server.
 export const CREDIT_PACK = { credits: 10, amountCents: 500, name: "10 Relay call credits" };
@@ -34,14 +38,16 @@ export function numberToCall(number: string | null): string {
   return normalizeNumber(number);
 }
 
+export const isOwner = (email: string | undefined, callerEmails: string | undefined) =>
+  !!email && list(callerEmails).some((item) => item.toLowerCase() === email.toLowerCase());
+
 /** Refuses a call that Relay's own phone account pays for, unless both the caller and the number are approved. */
 export function checkRealCall(
   number: string | null,
   email: string | undefined,
   env: { allowedNumbers?: string; callerEmails?: string },
 ): string {
-  const callers = list(env.callerEmails).map((item) => item.toLowerCase());
-  if (!email || !callers.includes(email.toLowerCase())) {
+  if (!isOwner(email, env.callerEmails)) {
     throw new UserError("Your account isn't approved for calls from Relay's number. You can call from your own phone.", 403);
   }
   const cleaned = numberToCall(number);

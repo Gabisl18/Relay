@@ -1,8 +1,15 @@
 // Runs a planned call after the user confirms it: a practice call, or a real one.
 import { firstWords, practiceCall } from "../_shared/ai.ts";
-import { checkRealCall, UserError } from "../_shared/rules.ts";
+import { isUsNumber } from "../_shared/calling-rules.ts";
+import { CALL_LIMITS, checkRealCall, isOwner, OWNER_CALL_LIMITS, UserError } from "../_shared/rules.ts";
 import { aiKeys, env, finishCall, must, ownCall, realCallNumber, serveUser, twilioKeys } from "../_shared/server.ts";
 import { dial, turnUrl } from "../_shared/twilio.ts";
+
+const LIMITS: Record<string, string> = {
+  user: "You've reached your limit for real calls today. Try again tomorrow.",
+  number: "Relay has already called this number today. Try again tomorrow, so nobody gets too many calls.",
+  site: "Relay has reached its limit for real calls today. Try again tomorrow.",
+};
 
 serveUser(async ({ user, db, body }) => {
   const mode = body.mode;
@@ -11,19 +18,31 @@ serveUser(async ({ user, db, body }) => {
 
   // Every check on a real call happens before a credit is spent or a number is dialed.
   let number = "";
+  const siteLimit = Math.floor(Number(env("REAL_CALLS_PER_DAY"))) || 0;
+  let limits = CALL_LIMITS;
   const twilio = twilioKeys();
   if (mode === "real") {
-    realCallNumber(call, body.personAgreed);
-    // Relay's owner pays for these calls, so the account and the number must be approved.
+    number = realCallNumber(call, body.personAgreed);
     // Only trust an email that Google verified. Anyone can type any address into an email sign-up.
-    const viaGoogle = user.app_metadata.providers?.includes("google");
-    number = checkRealCall(call.phone_number, viaGoogle ? user.email : undefined, {
-      allowedNumbers: env("ALLOWED_NUMBERS"),
-      callerEmails: env("REAL_CALLER_EMAILS"),
-    });
+    const email = user.app_metadata.providers?.includes("google") ? user.email : undefined;
+    // Relay's owner pays for these calls. Without a daily limit for the site, only approved numbers may be called.
+    if (siteLimit) {
+      if (!email) throw new UserError("Sign in with Google to make real calls.", 403);
+      if (isOwner(email, env("REAL_CALLER_EMAILS"))) limits = OWNER_CALL_LIMITS;
+      if (!isUsNumber(number)) throw new UserError("Relay can only call normal US numbers for now.", 403);
+    } else {
+      checkRealCall(number, email, { allowedNumbers: env("ALLOWED_NUMBERS"), callerEmails: env("REAL_CALLER_EMAILS") });
+    }
     if (!twilio.sid || !twilio.token) {
       throw new UserError("Real calls aren't set up on this site. You can run a practice call.", 503);
     }
+  }
+
+  if (mode === "real" && siteLimit && call.status === "planned") {
+    const claimed = must(await db.rpc("claim_phone_call", {
+      p_user: user.id, p_number: number, p_user_limit: limits.user, p_number_limit: limits.number, p_site_limit: siteLimit,
+    }));
+    if (claimed !== "ok") throw new UserError(LIMITS[claimed] ?? LIMITS.site, 429);
   }
 
   if (mode === "real" && body.personAgreed === true) {

@@ -216,7 +216,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
                 )}
                 {real && (
                   <Choice main icon="phone" title={`Call ${call.business_name} now`} disabled={busy || waiting} onClick={() => void place("real")}>
-                    {waiting ? "Check the box above first." : `Rings ${call.phone_number} right away. Relay does all the talking, and your phone isn't used. Approved numbers only for now.`}
+                    {waiting ? "Check the box above first." : `Rings ${call.phone_number} right away. Relay does all the talking, and your phone isn't used.`}
                   </Choice>
                 )}
                 <Choice main={!real} icon="mic" title="Talk to Relay yourself" disabled={busy} onClick={() => void talk()}>Practice: you play the person who answers, out loud or by typing. Nobody&apos;s phone rings.</Choice>

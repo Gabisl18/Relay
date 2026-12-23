@@ -5,7 +5,7 @@ Newest first. Each release is a Git tag.
 ## After v1.0 (no tag yet)
 
 - Call any number from your own phone, through a computer connected to it. This is new and still being tested.
-- Coming next: a more natural voice on calls from Relay's number.
+- Coming next: one-click calls from Relay to any US number, with daily limits and a more natural voice.
 
 ## v1.0-finalProjectSubmission (December 22, 2026)
 

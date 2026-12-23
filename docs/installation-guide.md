@@ -31,7 +31,8 @@ Keep this table open. Later steps tell you when to use each one.
 | `SITE_URL` | The app's address, with no slash at the end | Supabase secrets |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER` | Twilio console (optional) | Supabase secrets |
 | `TWILIO_VOICE` | You choose: another [Twilio voice](https://www.twilio.com/docs/voice/twiml/say/text-speech) for real calls, such as `Polly.Joanna-Generative` (optional) | Supabase secrets |
-| `ALLOWED_NUMBERS` | You choose: the only numbers Relay may dial, comma-separated (optional) | Supabase secrets |
+| `REAL_CALLS_PER_DAY` | You choose: how many real calls the whole site may make in 24 hours. It opens real calls to every Google account and US number (optional) | Supabase secrets |
+| `ALLOWED_NUMBERS` | You choose: the only numbers Relay may dial while `REAL_CALLS_PER_DAY` isn't set, comma-separated (optional) | Supabase secrets |
 | `REAL_CALLER_EMAILS` | You choose: the Google accounts that may start real calls (optional) | Supabase secrets |
 
 ## 4. Create the Supabase project and its database
@@ -128,6 +129,12 @@ A free [Twilio trial](https://www.twilio.com/docs/usage/trials) is enough. It ha
 3. In the Twilio console, copy the Account SID, the Auth Token and the trial phone number.
 4. Set these secrets: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER`, `ALLOWED_NUMBERS` and `REAL_CALLER_EMAILS`.
 5. Call your own phone first.
+
+To let every user call any US number:
+
+1. Upgrade the Twilio account and buy a US phone number with voice.
+2. Put that number in `TWILIO_PHONE_NUMBER`.
+3. Set `REAL_CALLS_PER_DAY`, for example to 20. Set it to 0 to stop at any time.
 
 ## 11. Add sample calls to your account (optional)
 

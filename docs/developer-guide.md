@@ -46,7 +46,7 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 | Function | What it does | Who may call it |
 |---|---|---|
 | `chat` | Answers a message and makes a plan when it can | A signed-in user, 60 messages a day |
-| `place-call` | Runs a planned call | Its owner. Calls through Twilio also need an approved email and number |
+| `place-call` | Runs a planned call | Its owner. Real calls need a Google account and stay inside the daily limits, or need an approved email and number while `REAL_CALLS_PER_DAY` isn't set |
 | `check-call` | Checks a call in progress | Its owner |
 | `talk` | Starts, continues and ends a call where the browser listens and speaks: practice with the user, or a real call from the user's phone | Its owner |
 | `speak` | Reads one line of a call aloud, up to 200 lines a day per user | Its owner |
@@ -64,6 +64,7 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 | `messages` | One message in a chat, with its call plan if it has one | Read its own |
 | `payments` | A paid checkout | Read its own |
 | `ai_usage` | One user's messages and voice lines on one day | Nothing |
+| `phone_call_log` | One call that Relay's phone account paid for, kept even if the call is deleted | Nothing |
 | `call_templates` | An example call | Read, when signed in |
 
 `calls`, `chats`, `messages`, `payments` and `ai_usage` each have a `user_id` that points at `profiles`, and `profiles.user_id` points at Supabase's `auth.users`. Deleting a user deletes their rows. Deleting a chat deletes its messages but keeps its calls.
@@ -78,6 +79,7 @@ These database functions do a check and a change together, so two requests at on
 |---|---|
 | `claim_plan` | Counts a message, or refuses at the daily limit |
 | `claim_voice` | Counts a line read aloud, or refuses at the daily limit |
+| `claim_phone_call` | Counts a real call, or says which limit it would break |
 | `start_call` | Takes a credit and starts the call |
 | `fail_call` | Marks a call failed and returns the credit, once |
 | `add_paid_credits` | Adds paid credits, once per payment |
@@ -87,7 +89,7 @@ These database functions do a check and a change together, so two requests at on
 | Risk | What Relay does |
 |---|---|
 | Someone uses Relay to call strangers | Calls from the user's own phone may go to any number: they show the user's number, use their phone plan and need a click for each call. Relay refuses sales, survey and debt calls and says it's an AI, but it can't check that the user named the purpose honestly |
-| Someone runs up the owner's phone bill | Calls through Twilio need an approved Google account and an approved number |
+| Someone runs up the owner's phone bill | `claim_phone_call` limits calls for each user, each phone and the whole site in 24 hours. Only normal US numbers, and at most 10 minutes a call |
 | The AI hides that it's an AI | Code writes the opening sentence and adds the rules to every call |
 | A call breaks a recording or sales-call law | `calling-rules.ts` refuses real calls for sales, surveys and debt, and asks before notes where the law may need it. It looks only at the state of the number called, not the user's own state, and no lawyer has checked it |
 | Instructions hidden in a task or said on the call | The fixed rules come last and say they win. The AI can only talk: it can't reach the database or pay. Prompt injection can't be ruled out completely |
@@ -101,6 +103,7 @@ Before Relay has real users or real payments, a security professional should rev
 
 ## Decisions
 
+- **2026-12-22: limits instead of an approved list.** Approving every number by hand can't work for a real product. Payments are still in test mode, so credits alone don't limit the cost, and the site has its own daily limit.
 - **2026-12-22: Relay's own call is the main button, and takes one click.** We tried a call from a user's phone. The call went through, but Relay received none of the other person's words. It also needed two devices and several clicks. A call through a phone company needs neither, and it worked on the first real call. The user has already read the plan, so there is no second question. A call to a person still needs the box checked first.
 - **2026-12-22: calls from the user's own phone, without Twilio.** A website can't make a phone dial by itself, but it can open a `tel:` link in an app that is connected to the phone, and then talk through the computer. We chose this because it needs nothing new to install. [agent-bluetooth](https://github.com/Hormold/agent-bluetooth) connects a phone directly over Bluetooth, but runs only on Mac and Linux. The server can't see whether the number dialed is the one it approved, because the phone makes the call.
 - **2026-12-22: a natural voice on real calls.** The first real call worked, but Twilio's older Joanna voice sounded robotic. Calls now use a Google voice through Twilio, `Google.en-US-Chirp3-HD-Kore`, the same character as on the website. It [costs](https://www.twilio.com/en-us/voice/pricing/us) $0.013 per 100 characters instead of $0.0008, or about $0.13 for each 1,000 characters Relay says. Twilio calls these voices a public beta, so the `TWILIO_VOICE` secret can switch to another one without new code.

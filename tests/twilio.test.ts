@@ -26,7 +26,7 @@ test("dialing sends the number and address, and explains an unverified number", 
   let sent = "";
   const ok = (async (_url: string, init: RequestInit) => { sent = String(init.body); return Response.json({ sid: "CA1" }); }) as unknown as typeof fetch;
   expect(await dial(keys, "+15550101234", "https://x.co", ok)).toBe("CA1");
-  expect(Object.fromEntries(new URLSearchParams(sent))).toEqual({ To: "+15550101234", Url: "https://x.co", From: "+15550100000" });
+  expect(Object.fromEntries(new URLSearchParams(sent))).toEqual({ To: "+15550101234", Url: "https://x.co", TimeLimit: "600", From: "+15550100000" });
   await expect(dial(keys, "+15550101234", "https://x.co", answer({ code: 21219 }, 400))).rejects.toThrow("verified");
   await expect(dial(keys, "+15550101234", "https://x.co", answer({}, 500))).rejects.toThrow("couldn't start");
 });
