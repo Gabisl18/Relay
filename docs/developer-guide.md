@@ -56,6 +56,7 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 |---|---|---|
 | `chat` | Answers a message and makes a plan when it can | A signed-in user, 200 messages a day |
 | `choose-number` | Puts the business the user chose from Google's matches into the plan. The browser sends only which match | Its owner, while the call is planned |
+| `repeat-call` | Makes a new plan from a call that ended. It calls nobody | Its owner. Counts toward the 200 messages a day |
 | `place-call` | Runs a planned call | Its owner. Real calls need a Google account and stay inside the daily limits, or need an approved email and number while `REAL_CALLS_PER_DAY` isn't set |
 | `schedule-call` | Sets or cancels the time of a planned call, after the same checks as a call now | Its owner |
 | `run-scheduled` | Starts the scheduled calls that are due from Relay's number | Anyone, normally the database's timer. It takes no input, and each call starts once |

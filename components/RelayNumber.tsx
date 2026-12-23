@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Notice } from "@/components/Notice";
+import { readable } from "@/lib/phone-number";
 import { callFunction, messageOf, supabase } from "@/lib/supabase";
 import type { RelayNumber as Row } from "@/lib/types";
 
@@ -55,7 +56,7 @@ export function RelayNumber() {
       {error && <Notice>{error}</Notice>}
       {active ? (
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <p role="status"><span className="text-xl font-semibold">{row.phone_number}</span><br />
+          <p role="status"><span className="text-xl font-semibold">{row.phone_number && readable(row.phone_number)}</span><br />
             <span className="text-soft">{row.ends_at ? `Yours until ${day(row.ends_at)}. You won't be charged again.` : "People see this number when Relay calls them."}</span></p>
           <button className="btn-plain" disabled={busy} onClick={() => void act(row.ends_at ? "keep" : "stop")}>
             {row.ends_at ? "Keep my number" : "Stop at the end of the month"}

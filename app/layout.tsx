@@ -13,6 +13,8 @@ const body = Figtree({ subsets: ["latin"], variable: "--font-body" });
 export const metadata: Metadata = {
   title: "Relay: the calls you don't want to make",
   description: "Tell Relay what you need. An AI assistant makes the phone call and reports back.",
+  openGraph: { type: "website", siteName: "Relay" },
+  twitter: { card: "summary_large_image" },
 };
 
 // The page reaches under a phone's notch and home bar. The colors do, and the words stay clear of them.

@@ -107,6 +107,8 @@ export function openingLine(userName: string, reason: string): string {
 
 /** The most times Relay speaks in one call. Twilio's trial ends a real call after 10 steps. */
 export const MAX_TURNS = 9;
+/** The same, on an upgraded Twilio account. The call also ends after 10 minutes. */
+export const MAX_LONG_TURNS = 40;
 
 /** The lines one speaker has said so far. */
 export const linesOf = (transcript: string | null, speaker: "Relay" | "Business") =>

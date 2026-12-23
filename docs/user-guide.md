@@ -65,9 +65,11 @@ Relay can call normal US numbers, up to 5 times a day for each user and twice a 
 2. Relay says that it's an AI. Then it tells the other person it's taking notes, or asks first, as shown on the plan. If they answer with something else, such as "Who is this?", Relay answers that and asks again, up to two times. If they say no, Relay ends the call, keeps nothing they said and returns your credit.
 3. Keep the page open to read the conversation as it happens, or come back later for the result.
 
-There is a short pause before each answer. A call has at most 9 turns for Relay, so keep the task simple.
+There is a short pause before each answer. While Relay uses Twilio's free trial, a call has at most 9 turns for Relay, so keep the task simple. With an upgraded account it has 40. Every call ends after 10 minutes.
 
-If nobody answers, or Relay recognizes voicemail, you get your credit back.
+On a computer, choose **Tell me when it ends** to do something else meanwhile. Keep Relay's page open.
+
+If nobody answers, or Relay recognizes voicemail, you get your credit back. **Try again** makes a new plan with the same details.
 
 If someone tells Relay not to call again, Relay can't call that number anymore, from any account.
 
@@ -123,13 +125,13 @@ If people can't hear Relay, do a sound check with someone you know:
 
 Relay normally turns off your phone's microphone during the call, so the other person hears only Relay. If the sound check picks number two or three, your microphone stays on. If the call never started, choose **The call didn't happen** to get your credit back.
 
-If the page says that Relay's own number will call, this browser doesn't know about the app. Choose **Call with the Relay Phone app** instead. The website remembers it from then on.
+If the page says that Relay's own number will call, this browser doesn't know about the app. Open **Other ways to call** and choose **Call with the Relay Phone app** instead. The website remembers it from then on.
 
 ### Call from my phone
 
 This works for every account and every number. The other person sees your own number, and your phone plan's prices apply. You need a computer connected to your phone, for example with Phone Link on Windows. Use Chrome or Edge.
 
-1. Choose **Call from my phone**, then **Call** and the number. The app connected to your phone opens. Start the call there and keep its sound on the computer.
+1. Open **Other ways to call** and choose **Call from my phone**, then **Call** and the number. The app connected to your phone opens. Start the call there and keep its sound on the computer.
 2. When they answer, choose **They answered**. Then stay quiet, because Relay does the talking. If nobody answers, choose **Nobody answered** to get your credit back.
 3. When Relay says goodbye, hang up on your phone.
 

@@ -16,9 +16,10 @@ export async function callKey(token: string, callId: string): Promise<string> {
   return [...new Uint8Array(signed)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-/** The address Twilio asks for Relay's next words. `live` says that the live voice just ended, or that it was used before. */
-export async function turnUrl(site: string, token: string, callId: string, turn: number, live?: "ended" | "before"): Promise<string> {
-  return `${site}/functions/v1/call-turn?call=${callId}&turn=${turn}&key=${await callKey(token, callId)}${live ? `&live=${live}` : ""}`;
+const LONG = "&long=1";
+/** The address Twilio asks for Relay's next words. `live` says that the live voice just ended, or that it was used before. `long` allows more turns than a free trial does. */
+export async function turnUrl(site: string, token: string, callId: string, turn: number, live?: "ended" | "before", long = false): Promise<string> {
+  return `${site}/functions/v1/call-turn?call=${callId}&turn=${turn}&key=${await callKey(token, callId)}${live ? `&live=${live}` : ""}${long ? LONG : ""}`;
 }
 
 const MAX_SECONDS = 10 * 60; // No call can run longer, whatever happens.
@@ -33,9 +34,10 @@ export async function dial(keys: TwilioKeys, to: string, url: string, fetcher: t
     return { response, reply: await response.json().catch(() => ({})) };
   };
   let { response, reply } = await ask();
-  // A free trial refuses the time limit before it dials. It ends calls after 10 minutes by itself.
+  // A free trial refuses the time limit before it dials. It ends calls after 10 minutes by itself, and after 10 steps.
   if (response.status === 400 && /trial accounts have limited parameter/i.test(reply.message ?? "")) {
     form.delete("TimeLimit");
+    form.set("Url", url.replace(LONG, ""));
     ({ response, reply } = await ask());
   }
   if (response.ok && reply.sid) return reply.sid;

@@ -7,6 +7,7 @@ test("calling from my phone needs the person's yes", async ({ page }) => {
   await signIn(page);
   await pretend(page, { talk: (body) => { sent.push(body); return { transcript: "", finished: false }; } });
   await page.goto("/calls/personal");
+  await page.getByText("Other ways to call").click();
   const button = page.getByRole("button", { name: "Call from my phone" });
   await expect(button).toBeDisabled();
   await page.getByRole("checkbox").check();

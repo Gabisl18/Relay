@@ -21,6 +21,10 @@ Newest first. Each release is a Git tag.
 - Prepared, not in a store yet: apps for the App Store and Google Play, with reminders and sharing. They call through Relay, like the website.
 - Share a finished call's result from the website, where the browser can.
 - Settings, a privacy page and terms. People agree before their words go to an AI, can report what Relay said, and can delete their account.
+- Call again with one press after a call that failed, a practice call or a real one.
+- A notice on your computer when a call ends.
+- Calls can go on for 40 turns instead of 9 once Twilio is upgraded, with no setting to change.
+- Put Relay on your phone's home screen, and see a picture when someone shares its link.
 - Choose light or dark colors at the bottom of any page, or let Relay follow your device.
 - Relay talks in shorter sentences on calls, one thought at a time.
 - Relay reacts to what people say before it goes on, also while it waits for a yes to written notes.
