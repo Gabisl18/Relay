@@ -215,7 +215,9 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
                   </label>
                 )}
                 {call.phone_number && rules.realCall && (
-                  <Choice icon="phone" title={`Call ${call.phone_number}`} disabled={busy || (rules.needsYes && !agreed)} onClick={() => void place("real")}>A real phone rings. Works only for approved numbers.</Choice>
+                  <Choice icon="phone" title={`Call ${call.phone_number}`} disabled={busy || (rules.needsYes && !agreed)} onClick={() => void place("real")}>
+                    {rules.needsYes && !agreed ? "Check the box above first." : "A real phone rings. Works only for approved numbers."}
+                  </Choice>
                 )}
               </div>
               {placing && (

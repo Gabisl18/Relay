@@ -21,6 +21,7 @@ test("a real personal call waits for the person's yes", async ({ page }) => {
   await page.goto("/calls/personal");
   const real = page.getByRole("button", { name: "Call +13105550123" });
   await expect(real).toBeDisabled();
+  await expect(real).toContainText("Check the box above first.");
   await page.getByRole("checkbox").check();
   await real.click();
   await expect.poll(() => sent).toEqual([{ callId: "personal", mode: "real", personAgreed: true }]);

@@ -57,10 +57,13 @@ export async function readCall(keys: TwilioKeys, id: string, fetcher: typeof fet
 
 const escapeXml = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const say = (words: string) => `<Say voice="Polly.Joanna" language="en-US">${escapeXml(words)}</Say>`;
+
+/** A natural Google voice, the same character as on the website. */
+export const PHONE_VOICE = "Google.en-US-Chirp3-HD-Kore";
 
 /** Twilio's instructions: say the words, then listen for an answer (or hang up when there is no next address). */
-export function speak(words: string, next: string | null, interruptible = true): string {
+export function speak(words: string, next: string | null, interruptible = true, voice = PHONE_VOICE): string {
+  const say = (line: string) => `<Say voice="${escapeXml(voice)}" language="en-US">${escapeXml(line)}</Say>`;
   const listen = (inside: string) =>
     `<Gather input="speech" language="en-US" speechTimeout="auto" timeout="7" actionOnEmptyResult="true" method="POST" action="${escapeXml(next!)}">${inside}</Gather>`;
   const body = !next ? `${say(words)}<Hangup/>` : interruptible ? listen(say(words)) : say(words) + listen("");

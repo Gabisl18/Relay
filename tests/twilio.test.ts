@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { nextWords } from "../supabase/functions/_shared/ai";
-import { callKey, dial, readCall, speak, turnUrl } from "../supabase/functions/_shared/twilio";
+import { callKey, dial, PHONE_VOICE, readCall, speak, turnUrl } from "../supabase/functions/_shared/twilio";
 
 const keys = { sid: "AC1", token: "secret", from: "+15550100000" };
 const answer = (body: unknown, status = 200) => (async () => Response.json(body, { status })) as unknown as typeof fetch;
@@ -18,6 +18,8 @@ test("words can't break Twilio's instructions, and the first line can't be inter
   expect(speak("Tom & <Hangup/>", null)).toContain("Tom &amp; &lt;Hangup/&gt;</Say><Hangup/>");
   expect(speak("Hi", "https://x.co/?a=1&b=2", false)).toMatch(/<\/Say><Gather .*action="https:\/\/x.co\/\?a=1&amp;b=2"><\/Gather>/);
   expect(speak("Hi", "https://x.co", true)).toMatch(/<Gather [^>]*><Say/);
+  expect(speak("Hi", null)).toContain(`voice="${PHONE_VOICE}"`);
+  expect(speak("Hi", null, true, "Polly.Joanna")).toContain('voice="Polly.Joanna"');
 });
 
 test("dialing sends the number and address, and explains an unverified number", async () => {

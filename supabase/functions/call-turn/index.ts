@@ -3,8 +3,10 @@
 import { firstWords, takeTurn } from "../_shared/ai.ts";
 import { heardWords, linesOf, MAX_TURNS, saidGoodbye } from "../_shared/rules.ts";
 import { adminClient, aiKeys, env, must } from "../_shared/server.ts";
-import { callKey, speak, turnUrl } from "../_shared/twilio.ts";
+import { callKey, speak as twilioSpeak, turnUrl } from "../_shared/twilio.ts";
 
+// TWILIO_VOICE is optional. It changes the voice at once, without new code.
+const speak = (words: string, next: string | null, interruptible = true) => twilioSpeak(words, next, interruptible, env("TWILIO_VOICE"));
 const xml = (body: string) => new Response(body, { headers: { "Content-Type": "text/xml" } });
 
 Deno.serve(async (request) => {

@@ -30,6 +30,7 @@ Keep this table open. Later steps tell you when to use each one.
 | `STRIPE_WEBHOOK_SECRET` | Stripe, the webhook you create in step 7. Starts with `whsec_` | Supabase secrets |
 | `SITE_URL` | The app's address, with no slash at the end | Supabase secrets |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER` | Twilio console (optional) | Supabase secrets |
+| `TWILIO_VOICE` | You choose: another [Twilio voice](https://www.twilio.com/docs/voice/twiml/say/text-speech) for real calls, such as `Polly.Joanna-Generative` (optional) | Supabase secrets |
 | `ALLOWED_NUMBERS` | You choose: the only numbers Relay may dial, comma-separated (optional) | Supabase secrets |
 | `REAL_CALLER_EMAILS` | You choose: the Google accounts that may start real calls (optional) | Supabase secrets |
 
