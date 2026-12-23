@@ -53,14 +53,16 @@ fun wavToCallSound(file: ByteArray): ByteArray {
     error("The voice file has no sound.")
 }
 
-private fun changeRate(from: ShortArray, rate: Int): ShortArray {
-    if (rate == RATE || from.isEmpty()) return from
+private fun changeRate(from: ShortArray, rate: Int) = Resampler(rate).let { it.add(from) + it.end() }
+
+/** Changes the number of points per second to the call's, piece by piece, without clicks between the pieces. */
+class Resampler(private val rate: Int) {
     // Sounds too high for the call must be left out first. Otherwise they come back as a metallic noise.
-    val keep = minOf(1.0, 0.94 * RATE / rate)
-    val reach = 24
+    private val keep = minOf(1.0, 0.94 * RATE / rate)
+    private val reach = 24
     // Only a few places between two numbers are needed, so their weights are made once. It has to be fast on a call.
-    val same = BigInteger.valueOf(rate.toLong()).gcd(BigInteger.valueOf(RATE.toLong())).toInt()
-    val weights = Array(RATE / same) { place ->
+    private val same = BigInteger.valueOf(rate.toLong()).gcd(BigInteger.valueOf(RATE.toLong())).toInt()
+    private val weights = Array(RATE / same) { place ->
         val list = DoubleArray(reach * 2) {
             val far = it - reach + 1 - place.toDouble() * same / RATE
             val wave = if (abs(far) < 1e-9) keep else sin(PI * far * keep) / (PI * far)
@@ -69,13 +71,34 @@ private fun changeRate(from: ShortArray, rate: Int): ShortArray {
         val all = list.sum()
         DoubleArray(list.size) { list[it] / all }
     }
-    return ShortArray((from.size.toLong() * RATE / rate).toInt()) {
-        val place = it.toLong() * rate
-        val start = (place / RATE).toInt() - reach + 1
-        val list = weights[(place % RATE / same).toInt()]
-        var sum = 0.0
-        for (i in list.indices) sum += from[(start + i).coerceIn(0, from.size - 1)] * list[i]
-        Math.round(sum).coerceIn(-32768, 32767).toInt().toShort()
+    private var from = ShortArray(rate * 4)
+    private var count = 0
+    private var made = 0
+
+    fun add(part: ByteArray): ByteArray = toBytes(add(ByteBuffer.wrap(part).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().let { data -> ShortArray(data.remaining()).also(data::get) }))
+
+    fun add(part: ShortArray): ShortArray {
+        if (rate == RATE) return part
+        if (count + part.size > from.size) from = from.copyOf((count + part.size) * 2)
+        part.copyInto(from, count)
+        count += part.size
+        return make(((count - reach).coerceAtLeast(0).toLong() * RATE / rate).toInt())
+    }
+
+    /** The last bit, which had to wait for more sound. */
+    fun end(): ShortArray = make((count.toLong() * RATE / rate).toInt())
+
+    private fun make(until: Int): ShortArray {
+        val start = made
+        made = maxOf(made, until)
+        return ShortArray(made - start) {
+            val place = (start + it).toLong() * rate
+            val at = (place / RATE).toInt() - reach + 1
+            val list = weights[(place % RATE / same).toInt()]
+            var sum = 0.0
+            for (i in list.indices) sum += from[(at + i).coerceIn(0, count - 1)] * list[i]
+            Math.round(sum).coerceIn(-32768, 32767).toInt().toShort()
+        }
     }
 }
 
@@ -136,7 +159,7 @@ fun loudness(sound: ByteArray, size: Int = sound.size): Int {
     return (0 until size / 2).maxOfOrNull { abs(data.getShort(it * 2).toInt()) } ?: 0
 }
 
-private fun toBytes(samples: ShortArray): ByteArray {
+fun toBytes(samples: ShortArray): ByteArray {
     val out = ByteBuffer.allocate(samples.size * 2).order(ByteOrder.LITTLE_ENDIAN)
     samples.forEach { out.putShort(it) }
     return out.array()

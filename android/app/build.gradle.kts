@@ -7,8 +7,8 @@ android {
         applicationId = "com.relay.phone"
         minSdk = 34
         targetSdk = 36
-        versionCode = 10
-        versionName = "0.10"
+        versionCode = 11
+        versionName = "0.11"
     }
     buildFeatures { aidl = true }
     compileOptions {
@@ -16,6 +16,21 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 }
+
+/** The voice's program comes from the website's packages, so both use the same version. Run "npm install" in the main folder first. */
+abstract class CopyVoice : DefaultTask() {
+    @get:InputDirectory abstract val from: DirectoryProperty
+    @get:OutputDirectory abstract val to: DirectoryProperty
+    @get:Inject abstract val files: FileSystemOperations
+    @TaskAction fun copy() {
+        files.sync {
+            from(this@CopyVoice.from) { include("*.js", "gpu/*.js", "wasm/*.js", "wasm/*.wasm", "LICENSE*") }
+            into(this@CopyVoice.to.dir("voice/phonon"))
+        }
+    }
+}
+val copyVoice = tasks.register<CopyVoice>("copyVoice") { from.set(rootProject.layout.projectDirectory.dir("../node_modules/phonon-tts")) }
+androidComponents { onVariants { it.sources.assets?.addGeneratedSourceDirectory(copyVoice, CopyVoice::to) } }
 
 dependencies {
     implementation("dev.rikka.shizuku:api:13.1.5")

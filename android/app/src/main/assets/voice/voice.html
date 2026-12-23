@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<!-- HumanVoice.kt opens this page where nobody sees it. It turns words into sound with Phonon. -->
+<meta charset="utf-8">
+<script type="module">
+import { PhononTTS } from "./phonon/index.js";
+
+let stopping;
+try {
+  const name = new URLSearchParams(location.search).get("speaker");
+  const voice = await PhononTTS.load({
+    lang: "en", threads: 1, cache: false,
+    model: {
+      weights: { q8: "/files/model.q8.gguf" }, tokenizer: "/files/tokenizer.json", config: "/files/config.json",
+      voices: { [name]: `/files/${name}.safetensors` }, defaultVoice: name,
+    },
+  });
+  window.stop = () => stopping?.abort();
+  window.speak = async (id, words) => {
+    stopping?.abort();
+    const { signal } = (stopping = new AbortController());
+    try {
+      for await (const part of voice.stream(words, { signal })) {
+        const sound = Int16Array.from(part, (point) => Math.max(-1, Math.min(1, point)) * 32767);
+        app.sound(id, btoa(String.fromCharCode(...new Uint8Array(sound.buffer))));
+      }
+    } catch (problem) {
+      if (!signal.aborted) console.error(problem);
+    }
+    app.done(id);
+  };
+  await voice.synth("Hello."); // The first sentence is slower, so make it before the call.
+  app.ready(voice.sampleRate);
+} catch (problem) {
+  app.failed(String(problem));
+}
+</script>

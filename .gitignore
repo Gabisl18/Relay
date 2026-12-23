@@ -11,5 +11,6 @@ supabase/.temp/
 supabase/.branches/
 .claude/settings.local.json
 /public/listen/
+/public/phonon/
 /test-results/
 /playwright-report/

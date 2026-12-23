@@ -51,16 +51,18 @@ class PretendCall : Activity() {
     )
 
     private fun talk() {
-        val phone = PhoneVoice(this)
+        val phone = PhoneVoice(this, intent.getStringExtra("speaker") ?: chosenSpeaker(this))
         val wanted = intent.getStringExtra("stories")?.split(",")
-        for (story in stories.filter { wanted == null || it.name in wanted }) { note("=== ${story.name}"); tell(phone, story) }
+        val person = PhoneVoice(this) // Speaks in the phone's own voice, as the person on the other side.
+        for (story in stories.filter { wanted == null || it.name in wanted }) { note("=== ${story.name}"); tell(phone, person, story) }
         phone.close()
+        person.close()
     }
 
-    private fun tell(phone: PhoneVoice, story: Story) {
-        val sounds = story.lines.map { onPhoneLine(phone.make(it)) }
+    private fun tell(phone: PhoneVoice, person: PhoneVoice, story: Story) {
+        val sounds = story.lines.map { onPhoneLine(person.make(it)) }
         note("the person's loudest sound: ${sounds.map { loudness(it) }}")
-        val room = if (story.chatter) phone.make("So then I told her that we should go to the beach this summer, and she said the weather is always bad in June. Did you see the game last night? It was amazing, they won in the last minute.") else null
+        val room = if (story.chatter) person.make("So then I told her that we should go to the beach this summer, and she said the weather is always bad in June. Did you see the game last night? It was amazing, they won in the last minute.") else null
         val random = Random(2)
         var place = 0
         fun noisy(sound: ByteArray): ByteArray {

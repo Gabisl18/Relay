@@ -1,14 +1,18 @@
+import { hasHumanVoice, loadHumanVoice, sayHuman } from "@/lib/human-voice";
 import { callFunction } from "@/lib/supabase";
 import { pickVoices, type Line } from "@/lib/transcript";
 
-// Relay reads calls aloud with natural voices made on the server. If those fail, the browser's own voices take over.
+// Relay speaks with the voice the user chose, made in this browser. Without one, or while it isn't ready, natural voices made on
+// the server speak. If those fail, the browser's own voices take over.
 const WAIT_MS = 9000;
+const HUMAN_WAIT_MS = 4000;
 const hasBrowserVoice = () => "speechSynthesis" in window;
 export const canSpeak = () => "AudioContext" in window || hasBrowserVoice();
 
 let natural = true; // Turns false after a failure, so the rest of the visit doesn't wait for it again.
 let player: AudioContext | undefined;
 let sound: AudioBufferSourceNode | undefined;
+let stopHuman: (() => void) | undefined;
 let current = 0; // Anything that belongs to an older line is ignored.
 const clips = new Map<string, Promise<AudioBuffer>>();
 
@@ -16,12 +20,15 @@ const clips = new Map<string, Promise<AudioBuffer>>();
 export function wakeVoice() {
   if (hasBrowserVoice()) window.speechSynthesis.getVoices(); // Some browsers load their voices only after the first request.
   if (!("AudioContext" in window)) return void (natural = false);
+  if (hasHumanVoice()) loadHumanVoice().catch(() => {});
   player ??= new AudioContext();
   void player.resume();
 }
 
 export function stopSpeaking() {
   current++;
+  stopHuman?.();
+  stopHuman = undefined;
   if (sound) { sound.onended = null; sound.stop(); sound = undefined; }
   if (hasBrowserVoice()) window.speechSynthesis.cancel();
 }
@@ -45,6 +52,17 @@ type Speech = { callId: string; index?: number; line: Line; next?: boolean; onSt
 export async function speakLine({ callId, index, line, next, onStart, onDone, onError }: Speech) {
   stopSpeaking();
   const mine = current;
+  if (hasHumanVoice() && player) {
+    try {
+      await Promise.race([player.resume(), new Promise((go) => setTimeout(go, 500))]);
+      if (player.state !== "running") throw new Error("sound is blocked");
+      const stop = await sayHuman(player, line.speaker, line.words, HUMAN_WAIT_MS, () => mine !== current, () => onStart?.(), () => { if (mine === current) onDone(); });
+      if (mine === current) stopHuman = stop; else stop();
+      return;
+    } catch {
+      if (mine !== current) return;
+    }
+  }
   if (natural && player && index !== undefined) {
     try {
       const late = new Promise<never>((_, fail) => setTimeout(() => fail(new Error("too slow")), WAIT_MS));

@@ -18,10 +18,10 @@ serveApp(async ({ call, db, body }) => {
 
   if (body.action === "open") {
     if (call.transcript.includes("\n")) throw new UserError("This call has already started.", 409);
-    const owner = must(await db.from("profiles").select("full_name").eq("user_id", call.user_id).single());
+    const owner = must(await db.from("profiles").select("full_name, voice").eq("user_id", call.user_id).single());
     return {
       name: call.business_name, number: numberToCall(call.phone_number), intro: call.opening_line, words: lastWords(call.transcript),
-      account: { id: call.user_id, name: owner!.full_name }, // The app asks before a new account may use the phone.
+      account: { id: call.user_id, name: owner!.full_name, voice: owner!.voice ?? "" }, // The app asks before a new account may use the phone.
     };
   }
   if (body.action === "say") {

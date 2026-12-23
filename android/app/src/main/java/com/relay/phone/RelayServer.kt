@@ -9,7 +9,7 @@ const val SITE = "https://relay-chi-roan.vercel.app"
 private const val PHONE_CALL = "https://udzebhsqiopopidjughc.supabase.co/functions/v1/phone-call"
 
 /** The website's plan for one call. */
-class Plan(val callId: String, val key: String, val name: String, val number: String, val intro: String, val words: String, val accountId: String, val accountName: String)
+class Plan(val callId: String, val key: String, val name: String, val number: String, val intro: String, val words: String, val accountId: String, val accountName: String, val voice: String?)
 
 class Reply(val words: String, val finished: Boolean)
 
@@ -19,7 +19,7 @@ class RelayServer(private val callId: String, private val key: String) {
         val plan = ask("open")
         val account = plan.getJSONObject("account")
         val number = usNumber(plan.getString("number")) ?: throw IOException("Relay can only call normal US numbers.")
-        return Plan(callId, key, plan.getString("name"), number, plan.optString("intro").ifEmpty { plan.getString("words") }, plan.getString("words"), account.getString("id"), account.getString("name"))
+        return Plan(callId, key, plan.getString("name"), number, plan.optString("intro").ifEmpty { plan.getString("words") }, plan.getString("words"), account.getString("id"), account.getString("name"), account.optString("voice").ifEmpty { null })
     }
 
     fun say(words: String) = ask("say", words).let { Reply(it.getString("words"), it.getBoolean("finished")) }

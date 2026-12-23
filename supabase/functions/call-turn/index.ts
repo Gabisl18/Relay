@@ -3,13 +3,14 @@
 import { firstWords, takeTurn } from "../_shared/ai.ts";
 import { heardWords, linesOf, MAX_TURNS, saidGoodbye } from "../_shared/rules.ts";
 import { adminClient, aiKeys, env, must } from "../_shared/server.ts";
-import { callKey, speak as twilioSpeak, turnUrl } from "../_shared/twilio.ts";
+import { callKey, phoneVoice, speak as twilioSpeak, turnUrl } from "../_shared/twilio.ts";
 
-// TWILIO_VOICE is optional. It changes the voice at once, without new code.
-const speak = (words: string, next: string | null, interruptible = true) => twilioSpeak(words, next, interruptible, env("TWILIO_VOICE"));
 const xml = (body: string) => new Response(body, { headers: { "Content-Type": "text/xml" } });
 
 Deno.serve(async (request) => {
+  // TWILIO_VOICE is optional. It changes the voice of every call at once, without new code.
+  let voice = env("TWILIO_VOICE");
+  const speak = (words: string, next: string | null, interruptible = true) => twilioSpeak(words, next, interruptible, voice);
   const query = new URL(request.url).searchParams;
   const callId = query.get("call") ?? "";
   const turn = Number(query.get("turn"));
@@ -20,7 +21,8 @@ Deno.serve(async (request) => {
 
   try {
     const db = adminClient();
-    const call = must(await db.from("calls").select("*").eq("call_id", callId).maybeSingle());
+    const call = must(await db.from("calls").select("*, profiles(voice)").eq("call_id", callId).maybeSingle());
+    voice ??= phoneVoice(call?.profiles?.voice);
     if (!call || call.status !== "calling" || call.mode !== "real") return xml(speak("Goodbye.", null));
 
     const next = (count: number) => turnUrl(env("SUPABASE_URL")!, token, callId, count);

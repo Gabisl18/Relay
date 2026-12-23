@@ -3,5 +3,6 @@
         <!-- Only the computer can open this: other apps never hold the DUMP permission. -->
         <activity android:name=".PretendCall" android:exported="true" android:permission="android.permission.DUMP" />
         <activity android:name=".VoiceList" android:exported="true" android:permission="android.permission.DUMP" />
+        <service android:name=".VoiceSpeed" android:exported="true" android:permission="android.permission.DUMP" android:foregroundServiceType="shortService" />
     </application>
 </manifest>

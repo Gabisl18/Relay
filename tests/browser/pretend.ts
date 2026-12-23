@@ -21,7 +21,7 @@ export const calls: Call[] = [planned, personal, done, { ...planned, call_id: "t
   { ...planned, call_id: "nonumber", phone_number: null }, failed];
 
 const tables: Record<string, unknown[]> = {
-  profiles: [{ user_id: "u1", full_name: "Dana", credits: 3 }],
+  profiles: [{ user_id: "u1", full_name: "Dana", credits: 3, voice: null }],
   chats: [
     { chat_id: "c1", title: "Dinner on Friday", created_at: day, brief: null },
     { chat_id: "c2", title: "Internet bill", created_at: day, brief: { purpose: "sales", who: "Cafés nearby", goal: "Book a tasting", backup: "", limits: "", state: "CA", suggestions: ["Next week", "Skip"] } },

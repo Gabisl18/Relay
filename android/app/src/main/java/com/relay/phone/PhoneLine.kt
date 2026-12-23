@@ -3,6 +3,7 @@ package com.relay.phone
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.util.Log
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
@@ -65,10 +66,18 @@ class PhoneLine(private val sound: ICallSound, voice: ParcelFileDescriptor, priv
 
     override fun say(words: String, canInterrupt: Boolean, finish: Boolean): Boolean {
         show("Relay is talking.")
-        val (first, rest) = if (words in ready) words to "" else firstSentence(words)
-        val voice = ready[words] ?: phone.make(first)
         val stopped = AtomicBoolean()
         fun talk(voice: ByteArray) { for (start in voice.indices step 64_000) if (!stopped.get()) sound.say(voice.copyOfRange(start, minOf(start + 64_000, voice.size))) }
+        val started = CompletableFuture<Unit>() // The rest is still being made while the beginning is said.
+        val more = mouth.submit {
+            try {
+                ready[words]?.let { started.complete(Unit); talk(it); return@submit }
+                phone.speak(words) { if (it.isNotEmpty()) { started.complete(Unit); talk(it) } }
+            } finally {
+                started.complete(Unit)
+            }
+        }
+        started.get()
         val before = early.toList() // They started during the sentence before this one.
         early.clear()
         if (!canInterrupt || before.isEmpty()) frames.clear()
@@ -77,18 +86,17 @@ class PhoneLine(private val sound: ICallSound, voice: ParcelFileDescriptor, priv
         val began = SystemClock.elapsedRealtime()
         if (understood > 0) Log.i(TAG, "Relay talks ${began - understood} ms after their words were clear")
         understood = 0
-        talk(voice)
-        val more = if (rest.isEmpty() || over) null else mouth.submit { if (!stopped.get()) talk(phone.make(rest)) }
         var last = began
         var talkedOver = false
         // The last bit is still on its way for 200 milliseconds.
         while (!over && SystemClock.elapsedRealtime() - last < 200) {
-            if (sound.left() > 0 || more?.isDone == false) last = SystemClock.elapsedRealtime()
+            if (sound.left() > 0 || !more.isDone) last = SystemClock.elapsedRealtime()
             val frame = frames.poll(50, TimeUnit.MILLISECONDS) ?: continue
             if (talkedOver) { other.sound.add(frame); continue }
             if (other.interrupts(frame)) {
                 if (finish) { talkedOver = true; continue }
                 stopped.set(true)
+                phone.stopSpeaking()
                 sound.stopTalking()
                 early.addAll(other.sound)
                 Log.i(TAG, "they talked over Relay, so it stopped after ${SystemClock.elapsedRealtime() - began} ms")

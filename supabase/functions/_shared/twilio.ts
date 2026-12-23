@@ -1,6 +1,7 @@
 // Real phone calls, through Twilio (https://www.twilio.com/docs/voice). A free trial
 // account can call up to 5 verified numbers, and moves on at most 10 times in a call.
 import { UserError } from "./rules.ts";
+import { findVoice } from "./voices.ts";
 
 export type TwilioKeys = { sid?: string; token?: string; from?: string };
 
@@ -113,6 +114,8 @@ const escapeXml = (text: string) =>
 
 /** A natural Google voice, the same character as on the website. */
 export const PHONE_VOICE = "Google.en-US-Chirp3-HD-Kore";
+/** The Google voice closest to the one the user chose. Twilio can't use the chosen one itself. */
+export const phoneVoice = (chosen: unknown) => PHONE_VOICE.replace("Kore", findVoice(chosen)?.twilio ?? "Kore");
 
 /** Twilio's instructions: say the words, then listen for an answer (or hang up when there is no next address). */
 export function speak(words: string, next: string | null, interruptible = true, voice = PHONE_VOICE): string {

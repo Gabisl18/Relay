@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { nextWords, quickest } from "../supabase/functions/_shared/ai";
-import { callKey, dial, findNumber, NoNumber, PHONE_VOICE, readCall, releaseNumber, rentNumber, speak, turnUrl } from "../supabase/functions/_shared/twilio";
+import { callKey, dial, findNumber, NoNumber, PHONE_VOICE, phoneVoice, readCall, releaseNumber, rentNumber, speak, turnUrl } from "../supabase/functions/_shared/twilio";
 
 const keys = { sid: "AC1", token: "secret", from: "+15550100000" };
 const answer = (body: unknown, status = 200) => (async () => Response.json(body, { status })) as unknown as typeof fetch;
@@ -108,4 +108,10 @@ test("a slow or failed AI answer is asked for again, and the first answer wins",
   expect(await run(() => new Promise(() => {}))).toEqual(["second", 2]);
   expect(await run(async () => { throw new Error("busy"); })).toEqual(["second", 2]);
   await expect(quickest(async () => { throw new Error("busy"); }, 20)).rejects.toThrow();
+});
+
+test("calls through Twilio use the Google voice closest to the chosen one", () => {
+  expect(phoneVoice(null)).toBe(PHONE_VOICE);
+  expect(phoneVoice("Easton")).toBe("Google.en-US-Chirp3-HD-Puck");
+  expect(phoneVoice('"/><Dial>')).toBe(PHONE_VOICE);
 });

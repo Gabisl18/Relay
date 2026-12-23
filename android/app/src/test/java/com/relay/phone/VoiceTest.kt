@@ -24,6 +24,36 @@ class VoiceTest {
         assertEquals(1000, loudness(sound))
     }
 
+    @Test fun `sound that comes in pieces is the same as in one piece`() {
+        val sound = ShortArray(24_000) { (10_000 * Math.sin(2 * Math.PI * 440 * it / 24_000)).toInt().toShort() }
+        val whole = Resampler(24_000).let { it.add(sound) + it.end() }
+        val pieces = Resampler(24_000).let { change -> sound.toList().chunked(1_920).map { change.add(it.toShortArray()).toList() }.flatten() + change.end().toList() }
+        assertEquals(RATE, whole.size)
+        assertEquals(whole.toList(), pieces)
+    }
+
+    @Test fun `a busy phone gets more time before each sentence, and then the phone's own voice`() {
+        val pace = Pace()
+        pace.next()
+        assertEquals(160, pace.buffer)
+        pace.late(-300); pace.late(200); pace.next()
+        assertEquals(440, pace.buffer)
+        pace.next()
+        assertEquals(360, pace.buffer) // It keeps up again.
+        pace.late(900); pace.next()
+        assertTrue(pace.buffer == 700 && !pace.tooSlow)
+        pace.late(500); pace.next()
+        assertTrue(pace.tooSlow)
+    }
+
+    @Test fun `the app and the website have the same voices`() {
+        val list = java.io.File("../../supabase/functions/_shared/voices.ts").readText()
+        assertTrue(list.contains("\"$MODEL\"") && list.contains("\"$VOICE_FILES\""))
+        val theirs = Regex("""voice\("(\w+)", (true|false), (\d), "([^"]+)"""").findAll(list).map { it.groupValues.drop(1) }.toList()
+        assertEquals(theirs.map { (name, woman, _, file) -> listOf(name, woman, file) }, SPEAKERS.map { listOf(it.name, "${it.woman}", it.file) })
+        assertEquals(theirs.map { it[2] }, SPEAKERS.map { it.sample.substringBeforeLast('/').substringAfterLast('/').substringBefore('_') })
+    }
+
     @Test fun `sounds too high for a call are left out, and the others stay`() {
         fun tone(pitch: Int) = wavToCallSound(wav(24_000, ShortArray(24_000) { (10_000 * Math.sin(2 * Math.PI * pitch * it / 24_000)).toInt().toShort() }))
             .copyOfRange(4_000, 28_000)

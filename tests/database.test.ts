@@ -177,3 +177,10 @@ test("only the server sets a call's number and Google's matches, and only its ow
   await expect(server("update calls set number_source = 'guess' where call_id = $1 returning call_id", [id])).rejects.toThrow("check");
   await expect(server("update calls set number_choices = '{}' where call_id = $1 returning call_id", [id])).rejects.toThrow("check");
 });
+
+test("only the server saves a user's voice, and only its owner can read it", async () => {
+  await server("update profiles set voice = 'Zoey' where user_id = $1 returning user_id", [dana]);
+  expect(await as("authenticated", dana, "select voice from profiles")).toEqual([{ voice: "Zoey" }]);
+  expect(await as("authenticated", sam, "select voice from profiles where user_id = $1", [dana])).toEqual([]);
+  await expect(as("authenticated", dana, "update profiles set voice = 'Miles'")).rejects.toThrow("permission denied");
+});

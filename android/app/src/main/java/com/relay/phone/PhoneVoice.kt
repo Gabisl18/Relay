@@ -21,8 +21,12 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
-/** The phone's own voice and hearing. Both are free. Use them from a background thread: each call waits for its result. */
-class PhoneVoice(private val context: Context) {
+/**
+ * Relay's voice and hearing on this phone. Both are free. Use them from a background thread: each call waits for its result.
+ * The human voice speaks if the user chose one. The phone's own voice is there when it can't.
+ */
+class PhoneVoice(private val context: Context, speakerName: String? = null) {
+    @Volatile private var human: HumanVoice? = null
     private val main = Handler(Looper.getMainLooper())
     private val speaker: TextToSpeech
     private var recognizer: SpeechRecognizer? = null
@@ -38,6 +42,9 @@ class PhoneVoice(private val context: Context) {
         usual = speaker.voice
         val chosen = context.getSharedPreferences("relay", Context.MODE_PRIVATE).getString("voice", null)
         choices().firstOrNull { it.name == chosen }?.let { speaker.voice = it }
+        SPEAKERS.firstOrNull { it.name == speakerName && VoiceFiles(context).has(it) }?.let {
+            try { human = HumanVoice(context, it) } catch (e: IOException) { Log.w(TAG, "${e.message} The phone's own voice speaks instead.") }
+        }
     }
 
     /** The American voices on this phone, the usual one first. Online ones often sound more natural. */
@@ -53,8 +60,30 @@ class PhoneVoice(private val context: Context) {
         speaker.speak("Hi, I'm an AI assistant calling on behalf of Dana. Do you have a table for four on Friday, around seven?", TextToSpeech.QUEUE_FLUSH, null, "example")
     }
 
-    /** Turns Relay's words into sound for the call. */
-    @Synchronized fun make(words: String): ByteArray {
+    /** Turns Relay's words into sound for the call. The first piece comes as early as possible. */
+    fun speak(words: String, onSound: (ByteArray) -> Unit) {
+        val voice = human
+        if (voice != null) {
+            var began = false
+            try { return voice.speak(words) { began = true; onSound(it) } } catch (e: IOException) {
+                Log.w(TAG, "${e.message}, so the phone's own voice goes on")
+                human = null // For the rest of the call, so the voice doesn't change back and forth.
+                voice.close()
+                if (began) return
+            }
+        }
+        val (first, rest) = firstSentence(words)
+        onSound(makeOnPhone(first))
+        if (rest.isNotEmpty()) onSound(makeOnPhone(rest))
+    }
+
+    /** All of the words' sound at once. */
+    fun make(words: String): ByteArray = java.io.ByteArrayOutputStream().also { out -> speak(words, out::write) }.toByteArray()
+
+    /** The other person is talking, so the rest isn't needed. */
+    fun stopSpeaking() { human?.stop() }
+
+    @Synchronized private fun makeOnPhone(words: String): ByteArray {
         if (speaker.voice?.isNetworkConnectionRequired == true) {
             try { return make(words, 2_500) } catch (e: Exception) { Log.w(TAG, "the online voice was too slow or failed, so the phone's own voice goes on: $e") }
             speaker.stop()
@@ -150,6 +179,7 @@ class PhoneVoice(private val context: Context) {
     }
 
     fun close() {
+        human?.close()
         speaker.shutdown()
         main.post { recognizer?.destroy(); recognizer = null }
     }

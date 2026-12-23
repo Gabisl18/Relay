@@ -2,6 +2,7 @@
 
 import type { Session } from "@supabase/supabase-js";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { setHumanVoice } from "@/lib/human-voice";
 import { noticePhoneApp } from "@/lib/phone-app";
 import { messageOf, supabase } from "@/lib/supabase";
 import type { Profile } from "@/lib/types";
@@ -61,12 +62,13 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   const refreshProfile = useCallback(async () => {
     if (!userId) return null;
     const { data, error: problem } = await supabase()
-      .from("profiles").select("user_id, full_name, credits").eq("user_id", userId).single();
+      .from("profiles").select("user_id, full_name, credits, voice").eq("user_id", userId).single();
     if (problem) {
       setError("Couldn't load your account. Reload the page to try again.");
       return null;
     }
     setError(null);
+    setHumanVoice(data.voice);
     setProfile(data);
     return data as Profile;
   }, [userId]);

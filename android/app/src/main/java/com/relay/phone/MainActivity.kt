@@ -3,8 +3,10 @@ package com.relay.phone
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -19,6 +21,9 @@ import android.widget.ScrollView
 import android.widget.TextView
 import kotlin.concurrent.thread
 import rikka.shizuku.Shizuku
+
+/** The human voice chosen in the app. Empty means the phone's own voice, and null means the voice from the website. */
+fun chosenSpeaker(context: Context): String? = context.getSharedPreferences("relay", Context.MODE_PRIVATE).getString("speaker", null)
 
 /** The website opens this screen with one planned call. It checks the phone, then starts the call. */
 class MainActivity : Activity() {
@@ -120,7 +125,7 @@ class MainActivity : Activity() {
         show("Checking…")
         background("The check stopped") {
             Helper.connect(this).status()
-            val voice = PhoneVoice(this)
+            val voice = PhoneVoice(this, chosenSpeaker(this))
             try {
                 val words = "Hello, this is a test. I would like a table for four."
                 val sound = voice.make(words)
@@ -157,8 +162,53 @@ class MainActivity : Activity() {
         else if (CallService.askWhatTheyHeard) askWhatTheyHeard()
     }
 
-    /** Tap a voice to hear it. Only the user can tell which one sounds natural. */
+    /** Human voices first. Tap one to hear it. */
     private fun chooseVoice() {
+        val names = listOf("The voice I chose on Relay's website") + SPEAKERS.map { "${it.name}, ${if (it.woman) "female" else "male"}" } + "The phone's own voices…"
+        var picked = SPEAKERS.indexOfFirst { it.name == chosenSpeaker(this) } + 1
+        val player = MediaPlayer().apply {
+            setOnPreparedListener { it.start() }
+            setOnErrorListener { _, _, _ -> show("That voice didn't play. Check your internet, and try again."); true }
+        }
+        show("Tap a voice to hear it. Turn up the volume.")
+        AlertDialog.Builder(this).setTitle("Choose Relay's voice")
+            .setSingleChoiceItems(names.toTypedArray(), picked) { _, choice ->
+                picked = choice
+                player.reset()
+                SPEAKERS.getOrNull(choice - 1)?.let { player.setDataSource("$VOICE_FILES/${it.sample}"); player.prepareAsync() }
+            }
+            .setPositiveButton("Use this voice") { _, _ ->
+                val speaker = SPEAKERS.getOrNull(picked - 1)
+                when {
+                    speaker != null -> getVoice(speaker)
+                    picked == 0 -> { settings.edit().remove("speaker").apply(); show("Saved. Relay uses the voice from the website, if this phone has it.") }
+                    else -> choosePhoneVoice()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .setOnDismissListener { player.release() }
+            .show()
+    }
+
+    /** The first human voice needs a download of about 65 MB, once. */
+    private fun getVoice(speaker: Speaker) {
+        val files = VoiceFiles(this)
+        fun get() {
+            show("Getting ${speaker.name}…")
+            background("The voice wasn't saved") {
+                files.download(speaker) { main.post { show("Getting ${speaker.name}: $it%. Keep this screen open.") } }
+                settings.edit().putString("speaker", speaker.name).apply()
+                main.post { show("Saved: ${speaker.name}. Relay uses it from the next call.") }
+            }
+        }
+        if (files.hasModel) return get()
+        AlertDialog.Builder(this).setTitle("Download the voice?")
+            .setMessage("It's about 65 MB, once. After that the voice is made on this phone, without the internet.")
+            .setPositiveButton("Download") { _, _ -> get() }.setNegativeButton("Cancel", null).show()
+    }
+
+    /** The voices that came with the phone. */
+    private fun choosePhoneVoice() {
         show("Getting the voices…")
         background("The voices didn't load") {
             val voice = PhoneVoice(this)
@@ -169,7 +219,7 @@ class MainActivity : Activity() {
                 show("Tap a voice to hear it. Turn up the volume. Online voices send Relay's words to the voice app's maker, and often sound more natural.")
                 AlertDialog.Builder(this).setTitle("Choose Relay's voice")
                     .setSingleChoiceItems(names.toTypedArray(), picked) { _, choice -> picked = choice; voice.tryOut(choices[choice]) }
-                    .setPositiveButton("Use this voice") { _, _ -> settings.edit().putString("voice", choices[picked].name).apply(); show("Saved: ${names[picked]}. Relay uses it from the next call.") }
+                    .setPositiveButton("Use this voice") { _, _ -> settings.edit().putString("voice", choices[picked].name).putString("speaker", "").apply(); show("Saved: ${names[picked]}. Relay uses it from the next call.") }
                     .setNegativeButton("Cancel", null)
                     .setOnDismissListener { voice.close() }
                     .show()

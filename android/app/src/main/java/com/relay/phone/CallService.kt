@@ -44,7 +44,7 @@ class CallService : Service() {
         try {
             status = "Getting ready…"
             val helper = Helper.connect(this).also { sound = it }
-            phone = PhoneVoice(this)
+            phone = PhoneVoice(this, chosenSpeaker(this) ?: plan.voice)
             val line = PhoneLine(helper, helper.start(way.ordinal), phone, if (soundCheck) Way.entries.map { it.words } + CHECKED + plan.intro else Opening(plan.intro, plan.words).words + plan.intro + SORRY + MOMENT) { status = it }
             getSystemService(TelecomManager::class.java).placeCall(Uri.fromParts("tel", plan.number, null), Bundle())
             status = "Calling ${plan.name}…"
