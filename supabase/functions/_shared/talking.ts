@@ -1,10 +1,32 @@
 // A call that Relay hears and speaks on through a browser or the phone app, not through Twilio.
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { firstWords, takeTurn } from "./ai.ts";
-import { clearYes } from "./live.ts";
-import { agreedToNotes, hasSensitiveNumber, heardWords, linesOf, MAX_TURNS, saidGoodbye, UserError } from "./rules.ts";
-import { aiKeys, must } from "./server.ts";
+import { addLines, clearYes, liveKey, NO_NOTES_GOODBYE } from "./live.ts";
+import { agreedToNotes, hasSensitiveNumber, heardWords, isOwner, linesOf, MAX_TURNS, saidGoodbye, UserError } from "./rules.ts";
+import { aiKeys, env, googleEmail, must } from "./server.ts";
 import { startCall } from "./twilio-call.ts";
+
+/** The most times Relay speaks in a call that the live voice was part of. Every call also ends after 10 minutes. */
+export const MAX_LIVE_TURNS = 60;
+
+/** Being tested. Relay's owner pays Google for the live voice, so only the owner's accounts can use it. */
+export async function mayUseLive(db: SupabaseClient, userId: string): Promise<boolean> {
+  const { data } = await db.auth.admin.getUserById(userId);
+  return !!data.user && isOwner(googleEmail(data.user), env("REAL_CALLER_EMAILS"));
+}
+
+/** A key for one conversation with Google's live voice. `speaker` is a voice the user just chose, before it is saved. */
+export async function liveToken(db: SupabaseClient, call: Record<string, any>, speaker?: unknown): Promise<string> {
+  const { voice } = must(await db.from("profiles").select("voice").eq("user_id", call.user_id).single())!;
+  return await liveKey(env("GEMINI_API_KEY"), call as Parameters<typeof liveKey>[1], typeof speaker === "string" && speaker ? speaker : voice);
+}
+
+/** Saves what both sides said with the live voice. */
+export async function saveLines(db: SupabaseClient, call: Record<string, any>, lines: unknown) {
+  const { transcript, finished } = addLines(call.transcript, lines);
+  must(await db.from("calls").update({ transcript }).eq("call_id", call.call_id).eq("status", "calling"));
+  return { finished, words: finished ? NO_NOTES_GOODBYE : "" };
+}
 
 /** Stops unless this call is going on now, and Twilio didn't make it. */
 export function mustBeLive(call: Record<string, any>) {
@@ -32,7 +54,7 @@ export async function sayOnCall(db: SupabaseClient, call: Record<string, any>, w
   if (agreedToNotes(call.transcript) && lines.at(-1) === `Business: ${heardWords(words)}`) call = { ...call, transcript: lines.slice(0, -1).join("\n") };
   const said = linesOf(call.transcript, "Relay");
   // The live voice talks in short turns, so a call that goes on without it can have more of them.
-  const most = live && agreedToNotes(call.transcript) ? 60 : MAX_TURNS;
+  const most = live && agreedToNotes(call.transcript) ? MAX_LIVE_TURNS : MAX_TURNS;
   if (said.length >= most || saidGoodbye(said[said.length - 1])) return { transcript: call.transcript as string, words: said[said.length - 1].slice("Relay: ".length), finished: true };
   let heard = heardWords(words);
   if (!heard) throw new UserError("Relay didn't hear anything. Try again.");

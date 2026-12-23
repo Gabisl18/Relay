@@ -14,3 +14,5 @@ supabase/.branches/
 /public/phonon/
 /test-results/
 /playwright-report/
+/bridge/.wrangler/
+/bridge/.dev.vars

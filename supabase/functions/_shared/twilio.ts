@@ -16,9 +16,9 @@ export async function callKey(token: string, callId: string): Promise<string> {
   return [...new Uint8Array(signed)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-/** The address Twilio asks for Relay's next words. */
-export async function turnUrl(site: string, token: string, callId: string, turn: number): Promise<string> {
-  return `${site}/functions/v1/call-turn?call=${callId}&turn=${turn}&key=${await callKey(token, callId)}`;
+/** The address Twilio asks for Relay's next words. `live` says that the live voice just ended, or that it was used before. */
+export async function turnUrl(site: string, token: string, callId: string, turn: number, live?: "ended" | "before"): Promise<string> {
+  return `${site}/functions/v1/call-turn?call=${callId}&turn=${turn}&key=${await callKey(token, callId)}${live ? `&live=${live}` : ""}`;
 }
 
 const MAX_SECONDS = 10 * 60; // No call can run longer, whatever happens.
@@ -124,4 +124,14 @@ export function speak(words: string, next: string | null, interruptible = true, 
     `<Gather input="speech" language="en-US" speechTimeout="auto" timeout="7" actionOnEmptyResult="true" method="POST" action="${escapeXml(next!)}">${inside}</Gather>`;
   const body = !next ? `${say(words)}<Hangup/>` : interruptible ? listen(say(words)) : say(words) + listen("");
   return `<?xml version="1.0" encoding="UTF-8"?><Response>${body}</Response>`;
+}
+
+/** Hangs up without a word. */
+export const HANG_UP = `<?xml version="1.0" encoding="UTF-8"?><Response><Hangup/></Response>`;
+
+/** Twilio's instructions: send the call's sound to the bridge, and ask for the next step when the bridge is done. */
+export function connectSound(bridge: string, details: Record<string, string>, next: string): string {
+  // Twilio leaves out anything after a "?" in this address, so the details go in parameters.
+  const parameters = Object.entries(details).map(([name, value]) => `<Parameter name="${name}" value="${escapeXml(value.slice(0, 400))}"/>`).join("");
+  return `<?xml version="1.0" encoding="UTF-8"?><Response><Connect><Stream url="${escapeXml(bridge.replace(/^http/, "ws"))}">${parameters}</Stream></Connect><Redirect method="POST">${escapeXml(next)}</Redirect></Response>`;
 }

@@ -91,12 +91,20 @@ export const serveTimer = (handler: (db: SupabaseClient) => Promise<unknown>) =>
 /** Lets the phone app work on one call. Only our server can make this key. */
 export const appKey = (callId: string) => callKey(secretKey(), `app:${callId}`);
 
+/** Lets the sound bridge work on one call. It isn't the key that Twilio uses. */
+export const bridgeKey = (callId: string) => callKey(secretKey(), `bridge:${callId}`);
+
+type CallHandler = (context: { call: Record<string, any>; db: SupabaseClient; body: Record<string, unknown> }) => Promise<unknown>;
 /** Runs a function only for the phone app, with the key for the call it names. */
-export function serveApp(handler: (context: { call: Record<string, any>; db: SupabaseClient; body: Record<string, unknown> }) => Promise<unknown>) {
+export const serveApp = (handler: CallHandler) => serveCall(appKey, "This phone isn't allowed to make that call.", handler);
+/** Runs a function only for the sound bridge, with the key for the call it names. */
+export const serveBridge = (handler: CallHandler) => serveCall(bridgeKey, "That isn't this call's key.", handler);
+
+function serveCall(keyOf: (callId: string) => Promise<string>, refusal: string, handler: CallHandler) {
   serve(async (request, db) => {
     const body = await bodyOf(request);
     const callId = typeof body.callId === "string" ? body.callId : "";
-    if (!/^[0-9a-f-]{36}$/.test(callId) || body.key !== await appKey(callId)) throw new UserError("This phone isn't allowed to make that call.", 403);
+    if (!/^[0-9a-f-]{36}$/.test(callId) || body.key !== await keyOf(callId)) throw new UserError(refusal, 403);
     const call = must(await db.from("calls").select("*").eq("call_id", callId).maybeSingle());
     if (!call) throw new UserError("That call doesn't exist.", 404);
     return handler({ call, db, body });

@@ -2,11 +2,11 @@
 // It has a key that works for one call, made after the user pressed the call button on the website.
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { firstWords } from "../_shared/ai.ts";
-import { addLines, googleVoice, liveKey, NO_NOTES_GOODBYE, openingSentences } from "../_shared/live.ts";
-import { agreedToNotes, DAILY_VOICE_LIMIT, isOwner, linesOf, numberToCall, UserError } from "../_shared/rules.ts";
+import { googleVoice, openingSentences } from "../_shared/live.ts";
+import { agreedToNotes, DAILY_VOICE_LIMIT, linesOf, numberToCall, UserError } from "../_shared/rules.ts";
 import { isDue } from "../_shared/schedule.ts";
-import { endCall, env, googleEmail, must, realCallNumber, serveApp } from "../_shared/server.ts";
-import { mustBeLive, sayOnCall, startTalkedCall } from "../_shared/talking.ts";
+import { endCall, env, must, realCallNumber, serveApp } from "../_shared/server.ts";
+import { liveToken, mayUseLive, mustBeLive, saveLines, sayOnCall, startTalkedCall } from "../_shared/talking.ts";
 import { voiceOf } from "../_shared/voice.ts";
 
 // Why a call ended when nobody talked. The app sends the name, and the words are ours.
@@ -47,21 +47,15 @@ serveApp(async ({ call, db, body }) => {
     return { words, finished, agreed: agreedToNotes(transcript) };
   }
   if (body.action === "live" || body.action === "voice") {
-    const { data } = await db.auth.admin.getUserById(call.user_id);
-    // Being tested. Relay's owner pays Google for it, so only the owner's accounts can use it.
-    if (!data.user || !isOwner(googleEmail(data.user), env("REAL_CALLER_EMAILS"))) throw new UserError("Your account can't use the live voice yet.", 403);
+    if (!await mayUseLive(db, call.user_id)) throw new UserError("Your account can't use the live voice yet.", 403);
+    if (body.action === "live") return { token: await liveToken(db, call, body.speaker) };
     const { voice } = must(await db.from("profiles").select("voice").eq("user_id", call.user_id).single())!;
     const chosen = typeof body.speaker === "string" && body.speaker ? body.speaker : voice;
-    if (body.action === "live") return { token: await liveKey(env("GEMINI_API_KEY"), call as Parameters<typeof liveKey>[1], chosen) };
     if (!openingSentences(call as Parameters<typeof openingSentences>[0]).includes(String(body.words))) throw new UserError("That sentence isn't part of this call.");
     if (!must(await db.rpc("claim_voice", { p_user: call.user_id, p_limit: DAILY_VOICE_LIMIT }))) throw new UserError("You've used today's natural voices.", 429);
     return { audio: await voiceOf(env("GEMINI_API_KEY"), { speaker: "Relay", words: String(body.words) }, fetch, googleVoice(chosen)) };
   }
-  if (body.action === "lines") {
-    const { transcript, finished } = addLines(call.transcript, body.lines);
-    must(await db.from("calls").update({ transcript }).eq("call_id", call.call_id).eq("status", "calling"));
-    return { finished, words: finished ? NO_NOTES_GOODBYE : "" };
-  }
+  if (body.action === "lines") return await saveLines(db, call, body.lines);
   if (body.action === "end") return { result: await endCall(db, call, ENDINGS.get(String(body.reason)) ?? "Nobody answered.") };
   throw new UserError("Choose when, start, open, say, live, voice, lines or end.");
 });

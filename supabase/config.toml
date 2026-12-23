@@ -21,5 +21,8 @@ verify_jwt = false
 verify_jwt = false
 
 # The phone app has no Relay login either. This function checks the key for the one call it names.
+[functions.call-live]
+verify_jwt = false
+
 [functions.phone-call]
 verify_jwt = false

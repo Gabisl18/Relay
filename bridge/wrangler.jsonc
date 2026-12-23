@@ -1,0 +1,13 @@
+{
+  // The sound bridge for website calls. See docs/specs/011-live-voice-on-website-calls.md
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "relay-bridge",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": { "bindings": [{ "name": "CALLS", "class_name": "Call" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Call"] }],
+  "vars": {
+    "RELAY_URL": "https://udzebhsqiopopidjughc.supabase.co/functions/v1",
+    "GOOGLE_URL": "https://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "compilerOptions": {
+    "target": "ES2024", "lib": ["ESNext"], "module": "esnext", "moduleResolution": "bundler", "types": ["@cloudflare/workers-types"],
+    "strict": true, "noEmit": true, "skipLibCheck": true, "allowImportingTsExtensions": true
+  },
+  "include": ["src"]
+}
