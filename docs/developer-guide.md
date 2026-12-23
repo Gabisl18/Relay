@@ -7,6 +7,7 @@ Browser (Next.js pages, from Vercel)
   |-- reads own rows, signs in ----------> Supabase (database, sign-in, storage)
   |-- asks for anything that matters ----> Supabase Edge Functions
                                              |-- chat, plans, summaries ------> Gemini
+                                             |-- business phone numbers ------> Google Places
                                              |-- real calls ------------------> Twilio
                                              |-- checkout page ---------------> Stripe
 Stripe -- "paid" or "subscription ended" -> stripe-webhook function ----> Twilio (gets or gives back a number)
@@ -36,11 +37,11 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 | Folder | Holds |
 |---|---|
 | `app/` | The pages: home, `dashboard` (a new chat), `chats/[id]`, `calls`, `calls/[id]`, `credits` |
-| `components/` | Shared parts. `ChatBox` is the chat, `CallView` is a call in the chat or on its own page, `TalkCall` is a call that the browser listens to and speaks on, `Transcript` shows what was said and reads it aloud, `HowItWorks` is the three steps, `CallGuide` is the explanations under a new chat, `RelayNumber` is the monthly number, `Main` sets the page width and shows the footer, and `AccountProvider` signs people in and knows their credits |
+| `components/` | Shared parts. `ChatBox` is the chat, `CallView` is a call in the chat or on its own page, `NumberChoices` is the businesses Google found, on the plan, `TalkCall` is a call that the browser listens to and speaks on, `Transcript` shows what was said and reads it aloud, `HowItWorks` is the three steps, `CallGuide` is the explanations under a new chat, `RelayNumber` is the monthly number, `Main` sets the page width and shows the footer, and `AccountProvider` signs people in and knows their credits |
 | `lib/` | The Supabase connection, the types, `speech.ts`, which plays voices and listens, and `interrupt.ts`, which notices when someone talks over Relay |
 | `supabase/migrations/` | Tables, security rules and database functions, in order |
 | `supabase/functions/` | One folder per Edge Function |
-| `supabase/functions/_shared/` | `rules.ts` safety rules, `calling-rules.ts` what is allowed by purpose and state, `area-codes.ts` area codes by state, `ai.ts` AI requests, `report.ts` the PDF, `talking.ts` turns on calls without Twilio, `voice.ts` natural voices, `twilio.ts` phone calls and numbers, `payments.ts` Stripe, `server.ts` sign-in check and database |
+| `supabase/functions/_shared/` | `rules.ts` safety rules, `calling-rules.ts` what is allowed by purpose and state, `area-codes.ts` area codes by state, `ai.ts` AI requests, `report.ts` the PDF, `places.ts` the Google business search, `talking.ts` turns on calls without Twilio, `voice.ts` natural voices, `twilio.ts` phone calls and numbers, `payments.ts` Stripe, `server.ts` sign-in check and database |
 | `tests/` | Automated tests |
 | `android/` | A test app that calls through the phone's own SIM. See its README and [spec 005](specs/005-phone-app.md) |
 
@@ -49,6 +50,7 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 | Function | What it does | Who may call it |
 |---|---|---|
 | `chat` | Answers a message and makes a plan when it can | A signed-in user, 60 messages a day |
+| `choose-number` | Puts the business the user chose from Google's matches into the plan. The browser sends only which match | Its owner, while the call is planned |
 | `place-call` | Runs a planned call | Its owner. Real calls need a Google account and stay inside the daily limits, or need an approved email and number while `REAL_CALLS_PER_DAY` isn't set |
 | `check-call` | Checks a call in progress | Its owner |
 | `talk` | Starts, continues and ends a call where the browser listens and speaks: practice with the user, or a real call from the user's phone | Its owner |
@@ -64,7 +66,7 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 | Table | One row is | The browser may |
 |---|---|---|
 | `profiles` | A user: name and credits | Read its own |
-| `calls` | A call: task, plan, status, result, transcript | Read its own. Delete its own unless it is in progress |
+| `calls` | A call: task, plan, phone number and where it came from (`number_source`: typed or lookup), Google's matches (`number_choices`), status, result, transcript | Read its own. Delete its own unless it is in progress |
 | `chats` | A conversation, its title and what Relay has understood | Read and delete its own |
 | `messages` | One message in a chat, with its call plan if it has one | Read its own |
 | `payments` | A paid checkout | Read its own |
@@ -112,6 +114,8 @@ Before Relay has real users or real payments, a security professional should rev
 ## Decisions
 
 - **2026-12-23: ask a slow AI again.** Most AI answers on a call arrive quickly, but a few take seconds. After 1.3 seconds, or when an answer fails, `quickest` in `_shared/ai.ts` asks a second time and uses the first answer. This costs a few more AI requests. The phone app also asks for functions in the database's region, which saves time on every answer.
+- **2026-12-23: phone numbers come from the user or from Google, never from the AI.** An AI asked for a number may make up one that looks real, and Relay would call a stranger. With no number, Relay searches Google Places and the user chooses the match; the AI only writes the search words. We chose Google Places because it has the most complete business numbers and uses the Google Cloud project we already have. OpenStreetMap is free, but often has no phone number.
+- **2026-12-23: migration 10 sorts before 1.** The Supabase CLI orders migrations by file name as text, so no number after 9 sorts last. `10_number_lookup.sql` only adds columns, so its place doesn't matter, but `db push` on an existing project may need `--include-all` once. A later change could switch to timestamp names.
 - **2026-12-22: a monthly price for a user's own Relay number.** Twilio charges us $1.15 a month for each number, so one payment can't cover it. We rent it from our own Twilio account, so the user doesn't need one. The number is rented after the payment, with a label made from the subscription. If anything stops halfway, the next try finds that number instead of renting another. If there's no number to give, the user gets the money back.
 - **2026-12-22: limits instead of an approved list.** Approving every number by hand can't work for a real product. Payments are still in test mode, so credits alone don't limit the cost, and the site has its own daily limit.
 - **2026-12-22: Relay's own call is the main button, and takes one click.** We tried a call from a user's phone. The call went through, but Relay received none of the other person's words. It also needed two devices and several clicks. A call through a phone company needs neither, and it worked on the first real call. The user has already read the plan, so there is no second question. A call to a person still needs the box checked first.
@@ -146,6 +150,8 @@ npm run check:functions
 `npm run test:browser` builds the app and opens it in Edge or Chrome with a pretend Supabase. It checks every page with [axe-core](https://github.com/dequelabs/axe-core), which finds many accessibility problems but not all.
 
 `npm run test:ai` uses [promptfoo](https://github.com/promptfoo/promptfoo) to try to trick Relay's AI in 19 ways, such as a hidden sales call or someone asking for a card number. It needs `GEMINI_API_KEY` in `supabase/functions/.env`, takes a few minutes and isn't run by GitHub. AI answers vary, so read a failure before changing a prompt.
+
+On Windows, run the tests from a folder path that starts with an upper-case `C:`. If the terminal opened the project as `c:\...`, Vitest loads itself twice and every test file fails with "failed to find the current suite".
 
 `npm test` runs the real migrations in an in-memory Postgres and signs in as two made-up users to check the security rules. AI replies are faked, so tests need no keys. GitHub Actions runs all three commands on every push to `main` and every pull request.
 

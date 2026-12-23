@@ -101,3 +101,22 @@ test("a wrong phone number stops the plan until the user fixes it or skips it", 
   expect((await next("212 555 0123")).ready).toBe(true);
   expect((await next("Practice without a number")).ready).toBe(true);
 });
+
+test("the chat returns the search words, and is told never to make up a number", async () => {
+  const answer = { reply: "Ready.", ready: true, business_name: "Mike's Pizza", phone_number: "", search: "Mike's Pizza, New Haven, CT", task: "Ask if they're open", purpose: "service", backup: "Ask for hours" };
+  const { fetcher, requests } = fakeAi(answer);
+  expect(await chat({ openai: "k" }, "Dana", [{ sender: "user", body: "call mikes piza in new havn" }], fetcher))
+    .toMatchObject({ search: "Mike's Pizza, New Haven, CT", phoneNumber: "" });
+  expect(JSON.stringify(requests[0].body)).toContain("Never write, guess or remember a phone number yourself");
+});
+
+test("the chat offers the Google lookup only when it's set up", async () => {
+  const instructions = async (canLookUp?: boolean) => {
+    const { fetcher, requests } = fakeAi({ reply: "Which town?" });
+    await chat({ openai: "k" }, "Dana", [{ sender: "user", body: "call Luna" }], fetcher, canLookUp);
+    return JSON.stringify(requests[0].body);
+  };
+  expect(await instructions(true)).toContain("look it up on Google");
+  expect(await instructions()).not.toContain("look it up on Google");
+  expect(await instructions()).toContain("You can't look up phone numbers");
+});

@@ -7,6 +7,7 @@ import { useAccount } from "@/components/AccountProvider";
 import { AppCall } from "@/components/AppCall";
 import { Icon } from "@/components/Icon";
 import { Notice } from "@/components/Notice";
+import { NumberChoices } from "@/components/NumberChoices";
 import { StatusLabel } from "@/components/StatusLabel";
 import { startOnPhone, startTalking, TalkCall } from "@/components/TalkCall";
 import { Transcript } from "@/components/Transcript";
@@ -151,6 +152,14 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
     }
   });
 
+  const choose = (choice: number) => act(async () => {
+    try {
+      await callFunction("choose-number", { callId: id, choice });
+    } finally {
+      await load();
+    }
+  });
+
   const talk = (onPhone = false) => act(async () => {
     try {
       await (onPhone ? startOnPhone(id, agreed) : startTalking(id));
@@ -222,6 +231,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
             <summary className="cursor-pointer font-medium">Everything Relay will be told</summary>
             <p className="mt-3 whitespace-pre-wrap text-sm">{call.instructions}</p>
           </details>
+          {rules.realCall && <NumberChoices call={call} busy={busy} onChoose={(choice) => void choose(choice)} />}
           {noCredits ? (
             <div className="space-y-3">
               <p>You&apos;re out of call credits.</p>
@@ -230,7 +240,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
           ) : (
             <div>
               <h2>Choose how to run it</h2>
-              {!call.phone_number && rules.realCall && (
+              {!call.phone_number && !call.number_choices && rules.realCall && (
                 <p className="mt-3 rounded-lg bg-sun/30 px-4 py-3">This plan has no phone number, so Relay can&apos;t make a real call. {inChat ? "Send the full number below, like 212 555 0123." : "Go back to the chat and send the full number, like 212 555 0123."}</p>
               )}
               <div className="mt-3 space-y-2">
