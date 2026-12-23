@@ -29,8 +29,8 @@ export function ReportProblem({ callId, chatId, button = false }: { callId?: str
   }
 
   if (!open) return (
-    <span className="inline-flex flex-wrap items-center gap-x-3 text-left text-sm text-soft">
-      <span role="status">{sent && "Thanks, we got your report."}</span>
+    <span className="inline-flex flex-wrap items-center text-left text-sm text-soft">
+      <span role="status" className={sent ? "mr-3" : undefined}>{sent && "Thanks, we got your report."}</span>
       <button className={button ? "btn-plain text-base text-ink" : "hover:text-ink hover:underline"} onClick={() => { setOpen(true); setSent(false); }}>{button ? "Write to us" : "Report a problem"}</button>
     </span>
   );

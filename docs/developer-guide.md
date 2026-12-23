@@ -41,12 +41,13 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 |---|---|
 | `app/` | The pages: home, `dashboard` (a new chat), `chats/[id]`, `calls`, `calls/[id]`, `voice`, `credits`, `settings`, `delete-account`, `privacy`, `terms` |
 | `components/` | Shared parts. `ChatBox` is the chat, `CallView` is a call in the chat or on its own page, `NumberChoices` is the businesses Google found, on the plan, `TalkCall` is a call that the browser listens to and speaks on, `Transcript` shows what was said and reads it aloud, `HowItWorks` is the three steps, `CallGuide` is the explanations under a new chat, `RelayNumber` is the monthly number, `VoiceChoice` is the list of voices, `Consent` asks for a yes before the AI is used, `ReportProblem` sends a report, `Main` sets the page width and shows the footer, and `AccountProvider` signs people in and knows their credits |
-| `lib/` | The Supabase connection, the types, `speech.ts`, which plays voices and listens, `human-voice.ts`, which makes the voice the user chose, `interrupt.ts`, which notices when someone talks over Relay, `live-call.ts`, the live voice in practice calls, `calendar.ts`, which makes the calendar file, and `theme.ts`, which keeps the choice of light or dark |
+| `lib/` | The Supabase connection, the types, `speech.ts`, which plays voices and listens, `human-voice.ts`, which makes the voice the user chose, `interrupt.ts`, which notices when someone talks over Relay, `live-call.ts`, the live voice in practice calls, `calendar.ts`, which makes the calendar file, `theme.ts`, which keeps the choice of light or dark, `store-app.ts`, what differs in the store apps, and `page-id.ts`, which call or chat a page shows |
 | `supabase/migrations/` | Tables, security rules and database functions, in order |
 | `supabase/functions/` | One folder per Edge Function |
 | `supabase/functions/_shared/` | `rules.ts` safety rules, `calling-rules.ts` what is allowed by purpose and state, `area-codes.ts` area codes by state, `ai.ts` AI requests, `report.ts` the PDF, `places.ts` the Google business search, `talking.ts` turns on calls without Twilio, `voice.ts` natural voices, `voices.ts` the voices to choose from, `live.ts` the live voice, `schedule.ts` when a scheduled call may start, `twilio-call.ts` the checks and the start of calls through Twilio, `twilio.ts` phone calls and numbers, `phone-turn.ts` the next step of a call through Twilio, `bridge.ts` the connection to the sound bridge, `greeting.ts` the words of voicemail, call screening and "don't call again", `blocked.ts` numbers Relay may not call, `payments.ts` Stripe, `server.ts` sign-in check and database |
 | `bridge/` | The sound bridge, a small Cloudflare program with its own packages and tests. `live-talk.ts` has the same rules as `LiveTalk.kt` in the app, so change both |
 | `tests/` | Automated tests |
+| `phone/` | The apps for the App Store and Google Play. They hold the website's pages. See its README and [spec 017](specs/017-store-apps.md) |
 | `android/` | A test app that calls through the phone's own SIM. See its README and [spec 005](specs/005-phone-app.md) |
 
 ## Edge Functions
@@ -132,6 +133,7 @@ Before Relay has real users or real payments, a security professional should rev
 
 ## Decisions
 
+- **2026-12-23: the store apps hold the website's pages.** [Capacitor](https://github.com/ionic-team/capacitor) is open source and puts them in a real Android and iPhone app. Two separate apps would mean making every change three times. The other way, a shell that opens the live website, is the kind of app that Apple refuses. See [spec 017](specs/017-store-apps.md).
 - **2026-12-23: new migrations start with 90.** File names sort as text, so 16 would run before 2, and this one changes a table from migration 8. Numbers from 90 to 99 run after 8 and before 9.
 - **2026-12-23: the live voice on website calls needs a small program of its own.** Twilio sends a call's sound over one connection that stays open for the whole call. A Supabase function stops after 150 seconds on the free plan, so the bridge runs as a Cloudflare Durable Object, one for each call. We wrote it ourselves instead of using a voice framework, because Relay's rules about notes and goodbyes already exist and have tests. The ideas of asking Twilio when the sound has played, and dropping it on an interruption, are also in [realtime-voice-agents](https://github.com/yakovsinwani/realtime-voice-agents).
 - **2026-12-23: scheduled calls use the database's own timer.** `pg_cron` is part of Supabase, so there is nothing new to run or pay for. For calls from the user's phone, the phone keeps the alarm, because a website can't wake it up. Android doesn't let an app open by itself while someone uses the phone, so it shows a notification then.
@@ -168,10 +170,11 @@ Before Relay has real users or real payments, a security professional should rev
 ```bash
 npm test
 npm run test:browser
+npm run test:phone
 npm run check:functions
 ```
 
-`npm run test:browser` builds the app and opens it in Edge or Chrome with a pretend Supabase. It checks every page with [axe-core](https://github.com/dequelabs/axe-core), which finds many accessibility problems but not all.
+`npm run test:browser` builds the app and opens it in Edge or Chrome with a pretend Supabase. It checks every page with [axe-core](https://github.com/dequelabs/axe-core), which finds many accessibility problems but not all. `npm run test:phone` does the same for the pages inside the store apps.
 
 The sound bridge has its own tests. They run it on your computer with a pretend Twilio, Google and Relay server, in about 15 seconds:
 
@@ -188,7 +191,7 @@ npm test
 
 On Windows, run the tests from a folder path that starts with an upper-case `C:`. If the terminal opened the project as `c:\...`, Vitest loads itself twice and every test file fails with "failed to find the current suite".
 
-`npm test` runs the real migrations in an in-memory Postgres and signs in as two made-up users to check the security rules. AI replies are faked, so tests need no keys. GitHub Actions runs all three commands and the bridge's tests on every push to `main` and every pull request.
+`npm test` runs the real migrations in an in-memory Postgres and signs in as two made-up users to check the security rules. AI replies are faked, so tests need no keys. GitHub Actions runs these commands and the bridge's tests on every push to `main` and every pull request. When the pages or `phone/` change, it also builds both store apps.
 
 The course's check for secret keys in the browser (`grep -rlE "sb_secret_|..." .next/static`) lists one file. That is Supabase's own library, which contains the text `sb_secret_` so it can recognize such keys. No key follows it.
 
@@ -199,6 +202,7 @@ Check these by hand on the live site: Google sign-in, a practice call, a test pa
 1. Make a branch.
 2. Write a spec from the [template](specs/000-template.md).
 3. Change the code. A database change is a new migration.
-4. Run the three commands above, and update the docs.
+4. Run the commands above, and update the docs.
 5. Open a pull request and merge it when the check is green.
-6. Deploy what changed: `npx supabase db push --remote` for the database, `npx supabase functions deploy --use-api` for functions. Vercel deploys the pages by itself.
+6. Deploy what changed: `npx supabase db push --remote` for the database, `npx supabase functions deploy --use-api` for functions. Vercel deploys the pages by itself. The store apps get changes only with a new version. See `phone/README.md`.
+7. Something wrong? See [going back](going-back.md).

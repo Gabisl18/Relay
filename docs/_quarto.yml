@@ -31,7 +31,9 @@ book:
         - specs/014-live-voice-in-practice.md
         - specs/015-light-and-dark.md
         - specs/016-accounts-and-privacy.md
+        - specs/017-store-apps.md
     - releases.md
+    - going-back.md
 
 format:
   html:

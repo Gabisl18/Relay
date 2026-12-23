@@ -79,4 +79,4 @@ Each real call has costs: phone minutes and AI use. Those haven't been measured 
 4. **Family profiles.** Save each family member's doctors and preferences, so "book Mom's cardiologist, mornings" is enough. Relay would show which details it will share before each call.
 5. **Supervised pilot.** Make 100 test calls to businesses that agreed to take part, and open up only when at least 90% finish the task without help.
 6. **Listen live.** Let the user hear a call as it happens and stop it.
-7. **Calendar.** Put confirmed appointments on the user's calendar.
+7. **Apps in the App Store and Google Play.** They are built. They wait for the store accounts, paid Twilio and a way to buy credits in the app.
