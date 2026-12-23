@@ -9,13 +9,14 @@ import { CallView } from "@/components/CallView";
 import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { Notice } from "@/components/Notice";
+import { DOING, LISTENS, TalkingScreen } from "@/components/TalkingScreen";
 import { askForContacts, callTo, clean, findPerson, nameIn, type Person, pickPerson, withPerson } from "@/lib/contacts";
+import { takeFirstWords } from "@/lib/first-words";
 import { chatPath, IN_APP } from "@/lib/store-app";
 import { callFunction, messageOf, supabase } from "@/lib/supabase";
 import type { Brief as Known, Message, Template } from "@/lib/types";
-import { type Phase, useTalking } from "@/lib/use-talking";
+import { useTalking } from "@/lib/use-talking";
 
-const DOING: Record<Exclude<Phase, "off">, string> = { listening: "Relay is listening…", thinking: "Relay is thinking…", speaking: "Relay is talking…" };
 let goesOn: string | null = null; // A chat that started by talking. Its own page goes on talking.
 const drafts = new Map<string, string>(); // What isn't sent yet, for someone who looks at another page and comes back.
 
@@ -42,6 +43,7 @@ export function ChatBox({ chatId }: { chatId?: string }) {
   const [examples, setExamples] = useState<Template[]>([]);
   const [draft, setDraft] = useState(() => drafts.get(mine) ?? "");
   useEffect(() => { drafts.set(mine, draft); }, [mine, draft]);
+  useEffect(() => { const words = chatId ? null : takeFirstWords(); if (words) setDraft(words); }, [chatId]);
   const [sending, setSending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -67,6 +69,7 @@ export function ChatBox({ chatId }: { chatId?: string }) {
     return all;
   }, [chatId]);
   const { answer } = talking;
+  const [goingOn, setGoingOn] = useState(() => !!chatId && goesOn === chatId); // Until Relay's first answer is here.
   /** Says Relay's last message. A plan is read out loud, and then the user has to press something. */
   const speak = useCallback(async (message: Message | undefined) => {
     if (!message || message.sender !== "relay") return;
@@ -78,7 +81,7 @@ export function ChatBox({ chatId }: { chatId?: string }) {
     void load().then((all) => {
       if (!chatId || goesOn !== chatId) return;
       goesOn = null;
-      void speak(all?.at(-1));
+      void speak(all?.at(-1)).then(() => setGoingOn(false));
     });
   }, [load, chatId, speak]);
 
@@ -150,7 +153,16 @@ export function ChatBox({ chatId }: { chatId?: string }) {
     input.current?.focus();
   }
 
-  if (!messages) return error ? <Notice>{error}</Notice> : <p className="text-soft" role="status">Loading…</p>;
+  const last = messages?.at(-1);
+  const phase = goingOn && talking.phase === "off" ? "thinking" : talking.phase;
+  // It steps aside when there's something to look at: a plan that is read out loud, or a question with buttons.
+  const covered = phase !== "off" && !asking && !error && !(phase === "speaking" && last?.call_id);
+  const endTalk = () => { goesOn = null; setGoingOn(false); talking.stop(); };
+  const screen = covered && (
+    <TalkingScreen phase={phase} words={sending ?? draft} question={last?.sender === "relay" && !last.call_id ? last.body : ""}
+      onAnswer={talking.hear} onStop={endTalk} onType={() => { endTalk(); setTimeout(() => input.current?.focus()); }} />
+  );
+  if (!messages) return error ? <Notice>{error}</Notice> : <><p className="text-soft" role="status">Loading…</p>{screen}</>;
   if (chatId && !messages.length) return <Notice>This chat doesn&apos;t exist, or it belongs to another account.</Notice>;
   // While Relay is still asking, show what it knows. After that, the plan shows it.
   const knows = brief?.purpose && messages.length > 0 && !messages.at(-1)!.call_id && !messages.some((item) => item.call_id) ? brief : null;
@@ -159,12 +171,12 @@ export function ChatBox({ chatId }: { chatId?: string }) {
   const roomy = !chatId || IN_APP; // Its buttons get a line of their own.
   const composer = (
     <form className={`composer ${roomy ? "p-2 pt-3" : "p-1.5"}`} onSubmit={(event) => { event.preventDefault(); void send(); }}>
-      {talking.phase !== "off" && (
+      {talking.phase !== "off" && !covered && (
         <div className="mb-2 flex min-h-11 items-center gap-3 px-3">
           <span className={`wave !h-6 text-leaf ${talking.phase === "thinking" ? "" : "on"}`} aria-hidden="true"><i /><i /><i /><i /><i /></span>
           <div>
             <p role="status">{DOING[talking.phase]}</p>
-            {talking.phase === "listening" && <p className="text-sm text-soft">Your {IN_APP ? "phone" : "browser"} turns your voice into text, and may send the sound to its maker for that.</p>}
+            {talking.phase === "listening" && <p className="text-sm text-soft">{LISTENS}</p>}
           </div>
           {talking.phase === "speaking" && <button type="button" className="chip ml-auto shrink-0" onClick={talking.hear}>Answer now</button>}
         </div>
@@ -179,8 +191,8 @@ export function ChatBox({ chatId }: { chatId?: string }) {
         {roomy && <Link href="/voice" className="chip mb-0.5 ml-1" aria-label={`Relay's voice: ${profile?.voice ?? "the usual one"}. Change it`} title="Relay's voice"><Icon name="voice" />{profile?.voice ?? "Voice"}</Link>}
         {IN_APP && <button type="button" className="btn-round" aria-label="Choose from my contacts" title="Choose from my contacts" disabled={!!sending} onClick={() => void choosePerson()}><Icon name="person" /></button>}
         <span className="ml-auto flex gap-1">
-          {talking.able && (talking.phase === "off"
-            ? <button type="button" className="btn-round" aria-label="Talk instead of typing" title="Talk instead of typing" disabled={!!sending} onClick={() => { typed.current = draft.trim(); talking.hear(); }}><Icon name="mic" /></button>
+          {talking.able && (talking.phase === "off" || covered // The talking screen has its own button to stop.
+            ? <button type="button" className="btn-round" aria-label="Talk instead of typing" title="Talk instead of typing" disabled={!!sending} onClick={() => { setError(null); typed.current = draft.trim(); talking.hear(); }}><Icon name="mic" /></button>
             : <button type="button" className="btn-round" aria-label="Stop talking" title="Stop talking" onClick={talking.stop}><Icon name="stop" /></button>)}
           <button className="btn-round bg-pine text-white hover:bg-pine-dark" aria-label="Send" title="Send" disabled={!!sending || !draft.trim()}><Icon name="send" /></button>
         </span>
@@ -240,6 +252,7 @@ export function ChatBox({ chatId }: { chatId?: string }) {
           </div>
         )}
         <div className="order-4">{fine}</div>
+        {screen}
       </section>
     );
   }
@@ -268,6 +281,7 @@ export function ChatBox({ chatId }: { chatId?: string }) {
       )}
       {error && <div className="mt-4"><Notice>{error}</Notice></div>}
       <div className="sticky bottom-0 mt-auto bg-paper pt-6">{composer}{fine}</div>
+      {screen}
     </section>
   );
 }

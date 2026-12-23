@@ -2,11 +2,13 @@
 
 ## Sign in
 
-1. Open Relay and choose **Continue with Google**.
+1. Open Relay. You can type what you need right away, and it waits in the message box until you've signed in. Choose **Continue with Google**.
 2. Pick your Google account.
 3. The first time, read **Before you start**, check the box and choose **Agree and continue**. It says who sees your words. A new chat opens, and you have 3 free credits.
 
 The green menu has everything else: **New chat**, **Calls**, **Relay's voice**, your past chats, **Help**, your credits and **Settings**. On a computer it's always on the left. On a phone, open it with the button at the top left. **Help** explains how Relay works and the ways to run a call.
+
+![The first page on a computer](images/first-page.png)
 
 **Settings** has the voice, the colors, a way to write to us, and signing out. For the colors, choose **Light**, **Dark** or **Auto**, which follows your device.
 
@@ -25,12 +27,12 @@ Chatting is free, up to 200 messages a day. For a real call, add the full phone 
 
 ### Talk instead of typing
 
-1. Press the microphone next to **Send**. Allow the microphone if your browser or phone asks.
+1. Press the microphone next to **Send**. Allow the microphone if your browser or phone asks. The talking screen opens.
 2. Say what you need. Your words appear while you speak, and they send themselves after a short silence.
 3. Relay answers out loud, in the voice you chose under **Relay's voice**. When it asks something, it listens again. **Answer now** cuts it short.
 4. When the plan is ready, Relay reads it out loud and stops listening. You start the call with a button, as always.
 
-The square button stops it, and so does typing. If you type, Relay stays silent. It works in Chrome, Edge and Safari, and in the apps. Firefox can't turn speech into text by default, so it shows no microphone. Your browser or phone may send the sound to its maker, such as Google or Apple, to turn it into text. Relay gets only the text.
+The square button stops it. The button with the keyboard goes back to typing and keeps what you said. If you type, Relay stays silent. It works in Chrome, Edge and Safari, and in the apps. Firefox can't turn speech into text by default, so it shows no microphone. Your browser or phone may send the sound to its maker, such as Google or Apple, to turn it into text. Relay gets only the text.
 
 ### Call someone from your contacts
 
@@ -50,7 +52,7 @@ Name the business and its town, and Relay looks it up on Google, even if you mis
 
 Leave out card numbers, Social Security numbers and private health details. Relay refuses the first two.
 
-![A plan in the chat](images/chat-plan.png)
+![A plan next to the chat](images/chat-plan.png)
 
 ## Run a practice call
 
@@ -165,7 +167,7 @@ The result appears in the chat: the outcome, what happened, key details and what
 - Choose **Download the PDF report** to keep a copy.
 - Choose **Read the transcript** to see every word.
 
-![The result in the chat](images/chat-result.png)
+![The result next to the chat](images/chat-result.png)
 
 **Calls**, in the menu, lists all your calls. On a wide screen the list stays next to the call you open. Your past chats are below it.
 

@@ -40,8 +40,10 @@ test("a whole chat works by talking: a silence sends it, Relay answers out loud 
   await expect(page.getByText("Relay is listening…")).toBeVisible();
   await expect(page.getByText("may send the sound to its maker")).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations.map(({ id }) => id)).toEqual([]);
+  const screen = page.getByRole("dialog", { name: "Talking with Relay" });
+  await expect(screen).toContainText("Who should Relay call");
   await hear(page, "Find me cafés");
-  await expect(page.getByLabel("Message")).toHaveValue("Find me cafés");
+  await expect(screen).toContainText("Find me cafés"); // The words appear while they are heard.
   await page.waitForTimeout(900); // Stopping to think doesn't send it.
   await hear(page, "Find me cafés for a tasting");
   expect(sent).toEqual([]);
@@ -49,6 +51,7 @@ test("a whole chat works by talking: a silence sends it, Relay answers out loud 
 
   await expect(page).toHaveURL(/\/chats\/c2$/);
   await expect(page.getByText("Relay is talking…")).toBeVisible();
+  await expect(screen).toContainText("When would you like to meet them?");
   expect(await said(page)).toEqual(["When would you like to meet them?"]);
   expect(await listening(page)).toBe(0); // It doesn't hear itself.
   await finishSpeaking(page);
@@ -71,6 +74,9 @@ test("a plan is read out loud, and nothing starts without a press", async ({ pag
   await page.getByRole("button", { name: "Talk instead of typing" }).click();
   await hear(page, "Call them now");
   await expect.poll(() => said(page), { timeout: 5000 }).toEqual(["Here's the plan for Luna Trattoria. Book a table for 4 this Friday at 7pm. Check it on the screen, then choose a button to start."]);
+  await expect(page.getByRole("dialog")).toHaveCount(0); // The plan isn't covered while it's read.
+  await expect(page.getByText("Relay is talking…")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Call now" })).toBeInViewport({ ratio: 1 });
   await finishSpeaking(page);
   await expect(page.getByRole("button", { name: "Talk instead of typing" })).toBeVisible(); // It stops listening here.
   expect(await listening(page)).toBe(0);
@@ -84,6 +90,10 @@ test("typing stays silent, and stops the microphone", async ({ page }) => {
   await page.goto("/chats/c2");
   await page.getByRole("button", { name: "Talk instead of typing" }).click();
   await expect.poll(() => listening(page)).toBe(1);
+  await hear(page, "Next");
+  await page.getByRole("button", { name: "Type instead" }).click();
+  await expect(page.getByLabel("Message")).toBeFocused();
+  await expect(page.getByLabel("Message")).toHaveValue("Next"); // What was said stays.
   await page.getByLabel("Message").fill("Next week");
   await expect(page.getByRole("button", { name: "Talk instead of typing" })).toBeVisible();
   expect(await listening(page)).toBe(0);
@@ -101,4 +111,29 @@ test("a browser that can't listen shows no microphone", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Send" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Talk instead of typing" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Choose from my contacts" })).toHaveCount(0); // Only in the apps.
+});
+
+for (const [width, height] of [[1366, 768], [375, 667]]) test(`the talking screen fits ${width} by ${height}, and Escape or a press beside it stops the microphone`, async ({ page }) => {
+  await withVoice(page);
+  await signIn(page);
+  await pretend(page);
+  await page.setViewportSize({ width, height });
+  await page.goto("/chats/c2");
+  const talk = page.getByRole("button", { name: "Talk instead of typing" });
+  await talk.click();
+  const screen = page.getByRole("dialog", { name: "Talking with Relay" });
+  await expect(screen).toContainText("When would you like to meet them?"); // What Relay wants to know.
+  await hear(page, "Any day next week works for me, but I'd rather not have it before ten in the morning, and please ask them whether we could bring two more people along, because my sister and her friend may want to join us too");
+  for (const name of ["Stop talking", "Type instead"]) await expect(screen.getByRole("button", { name })).toBeInViewport({ ratio: 1 });
+  expect(await screen.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(0);
+  expect((await new AxeBuilder({ page }).analyze()).violations.map(({ id }) => id)).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(screen).toHaveCount(0);
+  expect(await listening(page)).toBe(0);
+  if (width < 1024) return;
+  await talk.click();
+  await expect.poll(() => listening(page)).toBe(1);
+  await page.mouse.click(100, 400); // The menu, which stays in sight.
+  await expect(screen).toHaveCount(0);
+  expect(await listening(page)).toBe(0);
 });

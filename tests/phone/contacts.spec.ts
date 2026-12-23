@@ -104,7 +104,7 @@ test("talking in the app uses the phone's own listening and voice", async ({ pag
   await page.getByRole("button", { name: "Talk instead of typing" }).click();
   await expect.poll(async () => (await asked(page, "SpeechRecognition")).map(([method]) => method)).toContain("start");
   await page.evaluate(() => (window as unknown as Test).tell("partialResults", { matches: ["call mom"] }));
-  await expect(page.getByLabel("Message")).toHaveValue("call mom");
+  await expect(page.getByRole("dialog", { name: "Talking with Relay" })).toContainText("call mom");
   await expect.poll(() => sent, { timeout: 5000 }).toEqual(["call mom\nMom's phone number, picked from my contacts, is (310) 555-0123."]);
   await expect.poll(() => asked(page, "TextToSpeech"), { timeout: 5000 }).toEqual([["speak", expect.objectContaining({ text: "When would you like to meet them?" })]]);
   // It listens again after the question.

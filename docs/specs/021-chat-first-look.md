@@ -1,6 +1,6 @@
 # 021: A chat-first look, one for computers and one for phones
 
-**Status:** approved December 23, 2026. Steps 1 and 2 are built.
+**Status:** approved December 23, 2026. All three steps are built. The last check, with two people who never saw Relay, is still open.
 
 ## Goal
 

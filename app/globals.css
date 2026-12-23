@@ -66,9 +66,16 @@
 .drawer[open] { animation: drawer 0.2s ease-out; }
 @keyframes drawer { from { transform: translateX(-100%); } }
 
+/* The screen for talking. On a computer the menu stays in sight next to it. */
+.talking { inset: 0; margin: 0; width: 100%; max-width: none; height: 100dvh; max-height: none; background: var(--color-pine-dark); color: #fff; }
+.talking::backdrop { background: none; }
+@media (min-width: 64rem) { .talking { left: 17rem; width: calc(100% - 17rem); border-left: 1px solid #ffffff33; } }
+
 /* The bars that move while someone talks. */
 .wave { display: flex; align-items: center; gap: 4px; height: 36px; }
 .wave i { width: 5px; height: 100%; border-radius: 9px; background: currentColor; transform: scaleY(0.18); }
+.wave.big { gap: 10px; height: 8.5rem; }
+.wave.big i { width: 14px; }
 .wave.on i { animation: wave 0.9s ease-in-out infinite alternate; }
 .wave i:nth-child(2) { animation-delay: -0.5s; }
 .wave i:nth-child(3) { animation-delay: -0.2s; }
