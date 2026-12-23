@@ -295,7 +295,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
         <p className="mt-2 max-w-2xl">{call.task}</p>
       </div>
 
-      {error && call.status !== "planned" && <Notice>{error}</Notice>}
+      {error && error !== call.error && call.status !== "planned" && <Notice>{error}</Notice>}
 
       {call.status === "planned" && replaced && <p className="text-sm text-soft">There&apos;s a newer plan below.</p>}
 

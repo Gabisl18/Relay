@@ -99,9 +99,71 @@ test("a phone that asks who is calling hears the opening again, once", async () 
   const step = await nextStep(db, call, 1, null, "Please state your name and reason for calling");
   expect(step).toMatchObject({ do: "say", next: 2, interruptible: false });
   expect((step as { words: string }).words).toContain("I'm an AI assistant calling on behalf of Dana");
-  expect(db.saved[0]).toContain("Business: (not saved)");
+  expect(db.saved[0]).toContain("Business: (asked Relay to wait)");
   expect(asked).toEqual([]);
-  expect(await nextStep(database(), { ...call, transcript: db.saved[0] }, 2, null, "Please state your name")).not.toMatchObject({ interruptible: false });
+});
+
+/** Runs a whole call. Each answer is what Twilio heard next, and "" is silence. */
+async function wholeCall(answers: string[], long = false) {
+  const db = database();
+  let transcript = opening;
+  const steps: any[] = [];
+  for (const heard of answers) {
+    const turn = transcript.split("\n").filter((line) => line.startsWith("Relay: ")).length;
+    steps.push(await nextStep(db, { ...call, transcript }, turn, null, heard, long));
+    transcript = db.saved.at(-1) ?? transcript;
+  }
+  return { steps, transcript, failed: db.failed as string[] };
+}
+const HELLO = "Hi, I'm an AI assistant calling on behalf of Dana. Is it OK if I take written notes on this call?";
+
+test("Relay waits while a phone screens the call, and whoever picks up hears that it's an AI", async () => {
+  settings.LIVE_BRIDGE_URL = undefined;
+  online(null);
+  // Relay talks over the question, so it hears only the end.
+  const { steps, transcript } = await wholeCall(["I'll see if this person is available.", "", "Thanks. Please stay on the line.", "Hello?", "Yes, sure"]);
+  expect(steps.map((step) => step.words)).toEqual([HELLO, "Thank you, I'll hold.", "I'm still here.", HELLO, "Great. Is seven OK?"]);
+  expect(steps.map((step) => !!step.wait)).toEqual([true, true, true, false, false]);
+  expect(steps[3].interruptible).toBe(false);
+  expect(transcript).not.toContain("Hello?");
+  expect(asked).toHaveLength(1); // The AI answers only after the yes.
+});
+
+test("nobody comes to the phone, so Relay hangs up, says why and uses no minutes", async () => {
+  online(null);
+  const { steps, failed } = await wholeCall(["Please state your name and reason for calling", "", "", ""]);
+  expect(steps.at(-1)).toEqual({ do: "hang up" });
+  expect(failed).toEqual([expect.stringMatching(/^fail_call: Relay was asked to wait, and nobody came.*No minutes were used\.$/)]);
+  expect((await wholeCall(["Please state your name", "Please leave a message"])).failed[0]).toContain("Voicemail answered");
+  expect((await wholeCall(["Please hold.", "", "", "", ""], true)).failed).toEqual([]); // An upgraded account can wait longer.
+});
+
+test("a yes heard while waiting isn't a yes to notes, and a refusal isn't answered with the opening", async () => {
+  settings.LIVE_BRIDGE_URL = undefined;
+  online(null, { notes: "no", words: "Sorry.", finished: true });
+  const yes = await wholeCall(["I'll see if this person is available", "Yes"]);
+  expect(yes.steps[1].words).toBe(HELLO);
+  expect(yes.transcript).not.toContain("Business: Yes");
+  expect((await wholeCall(["I'll see if this person is available", "No thanks"])).steps[1]).toMatchObject({ next: null });
+  expect((await wholeCall(["I'll see if this person is available", "No, this is her sister"])).steps[1].words).toBe(HELLO);
+});
+
+test("an unclear answer after screening gets the same second chance as on any call", async () => {
+  settings.LIVE_BRIDGE_URL = undefined;
+  online(null, { notes: "unclear", words: "I'm an AI.", finished: false });
+  const { steps } = await wholeCall(["I'll see if this person is available", "Hello?", "What is this?"]);
+  expect(steps[2]).toMatchObject({ words: "I'm an AI. Is it OK if I take written notes?", next: 4 });
+});
+
+test("only words that ask Relay to wait make it wait", async () => {
+  settings.LIVE_BRIDGE_URL = undefined;
+  online(null);
+  for (const heard of ["Please hold.", "One moment, let me see if she's available", "Hang on"]) {
+    expect((await wholeCall([heard])).steps[0], heard).toMatchObject({ words: "Thank you, I'll hold.", wait: true });
+  }
+  for (const heard of ["Hold on, who is this?", "Yes, one moment is fine", "Thank you"]) {
+    expect((await wholeCall([heard])).steps[0].wait, heard).toBeUndefined();
+  }
 });
 
 test("with an upgraded Twilio account, a call isn't cut short after 9 turns", async () => {

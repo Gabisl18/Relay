@@ -18,6 +18,8 @@ test("words can't break Twilio's instructions, and the first line can't be inter
   expect(speak("Tom & <Hangup/>", null)).toContain("Tom &amp; &lt;Hangup/&gt;</Say><Hangup/>");
   expect(speak("Hi", "https://x.co/?a=1&b=2", false)).toMatch(/<\/Say><Gather .*action="https:\/\/x.co\/\?a=1&amp;b=2"><\/Gather>/);
   expect(speak("Hi", "https://x.co", true)).toMatch(/<Gather [^>]*><Say/);
+  expect(speak("Hi", "https://x.co")).toContain('timeout="7"');
+  expect(speak("Hi", "https://x.co", true, PHONE_VOICE, undefined, 25)).toContain('timeout="25"');
   expect(speak("Hi", null)).toContain(`voice="${PHONE_VOICE}"`);
   expect(speak("Hi", null, true, "Polly.Joanna")).toContain('voice="Polly.Joanna"');
 });
@@ -28,6 +30,7 @@ test("dialing sends the number and address, and explains an unverified number", 
   expect(await dial(keys, "+15550101234", "https://x.co", ok)).toBe("CA1");
   expect(Object.fromEntries(new URLSearchParams(sent))).toEqual({ To: "+15550101234", Url: "https://x.co", TimeLimit: "600", From: "+15550100000" });
   await expect(dial(keys, "+15550101234", "https://x.co", answer({ code: 21219 }, 400))).rejects.toThrow("verified");
+  await expect(dial(keys, "+15550101234", "https://x.co", answer({ code: 573002 }, 422))).rejects.toThrow("isn't verified there yet");
   await expect(dial(keys, "+15550101234", "https://x.co", answer({}, 500))).rejects.toThrow("couldn't start");
 });
 

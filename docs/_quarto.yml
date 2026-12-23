@@ -39,6 +39,7 @@ book:
         - specs/022-chat-menu.md
         - specs/023-your-own-voice.md
         - specs/024-minutes-and-monthly-plan.md
+        - specs/026-call-screening.md
     - releases.md
     - going-back.md
 

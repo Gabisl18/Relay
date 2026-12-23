@@ -3,7 +3,8 @@ import { createClient, type SupabaseClient, type User } from "npm:@supabase/supa
 import { type AiKeys, summarizeCall } from "./ai.ts";
 import { buildReport } from "./report.ts";
 import { rulesFor } from "./calling-rules.ts";
-import { agreedToNotes, linesOf, minutesOf, NOT_COUNTED, numberToCall, UserError } from "./rules.ts";
+import { NOBODY_CAME } from "./greeting.ts";
+import { agreedToNotes, isWaiting, linesOf, minutesOf, NOT_COUNTED, numberToCall, UserError } from "./rules.ts";
 import { callKey, type TwilioKeys } from "./twilio.ts";
 
 export const env = (name: string) => Deno.env.get(name)?.trim() || undefined;
@@ -143,7 +144,7 @@ export async function endCall(db: SupabaseClient, call: Record<string, any>, nob
     await finishCall(db, call, call.transcript, seconds);
     return "completed";
   }
-  const reason = linesOf(call.transcript, "Business").length
+  const reason = isWaiting(call.transcript) ? NOBODY_CAME : linesOf(call.transcript, "Business").length
     ? "The other person didn't agree to written notes, so Relay kept none."
     : nobodyTalked;
   must(await db.rpc("fail_call", { p_call: call.call_id, p_error: `${reason} ${NOT_COUNTED}` }));

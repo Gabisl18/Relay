@@ -128,7 +128,7 @@ Open `http://localhost:3000` and sign in.
 A free [Twilio trial](https://www.twilio.com/docs/usage/trials) is enough. It has 75 minutes for 30 days, and it can call only numbers you verified.
 
 1. Create a Twilio account. Your own phone number is verified when you sign up.
-2. To call someone else, add their number as a verified number. Twilio sends them a code, so they have to agree.
+2. To call someone else, add their number as a verified number. Twilio sends them a code, so they have to agree. Verify it for voice calls, not only for texts.
 3. In the Twilio console, copy the Account SID, the Auth Token and the trial phone number.
 4. Set these secrets: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER`, `ALLOWED_NUMBERS` and `REAL_CALLER_EMAILS`.
 5. Call your own phone first.

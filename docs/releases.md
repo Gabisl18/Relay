@@ -44,6 +44,8 @@ Newest first. Each release is a Git tag.
 - A call is finished and summarized even when you close its page.
 - In the light look, the message box has the menu's green.
 - **Your own voice** is shown to everyone, and says what is missing before it opens.
+- When a phone asks who is calling, or someone asks Relay to hold, Relay waits for the person instead of hanging up.
+- A clear message when Twilio's free trial can't call a number, because it isn't verified.
 
 ## v1.0-finalProjectSubmission (December 22, 2026)
 

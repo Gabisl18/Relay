@@ -48,6 +48,8 @@ export async function turnUrl(site: string, token: string, callId: string, turn:
   return `${site}/functions/v1/call-turn?call=${callId}&turn=${turn}&key=${await callKey(token, callId)}${live ? `&live=${live}` : ""}${long ? LONG : ""}`;
 }
 
+/** Twilio's errors for a number that nobody verified for this free trial. */
+const NOT_VERIFIED = [21219, 21608, 573002];
 const MAX_SECONDS = 10 * 60; // No call can run longer, whatever happens.
 
 export async function dial(keys: TwilioKeys, to: string, url: string, fetcher: typeof fetch = fetch): Promise<string> {
@@ -69,8 +71,8 @@ export async function dial(keys: TwilioKeys, to: string, url: string, fetcher: t
   if (response.ok && reply.sid) return reply.sid;
   console.error("Twilio error", response.status, reply.code, reply.message);
   throw new UserError(
-    reply.code === 21219 || reply.code === 21608
-      ? "Twilio's free trial can only call numbers verified in its console. No minutes were used."
+    NOT_VERIFIED.includes(reply.code)
+      ? "Relay is still on Twilio's free trial, which can only call numbers verified in Twilio. This number isn't verified there yet, so trying again won't help. No minutes were used."
       : "The phone service couldn't start the call. No minutes were used.",
     502,
   );
@@ -145,11 +147,11 @@ export const PHONE_VOICE = "Google.en-US-Chirp3-HD-Kore";
 /** The Google voice closest to the one the user chose. Twilio can't use the chosen one itself. */
 export const phoneVoice = (chosen: unknown) => PHONE_VOICE.replace("Kore", findVoice(chosen)?.twilio ?? "Kore");
 
-/** Twilio's instructions: say the words, then listen for an answer (or hang up when there is no next address). With `sound`, Twilio plays that instead of saying the words. */
-export function speak(words: string, next: string | null, interruptible = true, voice = PHONE_VOICE, sound?: string): string {
+/** Twilio's instructions: say the words, then listen for an answer (or hang up when there is no next address). With `sound`, Twilio plays that instead of saying the words. `listenFor` is how many seconds of silence it waits. */
+export function speak(words: string, next: string | null, interruptible = true, voice = PHONE_VOICE, sound?: string, listenFor = 7): string {
   const say = (line: string) => sound ? `<Play>${escapeXml(sound)}</Play>` : `<Say voice="${escapeXml(voice)}" language="en-US">${escapeXml(line)}</Say>`;
   const listen = (inside: string) =>
-    `<Gather input="speech" language="en-US" speechTimeout="auto" timeout="7" actionOnEmptyResult="true" method="POST" action="${escapeXml(next!)}">${inside}</Gather>`;
+    `<Gather input="speech" language="en-US" speechTimeout="auto" timeout="${listenFor}" actionOnEmptyResult="true" method="POST" action="${escapeXml(next!)}">${inside}</Gather>`;
   const body = !next ? `${say(words)}<Hangup/>` : interruptible ? listen(say(words)) : say(words) + listen("");
   return `<?xml version="1.0" encoding="UTF-8"?><Response>${body}</Response>`;
 }

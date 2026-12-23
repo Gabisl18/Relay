@@ -4,7 +4,7 @@ import { firstWords, takeTurn } from "./ai.ts";
 import { blockIfAsked } from "./blocked.ts";
 import { addLines, clearYes, liveKey, NO_NOTES_GOODBYE } from "./live.ts";
 import { chooseOwnVoice } from "./own-voice.ts";
-import { agreedToNotes, hasSensitiveNumber, heardWords, isOwner, linesOf, MAX_TURNS, saidGoodbye, UserError } from "./rules.ts";
+import { agreedToNotes, answersOf, hasSensitiveNumber, heardWords, isOwner, linesOf, MAX_TURNS, saidGoodbye, UserError } from "./rules.ts";
 import { aiKeys, env, googleEmail, must } from "./server.ts";
 import { startCall } from "./twilio-call.ts";
 import { COPIED_VOICE_RULE } from "./voices.ts";
@@ -70,7 +70,7 @@ export async function sayOnCall(db: SupabaseClient, call: Record<string, any>, w
     heard = heard.replace(/\d/g, "x"); // A real call has to go on, so only the digits are left out.
   }
   // Code can see a clear yes at once. Then the live voice answers, instead of the AI here.
-  if (live && !linesOf(call.transcript, "Business").length && clearYes(heard)) {
+  if (live && !answersOf(call.transcript).length && clearYes(heard)) {
     const transcript = `${call.transcript}\nBusiness: ${heard}`;
     must(await db.from("calls").update({ transcript }).eq("call_id", call.call_id).eq("status", "calling"));
     return { transcript, words: "", finished: false };

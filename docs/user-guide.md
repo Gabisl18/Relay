@@ -90,6 +90,8 @@ There is a short pause before each answer. While Relay uses Twilio's free trial,
 
 On a computer, choose **Tell me when it ends** to do something else meanwhile. Keep Relay's page open.
 
+Some phones ask unknown callers who they are. Relay then says again that it's an AI calling for you and why, and waits for the person. If they save the number as a contact, their phone rings right away.
+
 If nobody answers, or Relay recognizes voicemail, the call uses no minutes. **Try again** makes a new plan with the same details.
 
 If someone tells Relay not to call again, Relay can't call that number anymore, from any account.

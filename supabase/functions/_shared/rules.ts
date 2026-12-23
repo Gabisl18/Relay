@@ -135,8 +135,16 @@ export const NOTES_LINE = "I'm taking written notes on this call. Is now an OK t
 export const ASK_LINE = "Is it OK if I take written notes on this call?";
 /** Saved in place of someone's words when they haven't agreed to notes. */
 export const NOT_SAVED = "(not saved)";
-export const agreedToNotes = (transcript: string | null) =>
-  linesOf(transcript, "Business").some((line) => line !== `Business: ${NOT_SAVED}`);
+/** Saved when their phone screens the call, or when someone asks Relay to wait. Nobody has answered Relay yet. */
+export const ASKED_TO_WAIT = "(asked Relay to wait)";
+/** Saved when someone comes to the phone after that. They hear the whole opening before anything counts as an answer. */
+export const CAME_TO_PHONE = "(came to the phone)";
+
+/** Everything they answered, without the times when Relay only waited. */
+export const answersOf = (transcript: string | null) =>
+  linesOf(transcript, "Business").filter((line) => line !== `Business: ${ASKED_TO_WAIT}` && line !== `Business: ${CAME_TO_PHONE}`);
+export const isWaiting = (transcript: string | null) => linesOf(transcript, "Business").at(-1) === `Business: ${ASKED_TO_WAIT}`;
+export const agreedToNotes = (transcript: string | null) => answersOf(transcript).some((line) => line !== `Business: ${NOT_SAVED}`);
 
 /** Added to the end of every call's instructions, whatever the AI planned. */
 export function safetyRules(userName: string): string {

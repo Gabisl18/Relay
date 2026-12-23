@@ -2,7 +2,7 @@
 // Uses OpenAI when OPENAI_API_KEY is set, and Google Gemini otherwise.
 import { phoneIn, PURPOSES, QUESTIONS, readPurpose, readState, rulesFor, stricterPurpose, type Purpose } from "./calling-rules.ts";
 import { withCopiedVoice } from "./voices.ts";
-import { agreedToNotes, ASK_LINE, linesOf, NOT_SAVED, NOTES_LINE, openingLine, safetyRules, saidGoodbye, UserError } from "./rules.ts";
+import { agreedToNotes, answersOf, ASK_LINE, linesOf, NOT_SAVED, NOTES_LINE, openingLine, safetyRules, saidGoodbye, UserError } from "./rules.ts";
 
 export type AiKeys = { openai?: string; gemini?: string; openaiModel?: string; geminiModel?: string };
 export type Plan = { reason: string; instructions: string };
@@ -318,7 +318,7 @@ export async function takeTurn(keys: AiKeys, call: LiveCall, heard: string, last
   const { words, finished, notes } = await nextWords(keys, waiting ? `${call.instructions}\n\n${NOT_YET}` : call.instructions, soFar, last, fetcher);
   if (notes !== "no" && (!waiting || notes === "yes")) return { transcript: `${soFar}\nRelay: ${words}`, words, finished };
 
-  const again = ASK_AGAIN[linesOf(call.transcript, "Business").length];
+  const again = ASK_AGAIN[answersOf(call.transcript).length];
   if (notes === "no" || last || finished || !again) {
     const goodbye = "That's fine, I won't keep any notes. Sorry to bother you. Goodbye.";
     // Forget everything that was said, even if they agreed at first.

@@ -6,6 +6,8 @@ import { adminClient, env, must } from "../_shared/server.ts";
 import { callKey, connectSound, HANG_UP, phoneVoice, soundUrl, speak as twilioSpeak, turnUrl } from "../_shared/twilio.ts";
 
 declare const EdgeRuntime: { waitUntil(work: Promise<unknown>): void } | undefined;
+/** How long Relay stays quiet while someone may still come to the phone. */
+const WAIT_SECONDS = 25;
 const xml = (body: string) => new Response(body, { headers: { "Content-Type": "text/xml" } });
 
 Deno.serve(async (request) => {
@@ -38,7 +40,7 @@ Deno.serve(async (request) => {
       if (typeof EdgeRuntime !== "undefined") EdgeRuntime.waitUntil(preparing);
     }
     const sound = call.own_voice ? await soundUrl(env("SUPABASE_URL")!, token, callId, step.words) : undefined;
-    return xml(twilioSpeak(step.words, step.next === null ? null : await address(step.next, live ? "before" : undefined), step.interruptible, voice, sound));
+    return xml(twilioSpeak(step.words, step.next === null ? null : await address(step.next, live ? "before" : undefined), step.interruptible, voice, sound, step.wait ? WAIT_SECONDS : undefined));
   } catch (error) {
     console.error(error);
     return xml(twilioSpeak("Sorry, something went wrong on my side. Someone will follow up. Goodbye.", null, true, voice));

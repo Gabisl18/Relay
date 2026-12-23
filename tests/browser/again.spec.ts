@@ -45,3 +45,21 @@ test("no other site can show Relay inside its own page, and phones can keep it o
   expect(start_url).toBe("/dashboard");
   for (const { src } of icons) expect((await request.get(src)).status()).toBe(200);
 });
+
+test("the reason a call couldn't start appears once", async ({ page }) => {
+  const reason = "This number isn't verified there yet, so trying again won't help. No minutes were used.";
+  const plan = { ...calls[0], call_id: "unverified" };
+  await signIn(page);
+  await pretend(page, {}, { calls: [plan] });
+  await page.route("**/functions/v1/place-call", async (route) => {
+    const headers = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*" };
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+    Object.assign(plan, { status: "failed", mode: "practice", error: reason });
+    return route.fulfill({ status: 502, headers, json: { error: reason } });
+  });
+  await page.goto("/calls/unverified");
+  await page.getByRole("button", { name: "Practice first" }).click();
+  await page.getByRole("button", { name: "Run a practice call" }).click();
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+  await expect(page.getByText(reason)).toHaveCount(1);
+});
