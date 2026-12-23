@@ -48,6 +48,8 @@ If Relay asks to take written notes, answer yes to go on. If you say no, or end 
 
 Relay's usual voice comes from Google Gemini. If it isn't available, your browser's own voice takes over for the rest of your visit.
 
+Approved accounts also see a box to try the live voice, which is a test. After you say yes to notes, Google hears your microphone and answers by itself, and you can interrupt it. People at Google may listen, so don't say anything private.
+
 ## Make a real call
 
 You see these choices only once the plan has a phone number. Relay can only practice calls for sales, surveys, fundraising or debt collection.

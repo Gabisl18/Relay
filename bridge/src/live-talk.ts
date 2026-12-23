@@ -28,7 +28,6 @@ type GoogleMessage = {
 export const LONGEST_MS = 10 * 60_000 - 10_000;
 export const PATIENCE_MS = 6_000;
 export const QUIET_MS = 12_000;
-const PIECE = 640; // 40 milliseconds. Google wants pieces of 20 to 40.
 const GOODBYE = /goodbye\W*$/i;
 /** After Relay said goodbye. A "thanks, bye" doesn't keep the call going. */
 const NOT_YET = /\b(?:wait|hold on|one more|actually|before you go)\b|\?/i;
@@ -54,7 +53,7 @@ export class LiveTalk {
   #nearlyOver = false;
   #done = false;
 
-  constructor(private send: (message: object) => void, private speaking: Speaking, now: number, private began: number, agreed: string, private save: (line: Said) => void) {
+  constructor(private send: (message: object) => void, private speaking: Speaking, now: number, private began: number, agreed: string, private save: (line: Said) => void, private rate = 8_000) {
     this.#theirs = agreed;
     this.#askedAt = this.#active = now;
     this.#endBy = began + LONGEST_MS;
@@ -91,14 +90,14 @@ export class LiveTalk {
     return null;
   }
 
-  /** The other person's sound, as 16-bit samples at 8,000 a second. Google takes phone sound as it is. */
+  /** The other person's sound, as 16-bit samples. Google takes phone sound as it is, at 8,000 a second. */
   listen(sound: Uint8Array) {
     this.#sound.push(sound);
     this.#size += sound.length;
-    if (this.#size < PIECE) return;
+    if (this.#size < this.rate * 0.08) return; // 40 milliseconds. Google wants pieces of 20 to 40.
     const all = new Uint8Array(this.#size);
     this.#sound.reduce((at, part) => { all.set(part, at); return at + part.length; }, 0);
-    this.send({ realtimeInput: { audio: { mimeType: "audio/pcm;rate=8000", data: toBase64(all) } } });
+    this.send({ realtimeInput: { audio: { mimeType: `audio/pcm;rate=${this.rate}`, data: toBase64(all) } } });
     this.#sound = [];
     this.#size = 0;
   }

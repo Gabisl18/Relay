@@ -16,6 +16,7 @@ Newest first. Each release is a Git tag.
 - Not online yet: when a call books something, add it to your calendar with one press.
 - Not online yet: Relay never again calls a number whose owner asked it to stop.
 - Not online yet: website calls recognize voicemail, hang up and return the credit.
+- Not online yet, and only for tests: try the live voice in a practice call, on your computer.
 - Not online yet, and only for tests: the live voice on website calls. It hears how people talk and stops when they interrupt.
 - Relay talks in shorter sentences on calls, one thought at a time.
 - Relay reacts to what people say before it goes on, also while it waits for a yes to written notes.

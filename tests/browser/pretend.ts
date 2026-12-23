@@ -19,6 +19,7 @@ const failed: Call = { ...planned, call_id: "failed", status: "failed", mode: "p
 const personal: Call = { ...planned, call_id: "personal", business_name: "Maya", purpose: "personal", stated_state: "FL" };
 export const calls: Call[] = [planned, personal, done, { ...planned, call_id: "talking", status: "calling", mode: "practice", transcript: said },
   { ...planned, call_id: "phone", status: "calling", mode: "real", transcript: said },
+  { ...planned, call_id: "live" },
   { ...planned, call_id: "nonumber", phone_number: null }, failed, booked,
   { ...planned, call_id: "later", business_name: "Dr. Kim", scheduled_at: "2027-01-04T15:00:00Z", scheduled_way: "phone" },
   { ...planned, call_id: "missed", business_name: "Bank", error: "This call didn't start at its time." }];

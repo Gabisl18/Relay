@@ -27,7 +27,7 @@ export async function saveLines(db: SupabaseClient, call: Record<string, any>, l
   const { transcript, finished } = addLines(call.transcript, lines);
   for (const line of lines as { speaker?: unknown; words?: unknown }[]) if (line?.speaker !== "Relay") await blockIfAsked(db, call, heardWords(line?.words));
   must(await db.from("calls").update({ transcript }).eq("call_id", call.call_id).eq("status", "calling"));
-  return { finished, words: finished ? NO_NOTES_GOODBYE : "" };
+  return { transcript, finished, words: finished ? NO_NOTES_GOODBYE : "" };
 }
 
 /** Stops unless this call is going on now, and Twilio didn't make it. */

@@ -28,6 +28,7 @@ book:
         - specs/011-live-voice-on-website-calls.md
         - specs/012-no-more-calls.md
         - specs/013-add-to-calendar.md
+        - specs/014-live-voice-in-practice.md
     - releases.md
 
 format:

@@ -5,17 +5,19 @@ import { Icon } from "@/components/Icon";
 import { Notice } from "@/components/Notice";
 import { Bubble } from "@/components/Transcript";
 import { canInterrupt, noticeSpeech, prepareInterrupting } from "@/lib/interrupt";
+import { canGoLive, type LiveCall, prepareLive } from "@/lib/live-call";
 import { canListen, canSpeak, HEARD_NOTHING, listen, prepareLine, speakLine, stopSpeaking, wakeVoice } from "@/lib/speech";
 import { callFunction, messageOf } from "@/lib/supabase";
 import { readTranscript } from "@/lib/transcript";
 
-type Phase = "dialing" | "waiting" | "speaking" | "listening" | "thinking" | "ending";
+type Phase = "dialing" | "waiting" | "speaking" | "listening" | "thinking" | "live" | "ending";
 const STATUS: Record<Phase, string> = {
   dialing: "",
   waiting: "It's your turn. You're the one who answered.",
   speaking: "Relay is talking…",
   listening: "Relay is listening. Answer as the person being called.",
   thinking: "Relay is thinking…",
+  live: "You're talking with the live voice. You can interrupt it.",
   ending: "The call ended. Relay is writing the summary…",
 };
 const PHONE_STATUS: Record<Phase, string> = {
@@ -24,14 +26,17 @@ const PHONE_STATUS: Record<Phase, string> = {
   waiting: "It's their turn to talk.",
   listening: "Relay is listening to them…",
 };
+const LIVE_STOPPED = "The live voice stopped, so the usual voice goes on.";
 const TRIES = 3; // How often Relay listens again when a real person stays quiet.
 
 // Calls started since the page was loaded. A browser speaks only after a click, so a reloaded page waits for one.
 const justStarted = new Set<string>();
+const mayGoLive = new Set<string>(); // The live voice is a test, so the server says who may use it.
 
 export async function startTalking(callId: string) {
   wakeVoice();
-  await callFunction("talk", { callId, action: "start" });
+  const started = await callFunction<{ mayGoLive?: boolean }>("talk", { callId, action: "start" });
+  if (started.mayGoLive) mayGoLive.add(callId);
   justStarted.add(callId);
 }
 
@@ -55,6 +60,11 @@ export function TalkCall({ callId, saved, phone, onEnded }: { callId: string; sa
   const stopListening = useRef<(() => void) | null>(null);
   const [interrupting, setInterrupting] = useState<"off" | "loading" | "on">("off");
   const mayInterrupt = useRef(false); // The same choice, for steps that started before it changed.
+  const [live, setLive] = useState<"off" | "loading" | "on">("off");
+  const liveCall = useRef<LiveCall | null>(null);
+  const wasLive = useRef(false); // Then the call may have more turns.
+  const left = useRef(false); // The user left the page.
+  const [liveSpeaking, setLiveSpeaking] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
   const lines = useMemo(() => {
     const all = readTranscript(transcript);
@@ -121,6 +131,51 @@ export function TalkCall({ callId, saved, phone, onEnded }: { callId: string; sa
     }
   }
 
+  async function chooseLive(wanted: boolean) {
+    liveCall.current?.close();
+    liveCall.current = null;
+    if (!wanted) return setLive("off");
+    setLive("loading");
+    setHint(null);
+    try {
+      liveCall.current = await prepareLive(callId);
+      if (left.current) return liveCall.current.close();
+      setLive("on");
+    } catch (problem) {
+      setLive("off");
+      setHint(problem instanceof DOMException ? "The live voice needs your microphone. Allow it for this site." : messageOf(problem));
+    }
+  }
+
+  /** The live voice takes over after the yes. If it stops working, the usual voice goes on. */
+  async function goLive(agreed: string) {
+    const mine = step.current;
+    try {
+      if (!liveCall.current?.ready()) liveCall.current = await prepareLive(callId);
+    } catch {
+      if (mine !== step.current) return;
+      setLive("off");
+      void answer(agreed);
+      return setHint(LIVE_STOPPED); // After answer(), which clears the last hint.
+    }
+    if (mine !== step.current) return liveCall.current.close();
+    wasLive.current = true;
+    setPhase("live");
+    liveCall.current.start(agreed, {
+      onLine: ({ speaker, words }) => setTranscript((all) => `${all}\n${speaker}: ${words.replace(/\s+/g, " ")}`),
+      onSpeaking: setLiveSpeaking,
+      onEnd: (result) => {
+        liveCall.current = null;
+        if (mine !== step.current) return;
+        if (typeof result === "string") return void end(); // After an objection the server has erased what they said.
+        setLive("off");
+        if (result.unanswered) void answer(result.unanswered);
+        else hear();
+        setHint(LIVE_STOPPED);
+      },
+    });
+  }
+
   async function answer(words: string) {
     if (!words.trim()) return;
     wakeVoice();
@@ -130,13 +185,14 @@ export function TalkCall({ callId, saved, phone, onEnded }: { callId: string; sa
     setError(null);
     setDraft(words);
     try {
-      const reply = await callFunction<{ transcript: string; words?: string; finished: boolean }>("talk", { callId, action: "say", words });
+      const reply = await callFunction<{ transcript: string; words?: string; finished: boolean }>("talk", { callId, action: "say", words, ...(live === "on" || wasLive.current ? { live: true } : {}) });
       if (mine !== step.current) return;
       const more = reply.words && reply.words !== readTranscript(reply.transcript).at(-1)?.words ? reply.words : null;
       setTranscript(reply.transcript);
       setReaction(more);
       setDraft("");
       setOver(reply.finished);
+      if (reply.words === "" && !reply.finished) return void goLive(words);
       talk(reply.transcript, reply.finished, more);
     } catch (problem) {
       if (mine !== step.current) return;
@@ -161,6 +217,8 @@ export function TalkCall({ callId, saved, phone, onEnded }: { callId: string; sa
     setPhase("ending");
     setError(null);
     try {
+      await liveCall.current?.stop();
+      liveCall.current = null;
       await callFunction("talk", { callId, action: "end" });
       await onEnded();
     } catch (problem) {
@@ -172,8 +230,9 @@ export function TalkCall({ callId, saved, phone, onEnded }: { callId: string; sa
 
   useEffect(() => {
     setMic(canListen());
+    left.current = false;
     if (!phone && justStarted.has(callId)) talk(saved, false);
-    return () => { next(); };
+    return () => { left.current = true; next(); liveCall.current?.close(); };
     // Runs once, when the call opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -184,7 +243,7 @@ export function TalkCall({ callId, saved, phone, onEnded }: { callId: string; sa
   return (
     <section className="on-dark overflow-hidden rounded-3xl bg-pine-dark text-white">
       <div className="flex items-center gap-4 border-b border-white/15 px-5 py-5 sm:px-7">
-        <span className={`wave ${phase === "speaking" || phase === "listening" ? "on" : ""} ${phase === "listening" ? "text-sun" : "text-white"}`} aria-hidden="true"><i /><i /><i /><i /><i /></span>
+        <span className={`wave ${phase === "speaking" || phase === "listening" || phase === "live" ? "on" : ""} ${phase === "listening" || (phase === "live" && !liveSpeaking) ? "text-sun" : "text-white"}`} aria-hidden="true"><i /><i /><i /><i /><i /></span>
         <p role="status" className="text-lg font-semibold">{over && phase === "waiting" ? "The call is over. Choose End call to get the summary." : (phone ? PHONE_STATUS : STATUS)[phase]}</p>
       </div>
       {phase === "dialing" && (
@@ -208,7 +267,7 @@ export function TalkCall({ callId, saved, phone, onEnded }: { callId: string; sa
       <div ref={bottom} hidden={phase === "dialing"} className="space-y-3 border-t border-white/15 px-5 py-5 sm:px-7">
         {hint && <p className="text-sm text-white/85">{hint}</p>}
         {error && <div className="rounded-lg bg-white"><Notice>{error}</Notice></div>}
-        {!over && phase !== "ending" && (
+        {!over && phase !== "ending" && phase !== "live" && (
           <form className="flex items-end gap-2" onSubmit={(event) => { event.preventDefault(); void answer(draft); }}>
             <input aria-label="What the other person says" className="field !mt-0 flex-1 text-ink" maxLength={1000} value={draft} disabled={busy}
               placeholder={mic ? "Speak, or type here" : "Type your answer"}
@@ -221,11 +280,18 @@ export function TalkCall({ callId, saved, phone, onEnded }: { callId: string; sa
           {!over && phase === "speaking" && <button className="btn-dark" onClick={hear}>Skip to my turn</button>}
           {phase !== "ending" && <button className="btn-dark" disabled={busy} onClick={() => void end()}>End call</button>}
         </div>
-        {!over && mic && !phone && phase !== "ending" && canInterrupt() && (
+        {!over && mic && !phone && phase !== "ending" && phase !== "live" && live === "off" && canInterrupt() && (
           <label className="flex w-fit items-center gap-3 text-sm text-white/85">
             <input type="checkbox" className="size-5 accent-white" checked={interrupting !== "off"} disabled={interrupting === "loading"}
               onChange={(event) => void chooseInterrupting(event.target.checked)} />
             {interrupting === "loading" ? "Getting ready…" : "Let me interrupt Relay by talking. Works best with headphones."}
+          </label>
+        )}
+        {!over && !phone && phase !== "ending" && phase !== "live" && lines.length < 2 && mayGoLive.has(callId) && canGoLive() && (
+          <label className="flex max-w-xl items-start gap-3 text-sm text-white/85">
+            <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-white" checked={live !== "off"} disabled={live === "loading"}
+              onChange={(event) => void chooseLive(event.target.checked)} />
+            {live === "loading" ? "Getting ready…" : "Try the live voice after I say yes. Google hears my microphone, and people there may listen, so I won't say anything private. Works best with headphones."}
           </label>
         )}
       </div>
