@@ -23,6 +23,7 @@ Newest first. Each release is a Git tag.
 - Prepared, not in a store yet: apps for the App Store and Google Play, with reminders and sharing. They call through Relay, like the website.
 - Share a finished call's result from the website, where the browser can.
 - Settings, a privacy page and terms. People agree before their words go to an AI, can report what Relay said, and can delete their account.
+- When Google's AI is slow during a call, a second model answers instead.
 - Call again with one press after a call that failed, a practice call or a real one.
 - A notice on your computer when a call ends.
 - Calls can go on for 40 turns instead of 9 once Twilio is upgraded, with no setting to change.

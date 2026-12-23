@@ -110,6 +110,17 @@ test("a slow or failed AI answer is asked for again, and the first answer wins",
   await expect(quickest(async () => { throw new Error("busy"); }, 20)).rejects.toThrow();
 });
 
+test("when Google's AI is busy on a call, another model answers", async () => {
+  const asked: string[] = [];
+  const busy = (async (url: string) => {
+    asked.push(url.match(/models\/([^:]+)/)![1]);
+    if (asked.length === 1) return new Response("busy", { status: 503 });
+    return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({ words: "Tuesday works.", finished: false, notes: "unclear" }) }] } }] });
+  }) as unknown as typeof fetch;
+  expect((await nextWords({ gemini: "k" }, "Book a table", "Relay: Hi", false, busy)).words).toBe("Tuesday works.");
+  expect(asked).toEqual(["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"]);
+});
+
 test("calls through Twilio use the Google voice closest to the chosen one", () => {
   expect(phoneVoice(null)).toBe(PHONE_VOICE);
   expect(phoneVoice("Easton")).toBe("Google.en-US-Chirp3-HD-Puck");

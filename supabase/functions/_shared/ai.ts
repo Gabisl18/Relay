@@ -249,16 +249,20 @@ Your instructions for this call:`;
 /** Added while Relay waits for a yes to notes. Code adds the question itself, so it's never left out or asked twice. */
 const NOT_YET = `They haven't agreed to written notes yet, so don't start on your task. Only react to what they just said, in one short sentence: say hi back, tell them who you are or why you're calling, or explain that the notes are only a written summary, not a recording. Don't ask anything. A question about notes is added after your words.`;
 const LONGEST_MS = 3_500;
-const SLOW_MS = 1_300;
+const SLOW_MS = 1_000;
+
+/** Another Google model for the second try. When a model is busy, asking the same one again is often slow too. */
+const otherModel = (keys: AiKeys): AiKeys =>
+  ({ ...keys, geminiModel: keys.geminiModel === "gemini-3.5-flash-lite" ? "gemini-3.1-flash-lite" : "gemini-3.5-flash-lite" });
 
 /** Some AI answers take much longer than others. When one is slow or fails, this asks again and uses the first answer. */
-export async function quickest<T>(ask: (timeoutMs: number) => Promise<T>, slowMs = SLOW_MS): Promise<T> {
-  const first = ask(LONGEST_MS);
+export async function quickest<T>(ask: (timeoutMs: number, again: boolean) => Promise<T>, slowMs = SLOW_MS): Promise<T> {
+  const first = ask(LONGEST_MS, false);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const slow = new Promise<"slow">((done) => { timer = setTimeout(done, slowMs, "slow"); });
   const state = await Promise.race([first.then(() => "done", () => "failed"), slow]);
   clearTimeout(timer);
-  return state === "done" ? first : Promise.any([first, ask(LONGEST_MS - slowMs)]);
+  return state === "done" ? first : Promise.any([first, ask(LONGEST_MS - slowMs, true)]);
 }
 
 /** Relay's next words on a real call. A slow or failed AI answer never leaves the other person in silence. */
@@ -271,8 +275,8 @@ export async function nextWords(
 ): Promise<{ words: string; finished: boolean; notes: "yes" | "no" | "unclear" }> {
   const goodbye = (words: string) => (saidGoodbye(words) ? words : `${words} Goodbye.`);
   try {
-    const result = await quickest((timeoutMs) => askForJson(
-      keys,
+    const result = await quickest((timeoutMs, again) => askForJson(
+      again ? otherModel(keys) : keys,
       `${CALL_PROMPT}\n${instructions}`,
       `The call so far:\n${transcript}\n${last ? "This is your last turn. Wrap up, thank them and say goodbye." : "What do you say next?"}`,
       schema({ words: text, finished: { type: "boolean" }, notes: { type: "string", enum: ["yes", "no", "unclear"] } }),
