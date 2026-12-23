@@ -9,7 +9,7 @@ const val SITE = "https://relay-chi-roan.vercel.app"
 private const val PHONE_CALL = "https://udzebhsqiopopidjughc.supabase.co/functions/v1/phone-call"
 
 /** The website's plan for one call. */
-class Plan(val callId: String, val key: String, val name: String, val number: String, val words: String, val accountId: String, val accountName: String)
+class Plan(val callId: String, val key: String, val name: String, val number: String, val intro: String, val words: String, val accountId: String, val accountName: String)
 
 class Reply(val words: String, val finished: Boolean)
 
@@ -19,15 +19,16 @@ class RelayServer(private val callId: String, private val key: String) {
         val plan = ask("open")
         val account = plan.getJSONObject("account")
         val number = usNumber(plan.getString("number")) ?: throw IOException("Relay can only call normal US numbers.")
-        return Plan(callId, key, plan.getString("name"), number, plan.getString("words"), account.getString("id"), account.getString("name"))
+        return Plan(callId, key, plan.getString("name"), number, plan.optString("intro").ifEmpty { plan.getString("words") }, plan.getString("words"), account.getString("id"), account.getString("name"))
     }
 
     fun say(words: String) = ask("say", words).let { Reply(it.getString("words"), it.getBoolean("finished")) }
 
-    fun end() { ask("end") }
+    /** The reason explains a call where nobody talked. */
+    fun end(reason: String? = null) { ask("end", reason = reason) }
 
-    private fun ask(action: String, words: String? = null): JSONObject {
-        val (status, text) = post(JSONObject().put("callId", callId).put("key", key).put("action", action).put("words", words))
+    private fun ask(action: String, words: String? = null, reason: String? = null): JSONObject {
+        val (status, text) = post(JSONObject().put("callId", callId).put("key", key).put("action", action).put("words", words).put("reason", reason))
         val reply = runCatching { JSONObject(text) }.getOrDefault(JSONObject())
         if (status != 200) throw IOException(reply.optString("error").ifEmpty { "Relay didn't answer (code $status)." })
         return reply

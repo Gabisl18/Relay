@@ -13,7 +13,10 @@ class ConversationTest {
         override fun say(words: String) { said += words }
         override fun hear(): String? = if (heard.isEmpty()) null else heard.removeAt(0)
     }
-    private val opening = "Hi, I'm an AI assistant."
+    private val intro = "Hi, I'm an AI assistant."
+    private val opening = "$intro Is it OK if I take notes?"
+
+    private fun converse(line: Line, opening: String, ask: (String) -> Reply) = converse(line, intro, opening, ask)
 
     @Test fun `it opens as an AI, answers, and stops after goodbye`() {
         val line = PretendLine(Answer.PERSON, "Yes, that's fine", "Seven works", "never heard")
@@ -30,6 +33,26 @@ class ConversationTest {
         assertTrue(line.said.isEmpty())
     }
 
+    @Test fun `a phone that asks who is calling gets an honest answer, then the person hears the whole opening`() {
+        val line = PretendLine(Answer.SCREENING, "Thanks, stay on the line", "", "Hello?", "Yes")
+        assertEquals(OVER, converse(line, opening) { Reply("Goodbye.", true) })
+        assertEquals(listOf(intro, opening, "Goodbye."), line.said)
+    }
+
+    @Test fun `after screening, voicemail or nobody ends the call without a message`() {
+        val voicemail = PretendLine(Answer.SCREENING, "Sam is not available, please leave a message")
+        assertEquals(VOICEMAIL, converse(voicemail, opening) { error("not asked") })
+        assertEquals(listOf(intro), voicemail.said)
+        assertEquals(SCREENED, converse(PretendLine(Answer.SCREENING, "", "", "", "", "", ""), opening) { error("not asked") })
+        assertEquals(SCREENED, converse(PretendLine(Answer.SCREENING, null), opening) { error("not asked") })
+        val again = PretendLine(Answer.SCREENING, "Say your name", "Say your name", "Say your name")
+        assertEquals(SCREENED, converse(again, opening) { error("not asked") })
+        assertEquals(listOf(intro, intro, intro), again.said)
+    }
+
+    @Test fun `a voicemail greeting that starts slowly is noticed later`() =
+        assertEquals(VOICEMAIL, converse(PretendLine(Answer.PERSON, "Leave a message after the tone"), opening) { error("not asked") })
+
     @Test fun `it asks once when nobody talks, then says goodbye`() {
         val line = PretendLine(Answer.PERSON, "", "")
         converse(line, opening) { error("not asked") }
@@ -41,7 +64,7 @@ class ConversationTest {
         assertEquals(OVER, converse(PretendLine(Answer.PERSON, null), opening) { error("not asked") })
         assertEquals(OVER, converse(PretendLine(null), opening) { error("not asked") })
         val line = PretendLine(Answer.PERSON, "Hello")
-        assertTrue(converse(line, opening) { throw IOException("offline") }.contains("offline"))
+        assertTrue(converse(line, opening) { throw IOException("offline") }.message.contains("offline"))
         assertTrue(line.said.last().endsWith("Goodbye."))
     }
 }

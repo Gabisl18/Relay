@@ -29,21 +29,21 @@ class VoiceTest {
     }
 
     /** Plays pairs of loudness and milliseconds until the check decides. */
-    private fun answer(vararg parts: Pair<Int, Int>): Answer? {
+    private fun answer(vararg parts: Pair<Int, Int>): AnswerCheck.First? {
         val check = AnswerCheck()
         for ((loudness, time) in parts) repeat(time / 20) { check.add(loudness)?.let { return it } }
         return null
     }
 
-    @Test fun `a short hello, or silence, is a person`() {
-        assertEquals(Answer.PERSON, answer(50 to 400, 4000 to 600, 50 to 1500))
-        assertEquals(Answer.PERSON, answer(4000 to 500, 50 to 400, 4000 to 900, 50 to 1500))
-        assertEquals(Answer.PERSON, answer(50 to 5000))
+    @Test fun `a hello, or silence, is short`() {
+        assertEquals(AnswerCheck.First.SHORT, answer(50 to 400, 4000 to 600, 50 to 1500))
+        assertEquals(AnswerCheck.First.SHORT, answer(4000 to 500, 50 to 400, 4000 to 900, 50 to 1500))
+        assertEquals(AnswerCheck.First.SHORT, answer(50 to 5000))
     }
 
-    @Test fun `a long greeting is voicemail, even with short breaks`() {
-        assertEquals(Answer.VOICEMAIL, answer(50 to 500, 8000 to 6000))
-        assertEquals(Answer.VOICEMAIL, answer(8000 to 1500, 50 to 600, 8000 to 3000))
+    @Test fun `a greeting is long, even with short breaks`() {
+        assertEquals(AnswerCheck.First.LONG, answer(50 to 500, 8000 to 6000))
+        assertEquals(AnswerCheck.First.LONG, answer(8000 to 1500, 50 to 600, 8000 to 3000))
     }
 
     @Test fun `it waits while someone is still talking`() = assertNull(answer(4000 to 2000, 50 to 500))

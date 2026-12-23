@@ -14,7 +14,7 @@ import java.util.concurrent.LinkedBlockingQueue
 import kotlin.concurrent.thread
 
 /**
- * Developers only: a whole conversation without a call. A pretend person talks in the phone's voice, made quiet and
+ * Developers only: whole conversations without a call. A pretend person or machine talks in the phone's voice, made quiet and
  * dull like a real phone line. Start it with: adb shell am start -n com.relay.phone/.PretendCall
  */
 class PretendCall : Activity() {
@@ -30,10 +30,23 @@ class PretendCall : Activity() {
         }
     }
 
+    private class Story(val name: String, val lines: List<String>, vararg val replies: String)
+    private val stories = listOf(
+        Story("person", listOf("Hello?", "Yes, that's fine.", "We are full at seven, but I have seven thirty.", "Yes, the name is on the list. See you Friday."),
+            "I would like a table for four on Friday at seven.", "Seven thirty works. Can you put it under Dana?", "Thank you. Goodbye."),
+        Story("business", listOf("Thank you for calling Luna Trattoria. This is Maya speaking. How can I help you?", "Sure, go ahead."), "Thank you. Goodbye."),
+        Story("voicemail", listOf("Hi, you have reached Sam. I can't come to the phone right now. Please leave a message after the tone.")),
+        Story("screening", listOf("Hi. If you record your name and reason for calling, I'll see if this person is available.", "Thanks. Please stay on the line.", "Hello?", "Yes, that's OK."), "Thank you. Goodbye."),
+    )
+
     private fun talk() {
         val phone = PhoneVoice(this)
-        val person = listOf("Hello?", "Yes, that's fine.", "We are full at seven, but I have seven thirty.", "Yes, the name is on the list. See you Friday.")
-        val sounds = person.map { onPhoneLine(phone.make(it)) }
+        for (story in stories) { note("=== ${story.name}"); tell(phone, story) }
+        phone.close()
+    }
+
+    private fun tell(phone: PhoneVoice, story: Story) {
+        val sounds = story.lines.map { onPhoneLine(phone.make(it)) }
         note("the person's loudest sound: ${sounds.map { loudness(it) }}")
         val turns = LinkedBlockingQueue<ByteArray>().apply { add(sounds[0]) }
         val (theirs, mine) = ParcelFileDescriptor.createPipe()
@@ -63,18 +76,21 @@ class PretendCall : Activity() {
                         while (line.left() > 0) send(out, onPhoneLine(silence(20)))
                         send(out, onPhoneLine(silence(700)))
                         if (sound != null) { send(out, sound); stopped = SystemClock.elapsedRealtime() }
+                        // The person picks up some seconds after the phone said to wait.
+                        if (sound != null && story.name == "screening" && count == 2) { send(out, onPhoneLine(silence(4000))); turns.add(sounds[count++]) }
                     }
                 }
             }
         }
-        val replies = ArrayDeque(listOf("I would like a table for four on Friday at seven.", "Seven thirty works. Can you put it under Dana?", "Thank you. Goodbye."))
-        val result = converse(PhoneLine(line, theirs, phone, "Hi, I'm an AI assistant. This is a test.") {}, "Hi, I'm an AI assistant. This is a test.") { heard ->
+        val replies = ArrayDeque(story.replies.toList())
+        val intro = "Hi, I'm an AI assistant. This is a test."
+        val opening = "$intro Is it OK if I take notes?"
+        val result = converse(PhoneLine(line, theirs, phone, listOf(intro, opening)) {}, intro, opening) { heard ->
             note("understood: $heard")
             Reply(replies.removeFirst(), replies.isEmpty())
         }
         over = true
-        phone.close()
-        note("result: $result")
+        note("result: ${result.message}")
     }
 
     private fun send(out: OutputStream, sound: ByteArray) {

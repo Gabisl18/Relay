@@ -40,11 +40,12 @@ class CallService : Service() {
     private fun call(plan: Plan): String {
         val server = RelayServer(plan.callId, plan.key)
         var phone: PhoneVoice? = null
+        var reason: String? = null
         try {
             status = "Getting ready…"
             val helper = Helper.connect(this).also { sound = it }
             phone = PhoneVoice(this)
-            val line = PhoneLine(helper, helper.start(otherMethod), phone, plan.words) { status = it }
+            val line = PhoneLine(helper, helper.start(otherMethod), phone, listOf(plan.intro, plan.words)) { status = it }
             getSystemService(TelecomManager::class.java).placeCall(Uri.fromParts("tel", plan.number, null), Bundle())
             status = "Calling ${plan.name}…"
             while (true) {
@@ -53,14 +54,15 @@ class CallService : Service() {
                 if (step == "ended") return problem.ifEmpty { "Nobody answered." }
                 SystemClock.sleep(150)
             }
-            val result = converse(line, plan.words, server::say)
-            return helper.status()[1].ifEmpty { result }
+            val result = converse(line, plan.intro, plan.words, server::say)
+            reason = result.reason
+            return helper.status()[1].ifEmpty { result.message }
         } finally {
             runCatching { sound?.hangUp() }
             phone?.close()
             status = "Relay is writing the summary…"
             // The website shows the summary, or returns the credit if nobody talked.
-            runCatching { server.end() }.onFailure { Log.w(TAG, "the website wasn't told that the call ended: ${it.message}") }
+            runCatching { server.end(reason) }.onFailure { Log.w(TAG, "the website wasn't told that the call ended: ${it.message}") }
         }
     }
 

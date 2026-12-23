@@ -59,31 +59,28 @@ private fun changeRate(from: ShortArray, rate: Int): ShortArray {
     }
 }
 
-enum class Answer { PERSON, VOICEMAIL }
-
 /** The loudness that counts as talking. */
 const val TALKING = 500
 
-/**
- * Tells a person from voicemail by how long they talk first. A person says "Hello?" and waits.
- * A voicemail greeting keeps going. It can be wrong when a greeting is very short.
- */
+/** Notices whether the first words are short, like "Hello?", or long, like a voicemail greeting. */
 class AnswerCheck {
+    enum class First { SHORT, LONG }
+
     private var total = 0
     private var firstWord = -1
     private var lastWord = 0
 
     /** Add 20 milliseconds of sound at a time. Returns null until it knows. */
-    fun add(loudness: Int): Answer? {
+    fun add(loudness: Int): First? {
         total += 20
         if (loudness > TALKING) {
             if (firstWord < 0) firstWord = total
             lastWord = total
         }
         return when {
-            firstWord < 0 -> if (total >= 4_000) Answer.PERSON else null // Silence: maybe they wait for the caller.
-            lastWord - firstWord > 3_000 -> Answer.VOICEMAIL
-            total - lastWord >= 1_000 -> Answer.PERSON
+            firstWord < 0 -> if (total >= 4_000) First.SHORT else null // Silence: maybe they wait for the caller.
+            lastWord - firstWord > 3_000 -> First.LONG
+            total - lastWord >= 1_000 -> First.SHORT
             else -> null
         }
     }

@@ -4,7 +4,7 @@ An Android app that makes Relay's calls through your own SIM, without a phone co
 
 ## What you need
 
-- An Android phone with Android 14 or newer. The method was reported to work on a Pixel 11 Pro. On a Pixel 11, calling and speaking into the line worked. We haven't finished a conversation with a person yet.
+- An Android phone with Android 14 or newer. The method was reported to work on a Pixel 11 Pro. On a Pixel 11, calling and speaking into the line worked. A first short conversation with a person worked too.
 - [Android Studio](https://developer.android.com/studio), to put the app on the phone.
 - [Shizuku](https://shizuku.rikka.app/), which gives the app the extra permission for call sound. Start it again after each phone restart.
 
@@ -21,13 +21,14 @@ If the build says "Unable to establish loopback connection" on Windows, set `JAV
 
 To run the tests: `./gradlew testDebugUnitTest`.
 
-To hear how the phone copes with a whole conversation, without calling anyone, run `adb shell am start -n com.relay.phone/.PretendCall` and read the log with `adb logcat -s RelayPretend`. A made-up person answers in the quality of a phone line.
+To hear how the phone copes with a whole conversation, without calling anyone, run `adb shell am start -n com.relay.phone/.PretendCall` and read the log with `adb logcat -s RelayPretend`. It plays a person, a business, a voicemail greeting and call screening, all in the quality of a phone line.
 
 ## How it works
 
 - `MainActivity.kt`: the screen. It takes a call from the website, checks the phone and starts the call.
 - `CallService.kt`: runs one call from start to end.
 - `Conversation.kt`: whose turn it is, and when to stop.
+- `Greeting.kt`: tells voicemail, call screening and people apart by their words.
 - `PhoneLine.kt`: turns the call's sound into turns. `PhoneVoice.kt` turns speech into text and text into speech, on the phone.
 - `RelayServer.kt`: asks Relay online what to say next. The AI and the rules are there, not in the app.
 - `CallSound.kt`: the helper. Shizuku runs it with developer permissions, and `Helper.kt` connects to it. It waits for the answer, passes sound both ways and hangs up.

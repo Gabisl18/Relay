@@ -10,35 +10,62 @@ interface Line {
     fun hear(): String?
 }
 
-const val OVER = "The call is over."
-const val VOICEMAIL = "Voicemail answered, so Relay hung up without leaving a message."
+/** How a call ended: what the app shows, and the reason for the website if nobody talked. */
+data class End(val message: String, val reason: String? = null)
 
-/** One whole call. The opening says it's an AI, and always comes first. Returns what to show the user. */
-fun converse(line: Line, opening: String, ask: (String) -> Reply): String {
-    when (line.whoAnswered()) {
-        null -> return OVER
-        Answer.VOICEMAIL -> return VOICEMAIL
-        Answer.PERSON -> line.say(opening)
-    }
+val OVER = End("The call is over.")
+val VOICEMAIL = End("Voicemail answered, so Relay hung up without leaving a message.", "voicemail")
+val SCREENED = End("Their phone asked who was calling. Relay told it, but nobody picked up.", "screening")
+
+/**
+ * One whole call. The intro says it's an AI and why it calls. The opening is the intro plus the question about notes,
+ * and a person always hears it first.
+ */
+fun converse(line: Line, intro: String, opening: String, ask: (String) -> Reply): End {
+    var answer = line.whoAnswered() ?: return OVER
+    if (answer == Answer.SCREENING) answer = answerScreening(line, intro) ?: return SCREENED
+    if (answer == Answer.VOICEMAIL) return VOICEMAIL
+    if (answer == Answer.SCREENING) return SCREENED
+    line.say(opening)
     var silences = 0
+    var talked = false
     while (true) {
         val heard = line.hear() ?: return OVER
         if (heard.isEmpty()) {
             if (++silences > 1) {
                 line.say("I can't hear anyone, so I'll hang up now. Goodbye.")
-                return "The other person stopped answering, so Relay hung up."
+                return End("The other person stopped answering, so Relay hung up.")
             }
             line.say("Sorry, I didn't hear you. Are you still there?")
             continue
         }
         silences = 0
+        if (!talked && surelyVoicemail(heard)) return VOICEMAIL // A greeting that started slowly.
+        talked = true
         val reply = try {
             ask(heard)
         } catch (e: java.io.IOException) {
             line.say("Sorry, something went wrong on my side. Goodbye.")
-            return "Relay lost its connection: ${e.message}"
+            return End("Relay lost its connection: ${e.message}")
         }
         line.say(reply.words)
         if (reply.finished) return OVER
+    }
+}
+
+/** Tells the phone who is calling and why, then waits for a person. Null when the call ended first. */
+private fun answerScreening(line: Line, intro: String): Answer? {
+    line.say(intro)
+    var asked = 1
+    var silences = 0
+    while (true) {
+        val heard = line.hear() ?: return null
+        val kind = kindOf(heard)
+        when {
+            heard.isEmpty() -> if (++silences >= 6) return Answer.SCREENING
+            kind == Answer.VOICEMAIL -> return kind
+            kind == Answer.SCREENING -> if (++asked > 3) return kind else line.say(intro)
+            !saysWait(heard) -> return Answer.PERSON
+        }
     }
 }

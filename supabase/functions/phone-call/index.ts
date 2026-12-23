@@ -4,6 +4,11 @@ import { linesOf, numberToCall, UserError } from "../_shared/rules.ts";
 import { endCall, must, serveApp } from "../_shared/server.ts";
 import { mustBeLive, sayOnCall } from "../_shared/talking.ts";
 
+// Why a call ended when nobody talked. The app sends the name, and the words are ours.
+const ENDINGS = new Map([
+  ["voicemail", "Voicemail answered, so Relay hung up without a message. If you know this person, ask them to save your number, because many phones send unknown callers to voicemail."],
+  ["screening", "Their phone asked who was calling. Relay said it's an AI calling for you, but nobody picked up."],
+]);
 const lastWords = (transcript: string) => linesOf(transcript, "Relay").at(-1)!.slice("Relay: ".length);
 
 serveApp(async ({ call, db, body }) => {
@@ -14,7 +19,7 @@ serveApp(async ({ call, db, body }) => {
     if (call.transcript.includes("\n")) throw new UserError("This call has already started.", 409);
     const owner = must(await db.from("profiles").select("full_name").eq("user_id", call.user_id).single());
     return {
-      name: call.business_name, number: numberToCall(call.phone_number), words: lastWords(call.transcript),
+      name: call.business_name, number: numberToCall(call.phone_number), intro: call.opening_line, words: lastWords(call.transcript),
       account: { id: call.user_id, name: owner!.full_name }, // The app asks before a new account may use the phone.
     };
   }
@@ -22,6 +27,6 @@ serveApp(async ({ call, db, body }) => {
     const { transcript, finished } = await sayOnCall(db, call, body.words);
     return { words: lastWords(transcript), finished };
   }
-  if (body.action === "end") return { result: await endCall(db, call, "Nobody answered.") };
+  if (body.action === "end") return { result: await endCall(db, call, ENDINGS.get(String(body.reason)) ?? "Nobody answered.") };
   throw new UserError("Choose open, say or end.");
 });

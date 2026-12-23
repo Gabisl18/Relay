@@ -10,7 +10,9 @@ Relay calls any number from the user's own phone and number, with one button and
 
 - The user opens Relay's website on the phone and plans a call in the chat. **Call … now** opens the app, which calls right away.
 - The first call from each Relay account needs a yes in the app. After that, one press is enough.
-- Relay waits for a hello. If voicemail answers, it hangs up without a message. Otherwise it holds the conversation and hangs up.
+- Relay waits for a hello, holds the conversation and hangs up.
+- If voicemail answers, Relay hangs up without a message, and the website explains it.
+- If the phone's call screening asks who is calling, Relay says it's an AI, for whom it calls and why. Then it waits up to about a minute for the person. When they pick up, they hear the whole opening.
 - The website shows the conversation, then the summary.
 - **Check this phone** tests everything except a real call.
 
@@ -27,7 +29,8 @@ Relay calls any number from the user's own phone and number, with one button and
 - On a Pixel 11 with Android 17, the app places calls through the SIM and sends its voice into the line.
 - On the same phone, a pretend conversation in phone quality works from the hello to the goodbye, with pauses of about 1 to 2 seconds before the AI's own thinking time.
 - The phone's speech recognition stops early after a long pause, so the app makes the sound louder and the pauses shorter first.
-- Not proven yet: hearing the other person well enough, and a whole conversation with a person.
+- On December 22, 2026, it finished a first short conversation with a person, started from the website.
+- Not proven yet: long calls, noisy places and call screening on a real call.
 - Google Play won't accept an app that works this way. A version for many people still needs a phone company.
 
 ## How to check it
@@ -35,5 +38,6 @@ Relay calls any number from the user's own phone and number, with one button and
 - **Check this phone** says the phone is ready.
 - A person who says hello can finish a short call with Relay, and the summary appears on the website.
 - Voicemail gets no message, and the credit comes back.
+- A long greeting from a business doesn't count as voicemail. The app decides by the words, on the phone, and saves none of them.
 - 911, short numbers and numbers with a missing digit are refused.
 - A link from another account doesn't call without a yes in the app.
