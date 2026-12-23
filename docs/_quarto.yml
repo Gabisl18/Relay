@@ -34,6 +34,8 @@ book:
         - specs/017-store-apps.md
         - specs/018-call-again.md
         - specs/019-talk-and-contacts.md
+        - specs/020-elevenlabs-voices.md
+        - specs/021-chat-first-look.md
     - releases.md
     - going-back.md
 
