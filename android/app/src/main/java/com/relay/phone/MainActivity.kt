@@ -25,6 +25,9 @@ import rikka.shizuku.Shizuku
 /** The human voice chosen in the app. Empty means the phone's own voice, and null means the voice from the website. */
 fun chosenSpeaker(context: Context): String? = context.getSharedPreferences("relay", Context.MODE_PRIVATE).getString("speaker", null)
 
+/** Being tested: Google's live voice hears the call after a yes to notes, and answers by itself. */
+fun usesLiveVoice(context: Context) = context.getSharedPreferences("relay", Context.MODE_PRIVATE).getBoolean("live", false)
+
 /** The website opens this screen with one planned call. It checks the phone, then starts the call. */
 class MainActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
@@ -259,6 +262,11 @@ class MainActivity : Activity() {
         button("Choose Relay's voice") { if (!CallService.busy) chooseVoice() }
         hangUp = button("Hang up") { CallService.hangUp() }.apply { visibility = View.GONE }
         soundCheck = add(CheckBox(this).apply { text = "Make the next call a sound check, if people can't hear Relay. It says up to four numbers, and you choose the one they heard." })
+        add(CheckBox(this).apply {
+            text = "Test: Google's live voice. After the other person agrees to notes, Google hears the call and answers. In its free version people at Google may listen, so only call someone who knows about this test."
+            isChecked = usesLiveVoice(context)
+            setOnCheckedChangeListener { _, on -> settings.edit().putBoolean("live", on).apply() }
+        })
         message = text("Press Check this phone before your first call. It doesn't call anyone.", 17f)
         message.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
 

@@ -17,6 +17,8 @@ interface Line {
     fun say(words: String, canInterrupt: Boolean = false, finish: Boolean = false): Boolean
     /** What the other person said, "" when they said nothing, or null when the call ended. */
     fun hear(): String?
+    /** After they agreed to notes with these words, the live voice talks until the call ends. Null when there is none. */
+    fun live(agreed: String): LiveEnd? = null
     /** Changes how the sound reaches the call. False when the phone refuses, or the call ended. */
     fun use(way: Way): Boolean = false
 }
@@ -27,6 +29,7 @@ data class End(val message: String, val reason: String? = null)
 val OVER = End("The call is over.")
 val VOICEMAIL = End("Voicemail answered, so Relay hung up without leaving a message.", "voicemail")
 val STOPPED = End("They asked Relay to stop, so it apologized and hung up.", "stopped")
+val NO_NOTES = End("They didn't want notes, so Relay kept none and hung up.")
 val SCREENED = End("Their phone asked who was calling. Relay told it, but nobody picked up.", "screening")
 
 /**
@@ -37,8 +40,11 @@ fun converse(line: Line, intro: String, opening: String, ask: (String) -> Reply)
     sayOpening(line, Opening(intro, opening))?.let { return it }
     var silences = 0
     var talked = false
+    var liveTried = false
+    var unanswered = "" // The live voice stopped before it answered these words.
     while (true) {
-        val heard = line.hear() ?: return OVER
+        val heard = unanswered.ifEmpty { line.hear() ?: return OVER }
+        unanswered = ""
         if (heard.isEmpty()) {
             if (++silences > 1) {
                 line.say("I can't hear anyone, so I'll hang up now. Goodbye.")
@@ -56,8 +62,16 @@ fun converse(line: Line, intro: String, opening: String, ask: (String) -> Reply)
             line.say("Sorry, something went wrong on my side. Goodbye.")
             return End("Relay lost its connection: ${e.message}")
         }
-        line.say(reply.words, canInterrupt = !reply.finished)
+        if (reply.words.isNotEmpty()) line.say(reply.words, canInterrupt = !reply.finished)
         if (reply.finished) return OVER
+        if (reply.agreed && !liveTried) {
+            liveTried = true
+            when (val result = line.live(heard)) {
+                is LiveEnd.Over -> return result.end
+                is LiveEnd.Failed -> unanswered = result.unanswered
+                null -> if (reply.words.isEmpty()) unanswered = heard
+            }
+        }
     }
 }
 

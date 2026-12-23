@@ -6,7 +6,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ConversationTest {
-    private class PretendLine(val answer: Answer?, vararg heard: String?, val refused: Set<Way> = emptySet(), var cuts: Int = 0, val early: Boolean = false) : Line {
+    private class PretendLine(val answer: Answer?, vararg heard: String?, val refused: Set<Way> = emptySet(), var cuts: Int = 0, val early: Boolean = false, val liveEnd: LiveEnd? = null) : Line {
+        val live = mutableListOf<String>()
+        override fun live(agreed: String) = liveEnd.also { live += agreed }
         val said = mutableListOf<String>()
         val interruptible = mutableListOf<String>()
         private val heard = heard.toMutableList()
@@ -36,6 +38,24 @@ class ConversationTest {
         assertEquals(listOf(intro, notes, "Is seven free?", "Thank you. Goodbye."), line.said)
         assertEquals(listOf("Yes, that's fine", "Seven works"), asked)
         assertEquals("nobody can cut off that it's an AI, or the question about notes", listOf("Is seven free?"), line.interruptible)
+    }
+
+    @Test fun `the live voice starts only after a yes, and the usual way goes on when it fails`() {
+        val good = PretendLine(Answer.PERSON, "Who is this?", "Yes", liveEnd = LiveEnd.Over(NO_NOTES))
+        val replies = ArrayDeque(listOf(Reply("I'm an AI. Is that OK?", false), Reply("", false, agreed = true)))
+        assertEquals(NO_NOTES, converse(good, opening) { replies.removeFirst() })
+        assertEquals(listOf("Yes"), good.live)
+        assertEquals(listOf(intro, notes, "I'm an AI. Is that OK?"), good.said)
+        for ((line, expected) in listOf(
+            PretendLine(Answer.PERSON, "Yes", liveEnd = LiveEnd.Failed("Seven works", "offline")) to listOf("Yes", "Seven works"),
+            PretendLine(Answer.PERSON, "Yes", "Eight works", liveEnd = LiveEnd.Failed("", "offline")) to listOf("Yes", "Eight works"),
+            PretendLine(Answer.PERSON, "Yes") to listOf("Yes", "Yes"),
+        )) {
+            val asked = mutableListOf<String>()
+            assertEquals(OVER, converse(line, opening) { asked += it; if (asked.size == 1) Reply("", false, agreed = true) else Reply("Goodbye.", true, agreed = true) })
+            assertEquals(expected, asked)
+            assertEquals("it doesn't try again", 1, line.live.size)
+        }
     }
 
     private fun open(line: PretendLine) = converse(line, "$ai $reason", "$ai $reason $notes") { Reply("Goodbye.", true) }

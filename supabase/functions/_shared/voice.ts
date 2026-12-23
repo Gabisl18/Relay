@@ -5,7 +5,7 @@ import type { Line } from "./transcript.ts";
 const VOICES = { Relay: "Kore", Business: "Puck" };
 
 /** Turns one line of a call into sound: a WAV file, written as base64 text. */
-export async function voiceOf(key: string | undefined, line: Line, fetcher: typeof fetch = fetch): Promise<string> {
+export async function voiceOf(key: string | undefined, line: Line, fetcher: typeof fetch = fetch, voice = VOICES[line.speaker]): Promise<string> {
   if (!key) throw new UserError("Natural voices aren't set up on this site.", 503);
   const response = await fetcher("https://generativelanguage.googleapis.com/v1beta/interactions", {
     method: "POST",
@@ -23,7 +23,7 @@ export async function voiceOf(key: string | undefined, line: Line, fetcher: type
         }],
       }],
       response_format: { type: "audio" },
-      generation_config: { speech_config: [{ voice: VOICES[line.speaker] }] },
+      generation_config: { speech_config: [{ voice }] },
     }),
   });
   if (!response.ok) {

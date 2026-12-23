@@ -7,8 +7,8 @@ android {
         applicationId = "com.relay.phone"
         minSdk = 34
         targetSdk = 36
-        versionCode = 11
-        versionName = "0.11"
+        versionCode = 12
+        versionName = "0.12"
     }
     buildFeatures { aidl = true }
     compileOptions {
@@ -35,5 +35,8 @@ androidComponents { onVariants { it.sources.assets?.addGeneratedSourceDirectory(
 dependencies {
     implementation("dev.rikka.shizuku:api:13.1.5")
     implementation("dev.rikka.shizuku:provider:13.1.5")
+    implementation("com.squareup.okhttp3:okhttp:5.5.1") // The connection to the live voice.
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20261213") // Android has its own, but not in tests.
+    testImplementation("com.squareup.okhttp3:mockwebserver3:5.5.1")
 }

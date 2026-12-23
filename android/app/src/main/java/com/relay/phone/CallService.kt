@@ -40,12 +40,18 @@ class CallService : Service() {
     private fun call(plan: Plan): String {
         val server = RelayServer(plan.callId, plan.key)
         var phone: PhoneVoice? = null
+        var live: LiveVoice? = null
         var reason: String? = null
         try {
             status = "Getting ready…"
             val helper = Helper.connect(this).also { sound = it }
+            val speaker = chosenSpeaker(this)?.ifEmpty { null } ?: plan.voice
             phone = PhoneVoice(this, chosenSpeaker(this) ?: plan.voice)
-            val line = PhoneLine(helper, helper.start(way.ordinal), phone, if (soundCheck) Way.entries.map { it.words } + CHECKED + plan.intro else Opening(plan.intro, plan.words).words + plan.intro + SORRY + MOMENT) { status = it }
+            val opening = Opening(plan.intro, plan.words)
+            // The website refuses accounts that can't use it. Then the phone's voice makes the whole call.
+            val google = if (usesLiveVoice(this) && !soundCheck) OpeningVoice(opening) { server.voice(it, speaker) }.takeIf { it.make(opening.ai) != null } else null
+            if (google != null) live = LiveVoice { server.liveKey(speaker) }
+            val line = PhoneLine(helper, helper.start(way.ordinal), phone, if (soundCheck) Way.entries.map { it.words } + CHECKED + plan.intro else opening.words + plan.intro + SORRY + MOMENT, google, live, live?.let { Notes(server::save) }) { status = it }
             getSystemService(TelecomManager::class.java).placeCall(Uri.fromParts("tel", plan.number, null), Bundle())
             status = "Calling ${plan.name}…"
             while (true) {
@@ -54,12 +60,14 @@ class CallService : Service() {
                 if (step == "ended") return problem.ifEmpty { "Nobody answered." }
                 SystemClock.sleep(150)
             }
-            val result = if (soundCheck) checkSound(line, plan.intro) else converse(line, plan.intro, plan.words, server::say)
+            live?.connect()
+            val result = if (soundCheck) checkSound(line, plan.intro) else converse(line, plan.intro, plan.words) { server.say(it, live != null) }
             askWhatTheyHeard = result == CHECK_OVER
             reason = result.reason
             return helper.status()[1].ifEmpty { result.message }
         } finally {
             runCatching { sound?.hangUp() }
+            live?.close()
             phone?.close()
             status = "Relay is writing the summary…"
             // The website shows the summary, or returns the credit if nobody talked.

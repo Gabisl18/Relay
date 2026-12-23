@@ -16,6 +16,14 @@ class Opening(intro: String, all: String) {
     /** Everything it may say, so the voice is ready before the phone rings. */
     val words = listOf(ai, reason, notes, greeting, okay, again).filter { it.isNotEmpty() }
 
+    /** The same sentence never has to be made twice. */
+    fun parts(all: String) = when (all) {
+        greeting -> listOf("Hi!", reason)
+        okay -> listOf("Okay.", reason)
+        again -> listOf(ai, reason)
+        else -> listOf(all)
+    }.filter { it.isNotEmpty() }
+
     /** What to say after they talked over the reason: "hello" gets a hello, and "who is this?" gets the answer. */
     fun after(heard: String) = when {
         ASKS.containsMatchIn(heard) -> again
