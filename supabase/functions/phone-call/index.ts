@@ -25,8 +25,8 @@ serveApp(async ({ call, db, body }) => {
     };
   }
   if (body.action === "say") {
-    const { transcript, finished } = await sayOnCall(db, call, body.words);
-    return { words: lastWords(transcript), finished };
+    const { words, finished } = await sayOnCall(db, call, body.words);
+    return { words, finished };
   }
   if (body.action === "end") return { result: await endCall(db, call, ENDINGS.get(String(body.reason)) ?? "Nobody answered.") };
   throw new UserError("Choose open, say or end.");

@@ -10,6 +10,7 @@ Newest first. Each release is a Git tag.
 - Relay notices a phone number with a missing digit and asks for the full one.
 - Relay can look up a business's phone number on Google, and you choose the right one. It stays off until the Google key is set.
 - Being tested: an Android app, in `android/`, that calls through your own SIM and talks with Relay's AI. The call button on the website starts it. People can talk over Relay, also during most of the opening, and it stops to listen. You can choose its voice, and a sound check helps when people can't hear it.
+- Relay reacts to what people say before it goes on, also while it waits for a yes to written notes.
 - Relay answers faster on real calls. When the AI is slow, it asks a second time and uses the first answer.
 
 ## v1.0-finalProjectSubmission (December 22, 2026)

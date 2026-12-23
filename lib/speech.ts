@@ -39,13 +39,13 @@ export function prepareLine(callId: string, index: number): Promise<AudioBuffer>
   return clip;
 }
 
-type Speech = { callId: string; index: number; line: Line; next?: boolean; onStart?: () => void; onDone: () => void; onError: () => void };
+type Speech = { callId: string; index?: number; line: Line; next?: boolean; onStart?: () => void; onDone: () => void; onError: () => void };
 
-/** Says one line of a call. Set next when another line follows. */
+/** Says one line of a call. Set next when another line follows. Without an index the line isn't saved, so only the browser can say it. */
 export async function speakLine({ callId, index, line, next, onStart, onDone, onError }: Speech) {
   stopSpeaking();
   const mine = current;
-  if (natural && player) {
+  if (natural && player && index !== undefined) {
     try {
       const late = new Promise<never>((_, fail) => setTimeout(() => fail(new Error("too slow")), WAIT_MS));
       const clip = await Promise.race([prepareLine(callId, index), late]);

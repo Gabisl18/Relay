@@ -44,16 +44,23 @@ test("Relay says it's an AI first everywhere, then tells or asks about notes", (
 });
 
 test("in a strict state nothing is saved until they say yes", async () => {
-  const unclear = ai({ words: "A table?", finished: false, notes: "unclear" });
+  const unclear = ai({ words: "I'm calling for Dana, about your secret.", finished: false, notes: "unclear" });
   const first = await takeTurn({ openai: "k" }, live(CALIFORNIA), "My secret", false, unclear);
   expect(first.transcript).not.toContain("secret");
-  expect(first).toMatchObject({ finished: false, words: expect.stringContaining("written notes") });
+  // Relay reacts to them and asks for notes, but the reaction isn't saved, because it can show what they said.
+  expect(first).toMatchObject({ finished: false, words: "I'm calling for Dana, about your secret. Is it OK if I take written notes?" });
 
   const second = await takeTurn({ openai: "k" }, { ...live(CALIFORNIA), transcript: first.transcript }, "My secret", false, unclear);
-  expect(second.finished).toBe(true);
-  expect(agreedToNotes(second.transcript)).toBe(false);
+  expect(second).toMatchObject({ finished: false, words: expect.stringContaining("yes or no") });
+  const third = await takeTurn({ openai: "k" }, { ...live(CALIFORNIA), transcript: second.transcript }, "My secret", false, unclear);
+  expect(third.finished).toBe(true);
+  expect(second.transcript + third.transcript).not.toContain("secret");
+  expect(agreedToNotes(third.transcript)).toBe(false);
 
-  const yes = await takeTurn({ openai: "k" }, { ...live(CALIFORNIA), transcript: first.transcript }, "Yes, fine", false, ai({ words: "A table?", finished: false, notes: "yes" }));
+  const no = await takeTurn({ openai: "k" }, live(CALIFORNIA), "No notes", false, ai({ words: "OK", finished: false, notes: "no" }));
+  expect(no.finished).toBe(true);
+
+  const yes = await takeTurn({ openai: "k" }, { ...live(CALIFORNIA), transcript: second.transcript }, "Yes, fine", false, ai({ words: "A table?", finished: false, notes: "yes" }));
   expect(yes.transcript).toContain("Business: Yes, fine\nRelay: A table?");
   expect(agreedToNotes(yes.transcript)).toBe(true);
 });

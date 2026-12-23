@@ -57,7 +57,7 @@ You see these choices only once the plan has a phone number. Relay can only prac
 Relay can call normal US numbers, up to 5 times a day for each user and twice a day to the same phone. There's also a daily limit for the whole site. You need to be signed in with Google.
 
 1. Choose the green **Call … now** button. The phone rings right away, so read the plan first. The other person sees Relay's number, and your phone isn't used.
-2. Relay says that it's an AI. Then it tells the other person it's taking notes, or asks first, as shown on the plan. If they say no, Relay ends the call, keeps nothing they said and returns your credit.
+2. Relay says that it's an AI. Then it tells the other person it's taking notes, or asks first, as shown on the plan. If they answer with something else, such as "Who is this?", Relay answers that and asks again, up to two times. If they say no, Relay ends the call, keeps nothing they said and returns your credit.
 3. Keep the page open to read the conversation as it happens, or come back later for the result.
 
 There is a short pause before each answer. A call has at most 9 turns for Relay, so keep the task simple.

@@ -43,6 +43,7 @@ export const startOnPhone = (callId: string, personAgreed: boolean) =>
  *  and Relay talks through the computer that the phone is connected to. Without one, the user plays the person who answers. */
 export function TalkCall({ callId, saved, phone, onEnded }: { callId: string; saved: string; phone?: string; onEnded: () => Promise<unknown> }) {
   const [transcript, setTranscript] = useState(saved);
+  const [reaction, setReaction] = useState<string | null>(null); // Relay's last words, when it says more than it may save.
   const [phase, setPhase] = useState<Phase>(phone && readTranscript(saved).length < 2 ? "dialing" : "waiting");
   const [draft, setDraft] = useState("");
   const [hint, setHint] = useState<string | null>(null);
@@ -55,7 +56,10 @@ export function TalkCall({ callId, saved, phone, onEnded }: { callId: string; sa
   const [interrupting, setInterrupting] = useState<"off" | "loading" | "on">("off");
   const mayInterrupt = useRef(false); // The same choice, for steps that started before it changed.
   const bottom = useRef<HTMLDivElement>(null);
-  const lines = useMemo(() => readTranscript(transcript), [transcript]);
+  const lines = useMemo(() => {
+    const all = readTranscript(transcript);
+    return reaction ? all.map((line, index) => (index === all.length - 1 ? { ...line, words: reaction } : line)) : all;
+  }, [transcript, reaction]);
 
   /** Stops the voice and the microphone, and starts a new step. */
   function next() {
@@ -89,14 +93,14 @@ export function TalkCall({ callId, saved, phone, onEnded }: { callId: string; sa
     }
   }
 
-  function talk(text: string, finished: boolean) {
+  function talk(text: string, finished: boolean, more: string | null = null) {
     const mine = next();
     const after = () => { if (mine === step.current) finished ? void end() : hear(); };
     const spoken = readTranscript(text);
     const line = spoken.at(-1);
     if (!line || !canSpeak()) return after();
     setPhase("thinking");
-    void speakLine({ callId, index: spoken.length - 1, line, onStart: () => {
+    void speakLine({ callId, index: more ? undefined : spoken.length - 1, line: more ? { ...line, words: more } : line, onStart: () => {
       setPhase("speaking");
       if (mayInterrupt.current && !finished) stopListening.current = noticeSpeech(() => { if (mine === step.current) hear(); });
     }, onDone: after, onError: after });
@@ -126,12 +130,14 @@ export function TalkCall({ callId, saved, phone, onEnded }: { callId: string; sa
     setError(null);
     setDraft(words);
     try {
-      const reply = await callFunction<{ transcript: string; finished: boolean }>("talk", { callId, action: "say", words });
+      const reply = await callFunction<{ transcript: string; words?: string; finished: boolean }>("talk", { callId, action: "say", words });
       if (mine !== step.current) return;
+      const more = reply.words && reply.words !== readTranscript(reply.transcript).at(-1)?.words ? reply.words : null;
       setTranscript(reply.transcript);
+      setReaction(more);
       setDraft("");
       setOver(reply.finished);
-      talk(reply.transcript, reply.finished);
+      talk(reply.transcript, reply.finished, more);
     } catch (problem) {
       if (mine !== step.current) return;
       setError(messageOf(problem));

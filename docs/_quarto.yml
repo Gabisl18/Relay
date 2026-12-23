@@ -22,6 +22,7 @@ book:
         - specs/005-phone-app.md
         - specs/006-relay-number.md
         - specs/007-find-phone-number.md
+        - specs/008-voices.md
     - releases.md
 
 format:
