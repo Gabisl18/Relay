@@ -85,6 +85,8 @@ If people can't hear Relay, do a sound check with someone you know:
 
 Relay normally turns off your phone's microphone during the call, so the other person hears only Relay. If the sound check picks number two or three, your microphone stays on. If the call never started, choose **The call didn't happen** to get your credit back.
 
+If the page says that Relay's own number will call, this browser doesn't know about the app. Choose **Call with the Relay Phone app** instead. The website remembers it from then on.
+
 ### Call from my phone
 
 This works for every account and every number. The other person sees your own number, and your phone plan's prices apply. You need a computer connected to your phone, for example with Phone Link on Windows. Use Chrome or Edge.

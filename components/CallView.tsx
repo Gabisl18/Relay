@@ -11,7 +11,7 @@ import { NumberChoices } from "@/components/NumberChoices";
 import { StatusLabel } from "@/components/StatusLabel";
 import { startOnPhone, startTalking, TalkCall } from "@/components/TalkCall";
 import { Transcript } from "@/components/Transcript";
-import { appLink, hasPhoneApp, saveKey } from "@/lib/phone-app";
+import { appLink, hasPhoneApp, onAndroid, rememberPhoneApp, saveKey } from "@/lib/phone-app";
 import { callFunction, messageOf, supabase } from "@/lib/supabase";
 import type { Call } from "@/lib/types";
 import { rulesFor, type Rules } from "@/supabase/functions/_shared/calling-rules";
@@ -83,7 +83,8 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
   const [hangUp, setHangUp] = useState(false);
   const [ownNumber, setOwnNumber] = useState<string | null>(null); // A Relay number that the user pays for.
   const [app, setApp] = useState(false); // The Relay Phone app is on this phone.
-  useEffect(() => setApp(hasPhoneApp()), []);
+  const [android, setAndroid] = useState(false);
+  useEffect(() => { setApp(hasPhoneApp()); setAndroid(onAndroid()); }, []);
 
   const load = useCallback(async () => {
     const { data, error: problem } = await supabase().from("calls").select("*").eq("call_id", id).maybeSingle();
@@ -174,6 +175,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
     try {
       const { appKey } = await startOnPhone(id, agreed);
       saveKey(id, appKey);
+      rememberPhoneApp();
       window.location.href = appLink(id, appKey, window.location.origin);
     } finally {
       await Promise.all([load(), refreshProfile()]);
@@ -263,7 +265,12 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
                     {waiting ? "Check the box above first." : `They see ${ownNumber}, and your phone isn't used.`}
                   </Choice>
                 )}
-                {real && !app && (
+                {real && !app && android && (
+                  <Choice icon="phone" title="Call with the Relay Phone app" disabled={busy || waiting} onClick={() => void callInApp()}>
+                    {waiting ? "Check the box above first." : "They see your number, and Relay does all the talking. The app has to be on this phone."}
+                  </Choice>
+                )}
+                {real && !app && !android && (
                   <Choice icon="phone" title="Call from my phone" disabled={busy || waiting} onClick={() => void talk(true)}>
                     {waiting ? "Check the box above first." : "They see your number. You start the call yourself, on a phone connected to this computer. Still being tested."}
                   </Choice>
