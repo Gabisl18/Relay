@@ -1,7 +1,8 @@
 // One turn of the chat: saves the user's message, gets Relay's reply, and makes
 // a call plan when Relay knows enough. Nothing is dialed here.
 import { chat, type ChatTurn, planCall } from "../_shared/ai.ts";
-import { DAILY_MESSAGE_LIMIT, numberFromUser, readMessage, UserError } from "../_shared/rules.ts";
+import { phoneFromChat } from "../_shared/calling-rules.ts";
+import { DAILY_MESSAGE_LIMIT, readMessage, UserError } from "../_shared/rules.ts";
 import { aiKeys, must, serveUser } from "../_shared/server.ts";
 
 const HISTORY = 30;
@@ -45,7 +46,7 @@ serveUser(async ({ user, db, body }) => {
       user_id: user.id,
       task: answer.task,
       business_name: answer.businessName,
-      phone_number: numberFromUser(answer.phoneNumber, userMessages),
+      phone_number: phoneFromChat(answer.phoneNumber, userMessages),
       opening_line: plan.openingLine,
       instructions: plan.instructions,
       purpose: plan.purpose,

@@ -18,7 +18,7 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 ## What happens in a call
 
 1. **Chat.** `chat` checks the message, counts it toward the daily limit, and sends the AI the last 30 messages with the results of any calls. The AI returns a reply, the kind of call, the details it has, up to three suggested answers, and whether it knows enough. The details are saved in `chats.brief`, which the page shows. If the AI wants to plan after the first message without a backup or limits, code asks for them first.
-2. **Plan.** When it does, `chat` asks the AI for a reason, instructions and a purpose from a fixed list, and saves a call with status `planned`. A phone number is kept only if the user typed it, so the AI can't make one up. Code, not AI, adds the opening sentence, the user's goal, backup and limits, and the safety rules. The AI names the purpose in both steps, and the one with the stricter rules counts.
+2. **Plan.** When it does, `chat` asks the AI for a reason, instructions and a purpose from a fixed list, and saves a call with status `planned`. A phone number is kept only if the user typed it, so the AI can't make one up. Code also checks it (`phoneIn`), and asks again if a digit is missing. Code, not AI, adds the opening sentence, the user's goal, backup and limits, and the safety rules. The AI names the purpose in both steps, and the one with the stricter rules counts.
 3. **Confirm.** The user reads the plan and chooses a practice or real call.
 4. **Call.** `place-call` checks permission, then the database takes one credit and sets the status to `calling` in a single step.
    - Practice: the AI writes both sides, and the function finishes the call.

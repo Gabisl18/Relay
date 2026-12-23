@@ -25,3 +25,14 @@ test("a real personal call waits for the person's yes, then takes one click", as
   await real.click();
   await expect.poll(() => sent).toEqual([{ callId: "personal", mode: "real", personAgreed: true }]);
 });
+
+test("a refused call says why, right under the buttons", async ({ page }) => {
+  await signIn(page);
+  await pretend(page); // Every function answers with an error.
+  await page.goto("/calls/planned");
+  const button = page.getByRole("button", { name: "Call Luna Trattoria now" });
+  await button.click();
+  const error = page.getByText("Not in this test.");
+  await expect(error).toBeInViewport();
+  expect((await error.boundingBox())!.y).toBeGreaterThan((await button.boundingBox())!.y);
+});

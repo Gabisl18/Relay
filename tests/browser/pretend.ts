@@ -17,7 +17,8 @@ const done: Call = {
 const failed: Call = { ...planned, call_id: "failed", status: "failed", mode: "practice", error: "The call didn't go through. Your credit was returned." };
 const personal: Call = { ...planned, call_id: "personal", business_name: "Maya", purpose: "personal", stated_state: "FL" };
 export const calls: Call[] = [planned, personal, done, { ...planned, call_id: "talking", status: "calling", mode: "practice", transcript: said },
-  { ...planned, call_id: "phone", status: "calling", mode: "real", transcript: said }, failed];
+  { ...planned, call_id: "phone", status: "calling", mode: "real", transcript: said },
+  { ...planned, call_id: "nonumber", phone_number: null }, failed];
 
 const tables: Record<string, unknown[]> = {
   profiles: [{ user_id: "u1", full_name: "Dana", credits: 3 }],
