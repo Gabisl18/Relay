@@ -8,11 +8,13 @@
 ## Chat with Relay
 
 1. Type who to call and what you need. It can be any call you don't want to make: a doctor's office, a bill, a friend you have to cancel on. You can also choose an example such as **Reserve a table**. Say so if the call is for someone else, such as your mother.
-2. Press Enter or choose **Send**. Relay asks for anything that's missing.
+2. Press Enter or choose **Send**. Relay works out what kind of call it is and asks for what it needs to finish without you: the goal, the backup if that isn't possible, anything it shouldn't say or agree to, and the state the person is in. Tap a suggested answer, type your own, or say "skip". **What Relay knows so far** shows what it has understood.
 3. When Relay knows enough, a plan appears in the chat. Read the opening sentence, and open **Everything Relay will be told** for the full instructions.
 4. To change something, just say so. Relay makes a new plan.
 
-The plan also shows **What's allowed on this call**. Relay works out the purpose from what you wrote and the likely state from the area code. In some states, or when the state is unknown, Relay asks before it takes notes and saves nothing the other person says until they agree. People keep their number when they move, so treat the state as a guess. This isn't legal advice.
+The plan also shows **What's allowed on this call**. Relay works out the purpose from what you wrote and the likely state from the area code or from what you said. In some states, or when the state is unknown, Relay asks before it takes notes and saves nothing the other person says until they agree. People keep their number when they move, so treat the state as a guess. This isn't legal advice.
+
+Before a real call to a person you know, check the box that says they told you a call from an AI is OK. Sales calls, surveys, fundraising and debt collection are practice only.
 
 Chatting is free, up to 60 messages a day. Add a phone number, with its country code, only if you want a real call.
 

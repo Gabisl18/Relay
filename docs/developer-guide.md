@@ -17,8 +17,8 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 
 ## What happens in a call
 
-1. **Chat.** `chat` checks the message, counts it toward the daily limit, and sends the AI the last 30 messages with the results of any calls. The AI returns a reply, the details it has, and whether it knows enough.
-2. **Plan.** When it does, `chat` asks the AI for a reason, instructions and a purpose from a fixed list, and saves a call with status `planned`. A phone number is kept only if the user typed it, so the AI can't make one up. Code, not AI, adds the opening sentence and the safety rules.
+1. **Chat.** `chat` checks the message, counts it toward the daily limit, and sends the AI the last 30 messages with the results of any calls. The AI returns a reply, the kind of call, the details it has, up to three suggested answers, and whether it knows enough. The details are saved in `chats.brief`, which the page shows. If the AI wants to plan after the first message without a backup or limits, code asks for them first.
+2. **Plan.** When it does, `chat` asks the AI for a reason, instructions and a purpose from a fixed list, and saves a call with status `planned`. A phone number is kept only if the user typed it, so the AI can't make one up. Code, not AI, adds the opening sentence, the user's goal, backup and limits, and the safety rules. The AI names the purpose in both steps, and the one with the stricter rules counts.
 3. **Confirm.** The user reads the plan and chooses a practice or real call.
 4. **Call.** `place-call` checks permission, then the database takes one credit and sets the status to `calling` in a single step.
    - Practice: the AI writes both sides, and the function finishes the call.
@@ -59,7 +59,7 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 |---|---|---|
 | `profiles` | A user: name and credits | Read its own |
 | `calls` | A call: task, plan, status, result, transcript | Read its own. Delete its own unless it is in progress |
-| `chats` | A conversation and its title | Read and delete its own |
+| `chats` | A conversation, its title and what Relay has understood | Read and delete its own |
 | `messages` | One message in a chat, with its call plan if it has one | Read its own |
 | `payments` | A paid checkout | Read its own |
 | `ai_usage` | One user's messages and voice lines on one day | Nothing |
@@ -99,6 +99,8 @@ Before Relay has real users or real payments, a security professional should rev
 
 ## Decisions
 
+- **2026-12-22: the chat collects everything before the call, because the user won't be on it.** The questions for each kind of call are in `calling-rules.ts`. A state the user names can make the rules stricter, never looser, because the area code may be the correct one. A real call to a person the user knows needs a checked box saying that person agreed to a call from an AI. Relay can't check that it's true.
+- **2026-12-22: state law can't unlock AI cold calls.** We considered allowing them, without saying it's an AI, in states with no disclosure law. The [federal consent rule](https://www.law.cornell.edu/cfr/text/47/64.1200) applies in every state, and the [FCC confirmed in 2024](https://docs.fcc.gov/public/attachments/FCC-24-17A1.txt) that it covers AI voices. The federal rule doesn't itself require saying the voice is an AI. Relay always says so because we chose to. The rule doesn't list ordinary business landlines, so ask a lawyer about those.
 - **2026-12-22: open source tools we added.** [vad](https://github.com/ricky0123/vad) lets people interrupt Relay, axe-core checks accessibility and promptfoo tests the AI. Relay serves the speech detector's files itself, so no other site can change that code.
 - **2026-12-22: open source tools we didn't add.** [Kokoro](https://github.com/hexgrad/kokoro)'s browser version contains eSpeak NG, whose GPL license could require us to share our code. [Pipecat](https://github.com/pipecat-ai/pipecat) and [Patter](https://github.com/PatterAI/Patter) are for live phone audio. Pipecat's Twilio connection uses `<Stream>`, which Twilio's free trial blocks, and needs an always-on server. We'll compare the two when we have a paid Twilio account.
 - **2026-12-22: Gemini's natural voice on the website, instead of ElevenLabs.** It uses the key we already have, has a free tier, and is cheaper per call: about $0.03 for 100 seconds of speech at 2027 prices, against about $0.06 for ElevenLabs Flash. If it fails or takes over 9 seconds, the browser's own voice takes over. We ask Google not to store the request. On the free tier, Google can still use content to improve its products, so a real launch needs the paid tier. Real phone calls use Twilio's voice.

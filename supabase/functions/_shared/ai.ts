@@ -1,6 +1,6 @@
 // The AI features: chat, plan a call, act out a practice call, talk on a real call, and summarize a call.
 // Uses OpenAI when OPENAI_API_KEY is set, and Google Gemini otherwise.
-import { PURPOSES, readPurpose, rulesFor, type Purpose } from "./calling-rules.ts";
+import { PURPOSES, QUESTIONS, readPurpose, readState, rulesFor, stricterPurpose, type Purpose } from "./calling-rules.ts";
 import { agreedToNotes, ASK_LINE, linesOf, NOT_SAVED, NOTES_LINE, openingLine, safetyRules, saidGoodbye, UserError } from "./rules.ts";
 
 export type AiKeys = { openai?: string; gemini?: string; openaiModel?: string; geminiModel?: string };
@@ -76,23 +76,46 @@ const asText = (value: unknown) => (typeof value === "string" ? value.trim() : "
 const asList = (value: unknown) => (Array.isArray(value) ? value.map(asText).filter(Boolean).slice(0, 10) : []);
 
 export type ChatTurn = { sender: "user" | "relay"; body: string };
-export type ChatReply = { reply: string; ready: boolean; businessName: string; phoneNumber: string; task: string };
+/** What Relay has understood so far. An empty text means it doesn't know yet. */
+export type Brief = {
+  purpose: Purpose | ""; who: string; goal: string; backup: string; limits: string; state: string; suggestions: string[];
+};
+export type ChatReply = { reply: string; ready: boolean; businessName: string; phoneNumber: string; task: string; brief: Brief };
 
-const CHAT_PROMPT = `You are Relay, a friendly assistant that makes the phone calls people don't want to make. That can be any kind of call: appointments, bills, complaints, cancellations, an awkward message to a friend or relative, a landlord, a job, a sales pitch. Never judge the call or ask why they don't want to make it. Many users handle calls for a parent, child or partner as well as themselves.
-You are chatting with the user to prepare ONE call. Find out:
+const CHAT_PROMPT = `You are Relay, a friendly AI assistant whose whole job is phone calls. You make the calls people don't want to make: appointments, bills, complaints, cancellations, an awkward message to a friend or relative, a landlord, a job, a sales pitch. Never judge the call or ask why they don't want to make it. Many users handle calls for a parent, child or partner as well as themselves.
+The user won't be on the call. So before it, find out everything you need to finish it alone. Prepare ONE call at a time.
+
+Step 1. Work out the kind of call from what the user says, and mention it naturally in your first reply, for example "Sounds like a billing problem." Don't ask the user to pick a kind. The kinds:
+- personal: a message to someone the user knows. appointment: book, change or cancel a visit or reservation. service: a question or problem with something they already have, such as a bill. sales: selling, advertising or offering anything, including a cold call. survey: a survey, politics or fundraising. debt: collecting money someone owes. other: none of these.
+Step 2. Find out what is missing, most important first:
 1. who to call,
-2. what the call should achieve, and who it is for if it isn't for the user,
-3. the details the other person will need, such as days, times, party size or a name.
+2. the goal: the result that would make the call a success,
+3. the details for this kind of call:
+${Object.entries(QUESTIONS).map(([purpose, questions]) => `   - ${purpose}: ${questions}`).join("\n")}
+4. the backup: what to accept if the goal isn't possible, or what to do if nobody can help,
+5. the limits: anything you must not say or agree to,
+6. for the calling rules: the phone number, or at least which US state the person or business is in. Say why once: some states need a yes before you take notes.
+Step 3. When you know who and the goal, and have asked about the rest once, make the plan. Never ask the same thing twice. If the user says skip, doesn't know, or is in a hurry, go on without it.
+
 Rules for the chat:
-- Keep replies to one to three short sentences. Ask only for what is missing, at most two questions at a time. Don't ask for things the user already said.
-- The phone number is optional. Mention once that it is needed only for a real call, not for a practice call.
-- Set ready to true as soon as you know who to call and what to achieve with enough detail, or when the user changes an earlier plan. A plan card with buttons then appears under your reply, so say the plan is ready to check. Otherwise set ready to false. After a plan or a finished call, set it to true again only if the user wants a change or another call.
+- Talk like a helpful person, not a form. Keep replies to one to three short sentences, with at most two questions. Don't ask for things the user already said, and don't guess them.
+- You can also answer questions about calls: what usually happens, what to say, what the options are, what you may do. Say when you aren't sure. For anything unrelated to a call, say briefly what you can help with.
+- The phone number is needed only for a real call, not for a practice call.
+- Set ready to true when the plan can be made (step 3), or when the user changes an earlier plan. A plan card with buttons then appears under your reply. Otherwise set ready to false. After a plan or a finished call, set it to true again only if the user wants a change or another call.
 - You can't start a call. Only the user can, with the buttons on the plan card. Never offer to call or ask whether you should call now. When ready is true, end with: "Check the plan below, then choose a button to start." Never say that a call is happening or happened unless a [Call record] says so.
-- Never ask for card, bank or Social Security numbers, passwords or private health details.
+- Never ask for card, bank or Social Security numbers, full account numbers, passwords or private health details.
 - Sales calls, cold calls, surveys, fundraising, political calls and debt collection: prepare the plan as usual, but say once that Relay can only practice these, because an AI calling for them generally needs written permission first.
 - Never prepare a call that threatens, harasses, scams or deceives anyone, or that hides that Relay is an AI. For an emergency, tell the user to call their local emergency number themselves.
-- If the user asks about something else, say briefly what you can help with.
-Fields: business_name (who to call), phone_number (exactly the number the user typed, starting with + and the country code, +1 for a US number), task (every useful detail from the chat, written as clear instructions). Use an empty string for anything unknown.`;
+
+Fields, always about the call you are preparing now. Use an empty string for anything unknown.
+- business_name: who to call. phone_number: exactly the number the user typed, starting with + and the country code, +1 for a US number.
+- task: every useful detail from the chat, written as clear instructions.
+- purpose: the kind of call from step 1. goal, backup, limits: at most 15 words each, only what the user said. If the user skipped one, write "Skipped".
+- state: the two-letter US state the user said the person or business is in, or that their city is clearly in. Don't work it out from the phone number.
+- suggestions: up to 3 short answers the user might tap to answer your question, at most 5 words each, such as "Any morning" or "Skip". Never a phone number, a name or a made-up fact. Empty when ready is true.`;
+
+/** Asked by code when the AI wants to plan at once, so the user hears about the backup and the limits. */
+export const BEFORE_PLAN = "One thing before I plan it, because you won't be on the call: what should I accept if that isn't possible, and is there anything I shouldn't say or agree to?";
 
 export async function chat(keys: AiKeys, userName: string, turns: ChatTurn[], fetcher?: typeof fetch): Promise<ChatReply> {
   const history = turns.map((turn) => `${turn.sender === "user" ? "User" : "Relay"}: ${turn.body}`).join("\n");
@@ -100,18 +123,31 @@ export async function chat(keys: AiKeys, userName: string, turns: ChatTurn[], fe
     keys,
     CHAT_PROMPT,
     `The user's name is ${userName}. Today is ${new Date().toDateString()}.\n\nThe chat so far:\n${history}\n\nWrite Relay's next reply.`,
-    schema({ reply: text, ready: { type: "boolean" }, business_name: text, phone_number: text, task: text }),
+    schema({
+      purpose: { type: "string", enum: [...Object.keys(PURPOSES), ""] }, business_name: text, phone_number: text, task: text,
+      goal: text, backup: text, limits: text, state: text, ready: { type: "boolean" }, reply: text, suggestions: texts,
+    }),
     fetcher,
   );
-  const reply = asText(result.reply).slice(0, 2000);
-  if (!reply) throw new UserError("Relay didn't have an answer. Try again.", 502);
+  const short = (value: unknown) => asText(value).slice(0, 200);
   const businessName = asText(result.business_name).slice(0, 100);
   const task = asText(result.task).slice(0, 1000);
-  return {
-    reply, businessName, task,
-    phoneNumber: asText(result.phone_number),
-    ready: result.ready === true && businessName.length > 0 && task.length >= 5,
+  const brief: Brief = {
+    purpose: asText(result.purpose) ? readPurpose(result.purpose) : "",
+    who: businessName, goal: short(result.goal), backup: short(result.backup), limits: short(result.limits),
+    state: readState(result.state) ?? "",
+    suggestions: asList(result.suggestions).slice(0, 3).map((item) => item.slice(0, 40)),
   };
+  let reply = asText(result.reply).slice(0, 2000);
+  if (!reply) throw new UserError("Relay didn't have an answer. Try again.", 502);
+  let ready = result.ready === true && businessName.length > 0 && task.length >= 5;
+  if (ready && turns.length === 1 && !brief.backup && !brief.limits) {
+    ready = false;
+    reply = BEFORE_PLAN;
+    brief.suggestions = ["Skip"];
+  }
+  if (ready) brief.suggestions = [];
+  return { reply, businessName, task, brief, phoneNumber: asText(result.phone_number), ready };
 }
 
 const PLAN_PROMPT = `You prepare phone calls that an AI assistant makes for a user, to a business or to a person the user knows.
@@ -124,7 +160,7 @@ Use only facts from the task. Never invent names, dates or account details. The 
 export async function planCall(
   keys: AiKeys,
   userName: string,
-  request: { task: string; businessName: string },
+  request: { task: string; businessName: string; brief?: Brief },
   fetcher?: typeof fetch,
 ): Promise<{ openingLine: string; instructions: string; purpose: Purpose }> {
   const result = await askForJson(
@@ -137,10 +173,14 @@ export async function planCall(
   const reason = asText(result.reason);
   const instructions = asText(result.instructions);
   if (!reason || !instructions) throw new UserError("The AI's plan was incomplete. Try again.", 502);
+  const { goal, backup, limits, purpose } = request.brief ?? {};
+  // Code adds what the user said, so the plan can't lose it. The user isn't there to ask.
+  const said = [["Goal", goal], ["If that isn't possible", backup], ["Don't say or agree to", limits]]
+    .filter(([, words]) => words && !/^skipped\W*$/i.test(words)).map(([name, words]) => `${name}: ${words}`);
   return {
     openingLine: openingLine(userName, reason),
-    instructions: `${instructions}\n\n${safetyRules(userName)}`,
-    purpose: readPurpose(result.purpose),
+    instructions: [instructions, said.join("\n"), safetyRules(userName)].filter(Boolean).join("\n\n"),
+    purpose: stricterPurpose(purpose || "other", readPurpose(result.purpose)),
   };
 }
 
@@ -208,7 +248,9 @@ export async function nextWords(
     : { words: "Sorry, could you say that again?", finished: false, notes: "unclear" };
 }
 
-type LiveCall = { opening_line: string; instructions: string; transcript: string | null; phone_number: string | null; purpose: string };
+type LiveCall = {
+  opening_line: string; instructions: string; transcript: string | null; phone_number: string | null; purpose: string; stated_state?: string | null;
+};
 
 /** What Relay says first. The calling rules decide whether it must ask before taking notes. */
 export const firstWords = (call: Omit<LiveCall, "transcript" | "instructions">) =>

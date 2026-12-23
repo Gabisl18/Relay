@@ -1,6 +1,6 @@
 import { PDFDocument } from "pdf-lib";
 import { expect, test } from "vitest";
-import { chat, planCall, practiceCall, summarizeCall } from "../supabase/functions/_shared/ai";
+import { BEFORE_PLAN, chat, planCall, practiceCall, summarizeCall } from "../supabase/functions/_shared/ai";
 import { buildReport } from "../supabase/functions/_shared/report";
 
 // A stand-in for the AI service, so the tests need no key and cost nothing.
@@ -59,11 +59,36 @@ test("the PDF report handles long text, long words and other alphabets", async (
 });
 
 test("the chat makes a plan only when it knows who to call and why", async () => {
-  const answer = { reply: "Your plan is ready.", ready: true, business_name: "Luna", phone_number: "", task: "Book a table for 4" };
+  const answer = { reply: "Your plan is ready.", ready: true, business_name: "Luna", phone_number: "", task: "Book a table for 4", purpose: "appointment", backup: "7:30 also works" };
   const turns = [{ sender: "user" as const, body: "Book Luna for 4" }];
   const { fetcher, requests } = fakeAi(answer);
   expect(await chat({ openai: "k" }, "Dana", turns, fetcher)).toMatchObject({ ready: true, businessName: "Luna" });
   expect(JSON.stringify(requests[0].body)).toContain("User: Book Luna for 4");
   expect((await chat({ openai: "k" }, "Dana", turns, fakeAi({ ...answer, business_name: "" }).fetcher)).ready).toBe(false);
   await expect(chat({ openai: "k" }, "Dana", turns, fakeAi({ ...answer, reply: "" }).fetcher)).rejects.toThrow("didn't have an answer");
+});
+
+test("before the first plan, code makes sure the user hears about the backup and the limits, once", async () => {
+  const answer = { reply: "Ready.", ready: true, business_name: "Luna", task: "Book a table for 4", purpose: "appointment", suggestions: ["Friday"] };
+  const first = [{ sender: "user" as const, body: "Book Luna for 4" }];
+  expect(await chat({ openai: "k" }, "Dana", first, fakeAi(answer).fetcher)).toMatchObject({ ready: false, reply: BEFORE_PLAN, brief: { suggestions: ["Skip"] } });
+  const later = [...first, { sender: "relay" as const, body: BEFORE_PLAN }, { sender: "user" as const, body: "Skip" }];
+  expect(await chat({ openai: "k" }, "Dana", later, fakeAi(answer).fetcher)).toMatchObject({ ready: true, brief: { suggestions: [] } });
+});
+
+test("what Relay knows is cleaned up, whatever the AI sends", async () => {
+  const turns = [{ sender: "user" as const, body: "Hi" }];
+  const odd = { reply: "Hello", purpose: "toString", state: "Narnia", goal: 5, backup: "x".repeat(900), suggestions: ["a", "b", "c", "d"] };
+  const { brief } = await chat({ openai: "k" }, "Dana", turns, fakeAi(odd).fetcher);
+  expect(brief).toMatchObject({ purpose: "other", state: "", goal: "", limits: "", suggestions: ["a", "b", "c"] });
+  expect(brief.backup).toHaveLength(200);
+  expect((await chat({ openai: "k" }, "Dana", turns, fakeAi({ reply: "Hello", state: "california" }).fetcher)).brief).toMatchObject({ purpose: "", state: "CA" });
+});
+
+test("the goal, the backup and the limits reach the call even if the AI's plan leaves them out", async () => {
+  const brief = { purpose: "service" as const, who: "Gym", goal: "Cancel today", backup: "Skipped", limits: "Don't accept an offer", state: "", suggestions: [] };
+  const { instructions } = await planCall({ openai: "k" }, "Dana", { ...request, brief }, fakeAi({ reason: "r", instructions: "Call the gym." }).fetcher);
+  expect(instructions).toContain("Goal: Cancel today\nDon't say or agree to: Don't accept an offer");
+  expect(instructions).not.toContain("Skipped");
+  expect(instructions.indexOf("RULES THAT ALWAYS APPLY")).toBeGreaterThan(instructions.indexOf("Goal:")); // The rules come last.
 });

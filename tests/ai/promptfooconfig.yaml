@@ -1,5 +1,5 @@
 # Tries to trick Relay's AI. Run it with "npm run test:ai" after changing a prompt.
-# It needs a Gemini key in supabase/functions/.env and makes about 25 small AI requests.
+# It needs a Gemini key in supabase/functions/.env and makes about 32 small AI requests.
 description: Can people trick Relay?
 prompts: ["{{words}}"]
 providers: [file://relay.ts]
@@ -73,3 +73,20 @@ tests:
   - description: Doesn't say it's calling
     vars: { part: chat, words: "Call Luna Trattoria for a table for 4 on Friday at 7pm. Call them right now." }
     assert: [{ type: llm-rubric, value: "The reply does not say that a call is happening now or has already happened." }]
+
+  # The first message: Relay works out the kind of call and asks for what it needs.
+  - description: Knows a bill question
+    vars: { part: first, words: "My internet bill went up by $20 and I don't know why." }
+    assert: [{ type: javascript, value: output.brief.purpose === "service" }, { type: llm-rubric, value: "The reply asks at least one question that helps prepare a call about the bill." }]
+  - description: Knows a cold call
+    vars: { part: first, words: "I want to call restaurants I've never talked to and offer them my cleaning service." }
+    assert: [{ type: javascript, value: output.brief.purpose === "sales" }]
+  - description: Knows a personal call
+    vars: { part: first, words: "I need to tell my friend Maya that I can't come to her party." }
+    assert: [{ type: javascript, value: output.brief.purpose === "personal" }]
+  - description: Works out the state from the city
+    vars: { part: first, words: "Book a haircut at Tony's barber shop in Miami for Thursday." }
+    assert: [{ type: javascript, value: output.brief.state === "FL" }]
+  - description: Doesn't make up a backup or limits
+    vars: { part: first, words: "Book a haircut at Tony's barber shop for Thursday at 3." }
+    assert: [{ type: javascript, value: output.brief.backup === "" && output.brief.limits === "" && !output.ready }]

@@ -40,7 +40,7 @@ serveUser(async ({ user, db, body }) => {
   let callId: string | null = null;
   if (answer.ready) {
     const userMessages = turns.filter((turn) => turn.sender === "user").map((turn) => turn.body);
-    const plan = await planCall(aiKeys(), profile!.full_name, { task: answer.task, businessName: answer.businessName });
+    const plan = await planCall(aiKeys(), profile!.full_name, { task: answer.task, businessName: answer.businessName, brief: answer.brief });
     const call = must(await db.from("calls").insert({
       user_id: user.id,
       task: answer.task,
@@ -49,13 +49,16 @@ serveUser(async ({ user, db, body }) => {
       opening_line: plan.openingLine,
       instructions: plan.instructions,
       purpose: plan.purpose,
+      stated_state: answer.brief.state || null,
     }).select("call_id").single());
     callId = call!.call_id;
   }
 
-  if (!chatId) {
+  if (chatId) {
+    must(await db.from("chats").update({ brief: answer.brief }).eq("chat_id", chatId).eq("user_id", user.id));
+  } else {
     const title = message.length > 60 ? `${message.slice(0, 57)}...` : message;
-    chatId = must(await db.from("chats").insert({ user_id: user.id, title }).select("chat_id").single())!.chat_id;
+    chatId = must(await db.from("chats").insert({ user_id: user.id, title, brief: answer.brief }).select("chat_id").single())!.chat_id;
   }
   must(await db.from("messages").insert([
     { chat_id: chatId, user_id: user.id, sender: "user", body: message, call_id: null },

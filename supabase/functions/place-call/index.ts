@@ -14,8 +14,13 @@ serveUser(async ({ user, db, body }) => {
   let number = "";
   const twilio = twilioKeys();
   if (mode === "real") {
-    if (!rulesFor({ phone_number: call.phone_number, purpose: call.purpose }).realCall) {
+    const rules = rulesFor(call as Parameters<typeof rulesFor>[0]);
+    if (!rules.realCall) {
       throw new UserError("Relay doesn't make real calls for sales, surveys, fundraising or debt collection. You can run a practice call.", 403);
+    }
+    // The user says this by checking a box. The AI can't say it for them.
+    if (rules.needsYes && body.personAgreed !== true) {
+      throw new UserError("Confirm that this person agreed to a call from an AI first. You can run a practice call.");
     }
     if (!twilio.sid || !twilio.token) {
       throw new UserError("Real calls aren't set up on this site. You can run a practice call.", 503);
@@ -28,6 +33,9 @@ serveUser(async ({ user, db, body }) => {
     });
   }
 
+  if (mode === "real" && body.personAgreed === true) {
+    must(await db.from("calls").update({ person_agreed: true }).eq("call_id", call.call_id));
+  }
   const started = must(await db.rpc("start_call", { p_user: user.id, p_call: call.call_id, p_mode: mode }));
   if (started === "no_credits") throw new UserError("You're out of call credits. Buy more to continue.", 402);
   if (started !== "ok") throw new UserError("This call has already been started.", 409);

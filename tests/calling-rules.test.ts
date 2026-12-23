@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { firstWords, planCall, takeTurn } from "../supabase/functions/_shared/ai";
 import { AREA_CODES } from "../supabase/functions/_shared/area-codes";
-import { rulesFor } from "../supabase/functions/_shared/calling-rules";
+import { readState, rulesFor, stricterPurpose } from "../supabase/functions/_shared/calling-rules";
 import { agreedToNotes, ASK_LINE, NOTES_LINE } from "../supabase/functions/_shared/rules";
 
 const ai = (result: unknown) =>
@@ -65,4 +65,21 @@ test("elsewhere they are told, and saying no at any time ends the call and erase
   expect(no.finished).toBe(true);
   expect(no.transcript).not.toMatch(/Hello|Stop writing|A table/);
   expect(agreedToNotes(no.transcript)).toBe(false);
+});
+
+test("the state from the chat can make the rules stricter, never looser", () => {
+  const said = (phone_number: string | null, stated_state: string) => rulesFor({ phone_number, purpose: "appointment", stated_state });
+  expect(said(NEW_YORK, "CA")).toMatchObject({ state: "California", areaCode: null, askFirst: true });
+  expect(said(CALIFORNIA, "NY")).toMatchObject({ state: "New York", askFirst: true });
+  expect(said(null, "NY").askFirst).toBe(true);
+  expect(said(NEW_YORK, "NY").askFirst).toBe(false);
+  expect([readState("florida"), readState(" wa "), readState("Paris"), readState(null)]).toEqual(["FL", "WA", null, null]);
+});
+
+test("the stricter of the two purposes counts, and personal calls need the person's yes", () => {
+  expect(stricterPurpose("sales", "appointment")).toBe("sales");
+  expect(stricterPurpose("appointment", "sales")).toBe("sales");
+  expect(stricterPurpose("personal", "appointment")).toBe("personal");
+  expect(stricterPurpose("other", "service")).toBe("service");
+  expect(["personal", "other", "appointment", "service"].map((purpose) => rules(NEW_YORK, purpose).needsYes)).toEqual([true, true, false, false]);
 });

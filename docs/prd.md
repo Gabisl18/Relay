@@ -39,7 +39,7 @@ Relay is for people who want to check a call before it happens, including calls 
 |---|---|
 | R1 | A visitor can sign in with their Google account. |
 | R2 | A new user gets 3 free call credits. |
-| R3 | A signed-in user can tell Relay about a call in a chat, or start from an example. Relay asks for missing details. It can be any kind of call, except one that harasses or deceives someone, or an emergency. |
+| R3 | A signed-in user can tell Relay about a call in a chat, or start from an example. Relay works out the kind of call and asks for what it needs to finish without the user: the goal, a backup, limits and the person's state. It can be any kind of call, except one that harasses or deceives someone, or an emergency. |
 | R4 | When Relay knows enough, a call plan appears in the chat. The user sees all of it before the call and can ask for changes. |
 | R5 | Every call opens with a sentence saying it is an AI calling on behalf of the user. |
 | R6 | A user can run a practice call. AI plays both sides, nobody is called, and the result is clearly labeled as practice. The user can also play the person who answers, talk with Relay out loud and interrupt it. |
@@ -52,7 +52,7 @@ Relay is for people who want to check a call before it happens, including calls 
 | R13 | Relay refuses messages that contain a card number or Social Security number. |
 | R14 | Each user can make at most 60 chat messages a day. |
 | R15 | A user can return to a past chat, ask about its calls, and delete it. |
-| R16 | Relay works out each call's purpose and likely US state, shows what is allowed on that call, and follows it. Where the law is strict or the state is unknown, it saves nothing the other person says until they agree to written notes. If anyone objects, it ends the call and erases what they said. |
+| R16 | Relay works out each call's purpose and likely US state, shows what is allowed on that call, and follows it. Where the law is strict or the state is unknown, it saves nothing the other person says until they agree to written notes. If anyone objects, it ends the call and erases what they said. A real call to a person the user knows also needs the user to confirm that the person agreed to a call from an AI. |
 
 ## Out of scope
 

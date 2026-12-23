@@ -6,7 +6,7 @@ const day = "2026-12-22T15:00:00Z";
 const user = { id: "u1", aud: "authenticated", role: "authenticated", email: "dana@example.com", app_metadata: {}, user_metadata: {}, created_at: day };
 const planned: Call = {
   call_id: "planned", business_name: "Luna Trattoria", phone_number: "+13105550123", task: "Book a table for 4 this Friday at 7pm.",
-  purpose: "appointment", status: "planned", mode: null, opening_line: "Hi, I'm an AI assistant calling on behalf of Dana. I'd like to book a table.",
+  purpose: "appointment", stated_state: null, status: "planned", mode: null, opening_line: "Hi, I'm an AI assistant calling on behalf of Dana. I'd like to book a table.",
   instructions: "Book a table for 4.", outcome: null, summary: null, details: [], next_steps: [], transcript: null, error: null, report_path: null, created_at: day,
 };
 const said = `Relay: ${planned.opening_line} Is it OK if I take written notes on this call?`;
@@ -15,11 +15,15 @@ const done: Call = {
   details: ["Friday at 7:30pm"], next_steps: ["Tell your group."], transcript: `${said}\nBusiness: Yes, go ahead.\nRelay: Thank you. Goodbye.`, report_path: "u1/done.pdf",
 };
 const failed: Call = { ...planned, call_id: "failed", status: "failed", mode: "practice", error: "The call didn't go through. Your credit was returned." };
-export const calls: Call[] = [planned, done, { ...planned, call_id: "talking", status: "calling", mode: "practice", transcript: said }, failed];
+const personal: Call = { ...planned, call_id: "personal", business_name: "Maya", purpose: "personal", stated_state: "FL" };
+export const calls: Call[] = [planned, personal, done, { ...planned, call_id: "talking", status: "calling", mode: "practice", transcript: said }, failed];
 
 const tables: Record<string, unknown[]> = {
   profiles: [{ user_id: "u1", full_name: "Dana", credits: 3 }],
-  chats: [{ chat_id: "c1", title: "Dinner on Friday", created_at: day }],
+  chats: [
+    { chat_id: "c1", title: "Dinner on Friday", created_at: day, brief: null },
+    { chat_id: "c2", title: "Internet bill", created_at: day, brief: { purpose: "sales", who: "Cafés nearby", goal: "Book a tasting", backup: "", limits: "", state: "CA", suggestions: ["Next week", "Skip"] } },
+  ],
   messages: [
     { message_id: 2, sender: "relay", body: "Check the plan below, then choose a button to start.", call_id: "planned" },
     { message_id: 1, sender: "user", body: "Book dinner at Luna Trattoria.", call_id: null },
@@ -42,7 +46,11 @@ export async function pretend(page: Page, functions: Record<string, (body: Recor
     }
     if (kind === "auth") return route.fulfill({ headers, json: user });
     const id = url.searchParams.get("call_id")?.replace("eq.", "");
-    const rows = name === "calls" ? calls.filter((call) => !id || call.call_id === id) : tables[name] ?? [];
+    const chat = url.searchParams.get("chat_id")?.replace("eq.", "");
+    const rows = name === "calls" ? calls.filter((call) => !id || call.call_id === id)
+      : name === "chats" ? tables.chats.filter((item) => !chat || (item as { chat_id: string }).chat_id === chat)
+      : name === "messages" && chat === "c2" ? [{ message_id: 1, sender: "relay", body: "When would you like to meet them?", call_id: null }]
+      : tables[name] ?? [];
     const one = request.headers().accept?.includes("pgrst.object");
     return route.fulfill({ headers, json: one ? rows[0] : rows });
   });

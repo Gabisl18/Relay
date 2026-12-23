@@ -27,10 +27,11 @@ function List({ title, items }: { title: string; items: string[] }) {
 function Allowed({ rules, hasNumber }: { rules: Rules; hasNumber: boolean }) {
   const rows = [
     ["Purpose", rules.purpose],
-    ["Likely state", rules.state ? `${rules.state}, from area code ${rules.areaCode}` : hasNumber ? "Not clear from this number" : "Unknown, because there's no phone number"],
+    ["Likely state", rules.state ? `${rules.state}, ${rules.areaCode ? `from area code ${rules.areaCode}` : "from what you said"}` : hasNumber ? "Not clear from this number" : "Unknown, because there's no phone number"],
     ["Says it's an AI", "Always, in the first sentence"],
     ["Written notes", rules.askFirst ? "Asks first, and keeps nothing without a yes" : "Tells them at the start, and erases everything if they object"],
     ["Audio recording", "Off on every call"],
+    ...(rules.realCall && rules.needsYes ? [["Real call", "Only if this person agreed to a call from an AI"]] : []),
     ...(rules.realCall ? [] : [["Real call", "Not allowed for this purpose. Practice only."]]),
   ];
   return (
@@ -75,6 +76,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
   const [busy, setBusy] = useState(false);
   const [placing, setPlacing] = useState<"practice" | "real" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [agreed, setAgreed] = useState(false);
 
   const load = useCallback(async () => {
     const { data, error: problem } = await supabase().from("calls").select("*").eq("call_id", id).maybeSingle();
@@ -130,7 +132,7 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
     if (mode === "real" && !window.confirm(`Relay will dial ${call?.phone_number} now. A real phone will ring. Continue?`)) return;
     setPlacing(mode);
     try {
-      await callFunction("place-call", { callId: id, mode });
+      await callFunction("place-call", { callId: id, mode, personAgreed: agreed });
     } finally {
       await Promise.all([load(), refreshProfile()]);
       setPlacing(null);
@@ -206,8 +208,14 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
               <div className="mt-3 space-y-2">
                 <Choice main icon="mic" title="Talk to Relay yourself" disabled={busy} onClick={() => void talk()}>You play the person who answers, out loud or by typing. Nobody&apos;s phone rings.</Choice>
                 <Choice icon="play" title="Run a practice call" disabled={busy} onClick={() => void place("practice")}>The AI plays both sides, and you listen to it afterwards. Nobody&apos;s phone rings.</Choice>
+                {call.phone_number && rules.realCall && rules.needsYes && (
+                  <label className="flex items-start gap-3 px-4 pt-3">
+                    <input type="checkbox" className="mt-1 size-5 shrink-0 accent-pine" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} />
+                    <span>This person told me it&apos;s OK for an AI to call them. <span className="text-soft">US rules generally require that before an AI calls a cell phone.</span></span>
+                  </label>
+                )}
                 {call.phone_number && rules.realCall && (
-                  <Choice icon="phone" title={`Call ${call.phone_number}`} disabled={busy} onClick={() => void place("real")}>A real phone rings. Works only for approved numbers.</Choice>
+                  <Choice icon="phone" title={`Call ${call.phone_number}`} disabled={busy || (rules.needsYes && !agreed)} onClick={() => void place("real")}>A real phone rings. Works only for approved numbers.</Choice>
                 )}
               </div>
               {placing && (

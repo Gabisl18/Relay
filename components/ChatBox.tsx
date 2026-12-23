@@ -2,10 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Brief } from "@/components/Brief";
 import { CallView } from "@/components/CallView";
 import { Notice } from "@/components/Notice";
 import { callFunction, messageOf, supabase } from "@/lib/supabase";
-import type { Message, Template } from "@/lib/types";
+import type { Brief as Known, Message, Template } from "@/lib/types";
 
 function Bubble({ sender, children }: { sender: Message["sender"]; children: React.ReactNode }) {
   const relay = sender === "relay";
@@ -20,6 +21,7 @@ function Bubble({ sender, children }: { sender: Message["sender"]; children: Rea
 export function ChatBox({ chatId }: { chatId?: string }) {
   const router = useRouter();
   const [messages, setMessages] = useState<Message[] | null>(chatId ? null : []);
+  const [brief, setBrief] = useState<Known | null>(null);
   const [examples, setExamples] = useState<Template[]>([]);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState<string | null>(null);
@@ -28,10 +30,14 @@ export function ChatBox({ chatId }: { chatId?: string }) {
 
   const load = useCallback(async () => {
     if (!chatId) return;
-    const { data, error: problem } = await supabase().from("messages").select("message_id, sender, body, call_id")
-      .eq("chat_id", chatId).order("message_id", { ascending: false }).limit(200);
-    if (problem) setError("Couldn't load this chat. Reload the page to try again.");
-    else setMessages((data as Message[]).reverse());
+    const [{ data, error: problem }, chat] = await Promise.all([
+      supabase().from("messages").select("message_id, sender, body, call_id")
+        .eq("chat_id", chatId).order("message_id", { ascending: false }).limit(200),
+      supabase().from("chats").select("brief").eq("chat_id", chatId).maybeSingle(),
+    ]);
+    if (problem) return setError("Couldn't load this chat. Reload the page to try again.");
+    setBrief(chat.data?.brief ?? null); // Optional, so a failure here just hides it.
+    setMessages((data as Message[]).reverse());
   }, [chatId]);
   useEffect(() => { void load(); }, [load]);
 
@@ -46,8 +52,8 @@ export function ChatBox({ chatId }: { chatId?: string }) {
     if (chatId && (count || sending)) showLatest();
   }, [chatId, count, sending, showLatest]);
 
-  async function send() {
-    const message = draft.trim();
+  async function send(words = draft) {
+    const message = words.trim();
     if (!message || sending) return;
     setSending(message);
     setDraft("");
@@ -67,6 +73,8 @@ export function ChatBox({ chatId }: { chatId?: string }) {
 
   if (!messages) return error ? <Notice>{error}</Notice> : <p className="text-soft" role="status">Loading…</p>;
   if (chatId && !messages.length) return <Notice>This chat doesn&apos;t exist, or it belongs to another account.</Notice>;
+  // While Relay is still asking, show what it knows. After that, the plan shows it.
+  const asking = brief?.purpose && messages.length > 0 && !messages.at(-1)!.call_id && !messages.some((item) => item.call_id) ? brief : null;
   const lastPlan = messages.findLast((item) => item.call_id)?.message_id;
 
   const composer = (
@@ -127,6 +135,16 @@ export function ChatBox({ chatId }: { chatId?: string }) {
         ))}
         {writing}
       </div>
+      {!sending && asking && (
+        <div className="mt-4 space-y-4">
+          {asking.suggestions.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {asking.suggestions.map((words) => <button key={words} type="button" className="btn-plain" onClick={() => void send(words)}>{words}</button>)}
+            </div>
+          )}
+          <Brief brief={asking} />
+        </div>
+      )}
       {error && <div className="mt-4"><Notice>{error}</Notice></div>}
       <div className="sticky bottom-0 mt-6 bg-white pb-4 pt-2">{composer}</div>
     </section>

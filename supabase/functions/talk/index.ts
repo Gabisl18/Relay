@@ -11,7 +11,7 @@ serveUser(async ({ user, db, body }) => {
     const started = must(await db.rpc("start_call", { p_user: user.id, p_call: call.call_id, p_mode: "practice" }));
     if (started === "no_credits") throw new UserError("You're out of call credits. Buy more to continue.", 402);
     if (started !== "ok") throw new UserError("This call has already been started.", 409);
-    const transcript = `Relay: ${firstWords({ opening_line: call.opening_line, phone_number: call.phone_number, purpose: call.purpose })}`;
+    const transcript = `Relay: ${firstWords(call)}`;
     const { error } = await db.from("calls").update({ transcript }).eq("call_id", call.call_id);
     if (error) {
       must(await db.rpc("fail_call", { p_call: call.call_id, p_error: "The practice call couldn't start. Your credit was returned." }));
@@ -37,7 +37,7 @@ serveUser(async ({ user, db, body }) => {
   if (hasSensitiveNumber(heard)) throw new UserError("Leave out card and Social Security numbers, even in practice.");
 
   const { transcript, finished } = await takeTurn(aiKeys(), {
-    opening_line: call.opening_line, instructions: call.instructions, transcript: call.transcript, phone_number: call.phone_number, purpose: call.purpose,
+    opening_line: call.opening_line, instructions: call.instructions, transcript: call.transcript, phone_number: call.phone_number, purpose: call.purpose, stated_state: call.stated_state,
   }, heard, said.length >= MAX_TURNS - 1);
   must(await db.from("calls").update({ transcript }).eq("call_id", call.call_id).eq("status", "calling"));
   return { transcript, finished };

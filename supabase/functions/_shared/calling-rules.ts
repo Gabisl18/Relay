@@ -19,6 +19,17 @@ export type Purpose = keyof typeof PURPOSES;
 export const readPurpose = (value: unknown): Purpose =>
   typeof value === "string" && Object.hasOwn(PURPOSES, value) ? (value as Purpose) : "other";
 
+/** What the chat asks for each kind of call, so Relay can finish it without the user. */
+export const QUESTIONS: Record<Purpose, string> = {
+  personal: "how they know the person, what to say and what not to mention, and whether the person is OK with a call from an AI",
+  appointment: "who it is for, which days and times work, and whether they have been there before",
+  service: "what is wrong, the name on the account, the result they want and what they would settle for",
+  sales: "what they offer, who it is for and what the next step should be",
+  survey: "what to ask, and for which group or cause",
+  debt: "what is owed, since when, and which ways to pay they accept",
+  other: "what a good result looks like",
+};
+
 // These need written consent or follow special laws, and Relay can't check either one.
 const NO_REAL_CALLS: Purpose[] = ["sales", "survey", "debt"];
 
@@ -45,17 +56,35 @@ export type Rules = {
   /** Relay must hear a yes before it saves anything the other person says. */
   askFirst: boolean;
   realCall: boolean;
+  /** The user must confirm that the person agreed to a call from an AI. US rules generally require that for cell phones. */
+  needsYes: boolean;
 };
 
-export function rulesFor(call: { phone_number: string | null; purpose: string }): Rules {
+/** Reads "CA" or "California". Anything else is unknown. */
+export function readState(value: unknown): string | null {
+  const words = typeof value === "string" ? value.trim().toLowerCase() : "";
+  return Object.keys(STATES).find((code) => code.length === 2 && (code.toLowerCase() === words || STATES[code].toLowerCase() === words)) ?? null;
+}
+
+/** The AI names the purpose twice, in the chat and in the plan. The one with the stricter rules counts. */
+export function stricterPurpose(chat: Purpose, plan: Purpose): Purpose {
+  if (NO_REAL_CALLS.includes(chat) || NO_REAL_CALLS.includes(plan)) return NO_REAL_CALLS.includes(plan) ? plan : chat;
+  return chat === "personal" ? chat : plan;
+}
+
+export function rulesFor(call: { phone_number: string | null; purpose: string; stated_state?: string | null }): Rules {
   const areaCode = call.phone_number?.match(/^\+1(\d{3})\d{7}$/)?.[1] ?? null;
   const code = areaCode && Object.keys(AREA_CODES).find((state) => AREA_CODES[state].split(" ").includes(areaCode));
   const purpose = readPurpose(call.purpose);
+  const stated = readState(call.stated_state);
+  const state = stated ?? code;
   return {
     purpose: PURPOSES[purpose],
-    state: code ? STATES[code] ?? names.of(code) ?? null : null,
-    areaCode: code ? areaCode : null,
-    askFirst: !code || EVERYONE_AGREES.includes(code),
+    state: state ? STATES[state] ?? names.of(state) ?? null : null,
+    areaCode: code && !stated ? areaCode : null,
+    // What the user said in the chat can add a reason to ask first, but never takes one away.
+    askFirst: !code || EVERYONE_AGREES.includes(code) || (!!stated && EVERYONE_AGREES.includes(stated)),
     realCall: !NO_REAL_CALLS.includes(purpose),
+    needsYes: purpose === "personal" || purpose === "other",
   };
 }
