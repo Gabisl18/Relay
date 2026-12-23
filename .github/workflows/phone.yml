@@ -29,8 +29,12 @@ jobs:
       - run: npm ci
       - run: npm run test:phone
       - run: npm run build:phone
-      - run: bash ./gradlew --console=plain assembleDebug bundleRelease lintRelease
+      - name: Build for Android, also the kind that Google Play takes
         working-directory: phone/android
+        run: |
+          set -o pipefail
+          bash ./gradlew --console=plain assembleDebug bundleRelease lintRelease 2>&1 | tee build.log || {
+            grep -A12 "went wrong" build.log | grep -v "^$" | head -12 | sed 's/^/::error::/'; exit 1; }
 
   iphone:
     runs-on: xcode-27
