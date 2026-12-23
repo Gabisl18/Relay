@@ -9,7 +9,8 @@ Relay is an AI assistant that makes phone calls for people. Read docs/developer-
 - Real calls start only after the user confirms. Calls from the user's own phone may go to any number, from any account. The owner pays for calls through Twilio, so they stay inside the limits in `claim_phone_call`, or go only to `ALLOWED_NUMBERS` for `REAL_CALLER_EMAILS` while `REAL_CALLS_PER_DAY` isn't set. Never remove those limits. Every Relay number also costs the owner money each month, so `rent-number` needs `RELAY_NUMBERS_LIMIT` and, while Stripe is in test mode, an account in `REAL_CALLER_EMAILS`.
 - A call from the user's own phone is a real call too. The rules in `calling-rules.ts` apply to it.
 - `android/` is a test app that calls through the phone's own SIM. There too, every call opens by saying it is an AI. A call starts only when a person presses the call button on the website, and the first call from each account also needs a yes in the app. The app's key works for one call. Never make a key without that press. Scheduling a call for a time is that press too: `schedule-call` runs the same checks, and the call can start only from that time until 30 minutes later.
-- The live voice (`live.ts`, `LiveTalk.kt`) starts only after the other person agreed to notes, and only for `REAL_CALLER_EMAILS` while it is tested. Google's free version may let people listen, so real calls with it need a paid Gemini key.
+- The live voice (`live.ts`, `LiveTalk.kt`, `bridge/`) starts only after the other person agreed to notes, and only for `REAL_CALLER_EMAILS` while it is tested. Google's free version may let people listen, so real calls with it need a paid Gemini key.
+- Never call a number in `blocked_numbers`. Every real call goes through `startCall`, which checks it.
 - Never place a real call yourself. Test with practice calls and `npm test`.
 - The chat can only prepare a call. Starting one always needs the user to press a button.
 - Stripe stays in test mode.
@@ -18,7 +19,7 @@ Relay is an AI assistant that makes phone calls for people. Read docs/developer-
 
 ## Working on the code
 
-- Run `npm test`, `npm run test:browser` and `npm run check:functions` before you push. The browser tests build the app too.
+- Run `npm test`, `npm run test:browser` and `npm run check:functions` before you push. The browser tests build the app too. After changing `bridge/`, also run `npm run check` and `npm test` in that folder.
 - After changing an AI prompt, ask Gabriel to run `npm run test:ai`. It needs his key.
 - A database change is a new file in `supabase/migrations/`. Never edit one that has already run.
 - Every new table needs Row Level Security and a test in `tests/database.test.ts`.

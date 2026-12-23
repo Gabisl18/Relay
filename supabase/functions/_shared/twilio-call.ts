@@ -1,5 +1,6 @@
 // Real calls through Relay's phone account, right away or at a scheduled time.
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { checkNotBlocked } from "./blocked.ts";
 import { isUsNumber } from "./calling-rules.ts";
 import { CALL_LIMITS, checkRealCall, isOwner, OWNER_CALL_LIMITS, UserError } from "./rules.ts";
 import { env, must, realCallNumber, twilioKeys } from "./server.ts";
@@ -27,8 +28,9 @@ export function checkTwilioCall(call: Record<string, any>, email: string | undef
   return { number, siteLimit, twilio, limits: isOwner(email, env("REAL_CALLER_EMAILS")) ? OWNER_CALL_LIMITS : CALL_LIMITS };
 }
 
-/** Moves the call from planned to calling, and takes its credit. */
+/** Moves the call from planned to calling, and takes its credit. Every call starts here, so nobody who asked for no more calls gets one. */
 export async function startCall(db: SupabaseClient, call: Record<string, any>, mode: "practice" | "real") {
+  if (mode === "real") await checkNotBlocked(db, call.phone_number);
   const started = must(await db.rpc("start_call", { p_user: call.user_id, p_call: call.call_id, p_mode: mode }));
   if (started === "no_credits") throw new UserError("You're out of call credits. Buy more to continue.", 402);
   if (started !== "ok") throw new UserError("This call has already been started.", 409);
@@ -37,6 +39,7 @@ export async function startCall(db: SupabaseClient, call: Record<string, any>, m
 /** Checks everything before a credit is spent, then dials. */
 export async function startTwilioCall(db: SupabaseClient, call: Record<string, any>, email: string | undefined, personAgreed: unknown) {
   const { number, siteLimit, twilio, limits } = checkTwilioCall(call, email, personAgreed);
+  await checkNotBlocked(db, number); // Before it counts toward a limit.
   if (siteLimit && call.status === "planned") {
     const claimed = must(await db.rpc("claim_phone_call", {
       p_user: call.user_id, p_number: number, p_user_limit: limits.user, p_number_limit: limits.number, p_site_limit: siteLimit,

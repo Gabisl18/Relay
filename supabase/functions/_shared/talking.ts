@@ -1,6 +1,7 @@
 // A call that Relay hears and speaks on through a browser or the phone app, not through Twilio.
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { firstWords, takeTurn } from "./ai.ts";
+import { blockIfAsked } from "./blocked.ts";
 import { addLines, clearYes, liveKey, NO_NOTES_GOODBYE } from "./live.ts";
 import { agreedToNotes, hasSensitiveNumber, heardWords, isOwner, linesOf, MAX_TURNS, saidGoodbye, UserError } from "./rules.ts";
 import { aiKeys, env, googleEmail, must } from "./server.ts";
@@ -24,6 +25,7 @@ export async function liveToken(db: SupabaseClient, call: Record<string, any>, s
 /** Saves what both sides said with the live voice. */
 export async function saveLines(db: SupabaseClient, call: Record<string, any>, lines: unknown) {
   const { transcript, finished } = addLines(call.transcript, lines);
+  for (const line of lines as { speaker?: unknown; words?: unknown }[]) if (line?.speaker !== "Relay") await blockIfAsked(db, call, heardWords(line?.words));
   must(await db.from("calls").update({ transcript }).eq("call_id", call.call_id).eq("status", "calling"));
   return { finished, words: finished ? NO_NOTES_GOODBYE : "" };
 }
@@ -58,6 +60,7 @@ export async function sayOnCall(db: SupabaseClient, call: Record<string, any>, w
   if (said.length >= most || saidGoodbye(said[said.length - 1])) return { transcript: call.transcript as string, words: said[said.length - 1].slice("Relay: ".length), finished: true };
   let heard = heardWords(words);
   if (!heard) throw new UserError("Relay didn't hear anything. Try again.");
+  await blockIfAsked(db, call, heard);
   if (hasSensitiveNumber(heard)) {
     if (call.mode === "practice") throw new UserError("Leave out card and Social Security numbers, even in practice.");
     heard = heard.replace(/\d/g, "x"); // A real call has to go on, so only the digits are left out.

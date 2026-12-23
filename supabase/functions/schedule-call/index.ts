@@ -1,4 +1,5 @@
 // Sets or cancels the time of a planned call. The user's press here is the yes for that call at that time.
+import { checkNotBlocked } from "../_shared/blocked.ts";
 import { UserError } from "../_shared/rules.ts";
 import { MAX_SCHEDULED, readTime } from "../_shared/schedule.ts";
 import { appKey, googleEmail, must, ownCall, realCallNumber, serveUser } from "../_shared/server.ts";
@@ -20,6 +21,7 @@ serveUser(async ({ user, db, body }) => {
   // The same checks as for a call now, so the user hears about a problem while they are here.
   if (body.way === "relay") checkTwilioCall(call, googleEmail(user), body.personAgreed);
   else realCallNumber(call, body.personAgreed);
+  await checkNotBlocked(db, call.phone_number);
   const time = readTime(body.at);
   const { credits } = must(await db.from("profiles").select("credits").eq("user_id", user.id).single())!;
   if (!credits) throw new UserError("You're out of call credits. Buy more to continue.", 402);

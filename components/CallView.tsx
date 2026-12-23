@@ -12,6 +12,7 @@ import { ScheduleCall, ScheduledCall } from "@/components/ScheduleCall";
 import { StatusLabel } from "@/components/StatusLabel";
 import { startOnPhone, startTalking, TalkCall } from "@/components/TalkCall";
 import { Transcript } from "@/components/Transcript";
+import { calendarFile, eventDay } from "@/lib/calendar";
 import { appLink, hasPhoneApp, onAndroid, rememberPhoneApp, saveKey } from "@/lib/phone-app";
 import { callFunction, messageOf, supabase } from "@/lib/supabase";
 import type { Call } from "@/lib/types";
@@ -190,6 +191,14 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
     window.location.href = data.signedUrl;
   });
 
+  function addToCalendar() {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([calendarFile(call!.event!, id, call!.summary ?? "")], { type: "text/calendar" }));
+    link.download = "relay-event.ics";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+  }
+
   const remove = () => act(async () => {
     if (!window.confirm("Delete this call and its report? This can't be undone.")) return;
     if (call?.report_path) {
@@ -318,6 +327,12 @@ export function CallView({ id, inChat = false, replaced = false, onLoaded }: {
               <p className="mt-2 max-w-2xl text-xl leading-snug">{call.summary}</p>
               {call.mode === "practice" && <p className="mt-2 text-sm text-soft">This was a practice call, so nothing was really booked or changed.</p>}
             </div>
+            {call.event && call.mode === "real" && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-wash p-4">
+                <p><span className="block font-semibold">{call.event.title}</span><span className="text-soft">{eventDay(call.event)}</span></p>
+                <button className="btn" onClick={addToCalendar}>Add to my calendar</button>
+              </div>
+            )}
             {call.transcript && inChat && <Transcript callId={id} text={call.transcript} compact />}
             <div className="grid gap-6 sm:grid-cols-2">
               <List title="Details" items={call.details} />

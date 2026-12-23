@@ -23,6 +23,7 @@ export type Call = {
   summary: string | null;
   details: string[];
   next_steps: string[];
+  event: { title: string; start: string } | null;
   transcript: string | null;
   error: string | null;
   report_path: string | null;

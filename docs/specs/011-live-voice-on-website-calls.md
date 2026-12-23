@@ -1,6 +1,6 @@
 # 011: The live voice on website calls
 
-**Status:** planned, waiting for approval
+**Status:** built and tested with a pretend Twilio and Google on a computer. Not online, and not tried on a real call
 
 ## Goal
 
@@ -18,11 +18,13 @@ Website calls still use the older way of talking: Twilio turns speech into text,
 
 1. The start of the call stays as it is: Twilio says the opening and Relay asks about notes.
 2. After a yes, `call-turn` tells Twilio to connect the call's sound to a small new program, the **sound bridge**.
+   While Twilio still says the opening, `call-turn` already tells the bridge to connect to Google, so the first answer comes sooner. No sound is sent yet.
 3. The bridge asks our server for a Google key for this one call. The server checks the call's secret first, the same way it checks Twilio now.
 4. The bridge passes sound both ways between Twilio and Google. Google [accepts phone-quality sound](https://ai.google.dev/gemini-api/docs/live-api/best-practices), so the bridge changes only the format on the way in, and the format and quality on the way back.
 5. When someone interrupts, the bridge tells Twilio to drop the sound that hasn't played yet.
 6. The words are saved as in spec 009. An objection to notes erases what the person said and ends the call.
-7. When the bridge closes, Twilio asks `call-turn` what to do next: hang up after a goodbye, or go on the older way after a problem.
+7. If a call is still going after about 9 minutes, Relay finishes politely, because Twilio ends every call at 10 minutes.
+8. When the bridge closes, Twilio asks `call-turn` what to do next: hang up after a goodbye, or go on the older way after a problem.
 
 ## Where the bridge runs
 
@@ -33,8 +35,9 @@ A Cloudflare Durable Object can stay connected, and there is a free plan ([price
 ## Changes
 
 - Database: none.
-- Code: `bridge/` (new), `call-turn`, `_shared/twilio.ts`, and the `live`, `lines` and `end` actions shared with the phone app.
-- Services and keys: a free Cloudflare account, which the owner makes. A setting turns the live voice on. Until then calls work as they do now.
+- Code: `bridge/` (new), `call-live` (new: the key and the words, only for the bridge), `_shared/phone-turn.ts` (new: the next step of a call), `_shared/bridge.ts` (new), `call-turn` and `_shared/talking.ts`, which shares code with the phone app.
+- Website calls now also hang up on voicemail and return the credit, and say the opening again to a phone that asks who is calling. This works without the live voice too.
+- Services and keys: a free Cloudflare account, which the owner makes. The secret `LIVE_BRIDGE_URL` turns the live voice on. Without it, calls work as they do now.
 - It works only for `REAL_CALLER_EMAILS` while it's tested. Calls to people outside the tests need a paid Gemini key.
 
 ## What a three-minute call costs
@@ -53,9 +56,13 @@ From [Twilio's](https://www.twilio.com/en-us/voice/pricing/us) and [Google's](ht
 - [realtime-voice-agents](https://github.com/yakovsinwani/realtime-voice-agents) and [twilio-voice-agent](https://github.com/qingleiw/twilio-voice-agent) connect Twilio's sound to Gemini. Both are MIT, so we may reuse parts and must name them.
 - [ai-call-agent](https://github.com/premkumar2306/ai-call-agent/pull/1) moved Twilio's sound to a Cloudflare Durable Object and tested it with a real call. Twilio drops what comes after `?` in the bridge's address, so the call's secret goes in a `<Parameter>`.
 
+## It needs a paid Twilio account
+
+Twilio's free trial [blocks `<Stream>`](https://www.twilio.com/docs/usage/trials/try-out-voice), the sound connection. The other person would hear "The Stream verb is not available on trial accounts", and then the call would go on the older way. So set `LIVE_BRIDGE_URL` only after upgrading Twilio. The trial also ends a call after 10 steps.
+
 ## Not known yet
 
-- Whether Twilio's free trial allows the sound connection.
+- Whether voicemail is recognized often enough. Relay speaks first, so a machine may record the start of the opening. Twilio can also [detect machines](https://www.twilio.com/docs/voice/answering-machine-detection), but it takes about 4 seconds on average and costs extra for each call.
 - How fast Relay answers this way, and how the voice sounds through Twilio.
 - Whether Twilio's opening voice and Google's live voice sound like the same person.
 

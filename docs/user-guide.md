@@ -62,7 +62,9 @@ Relay can call normal US numbers, up to 5 times a day for each user and twice a 
 
 There is a short pause before each answer. A call has at most 9 turns for Relay, so keep the task simple.
 
-If nobody answers, you get your credit back.
+If nobody answers, or Relay recognizes voicemail, you get your credit back.
+
+If someone tells Relay not to call again, Relay can't call that number anymore, from any account.
 
 ### Schedule a call for later
 
@@ -132,6 +134,7 @@ Keep your phone near the computer. This way of calling is new, and some computer
 
 The result appears in the chat: the outcome, what happened, key details and what's left for you. You can also ask Relay about it.
 
+- When the call booked something for an exact time, choose **Add to my calendar**. Check the time first: it's the time that was said on the call.
 - Choose **Listen to the call** to hear the conversation. Computer voices read the transcript aloud, so it isn't a recording. Choose **Stop** to end it.
 - Choose **Download the PDF report** to keep a copy.
 - Choose **Read the transcript** to see every word.

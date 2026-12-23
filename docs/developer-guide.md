@@ -29,6 +29,7 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
    - With the live voice (a test): `phone-call` makes a key that opens one conversation with `gemini-live-1`, with Relay's instructions locked in. The app connects to Google directly, and sends sound only after the other person agreed to notes. `LiveTalk.kt` decides when the call ends, and sends both sides' words to `phone-call`, which saves them. See [spec 009](specs/009-live-voice.md).
    - Scheduled: `schedule-call` saves the time. For Relay's number, the database's timer asks `run-scheduled` every minute that a call is due. For the user's phone, the app's alarm asks `phone-call` to start it. See [spec 010](specs/010-scheduled-calls.md).
    - Real, from Relay's number: Twilio dials and asks `call-turn` what to say. Each time the other person talks, Twilio turns it into text and sends it to `call-turn`, which saves it, asks the AI for the next words and sends them back to be read aloud. The page calls `check-call` every 5 seconds until Twilio says the call ended.
+   - With the live voice on a website call (a test): after a yes, `call-turn` tells Twilio to send the call's sound to the bridge in `bridge/`. The bridge gets a key for one conversation from `call-live`, passes the sound to Google and back, and saves the words through `call-live`. When it's done, Twilio asks `call-turn` again, which hangs up or goes on the older way. See [spec 011](specs/011-live-voice-on-website-calls.md).
    - From the user's own Relay number: the same as above, but `place-call` tells Twilio to show the number in `relay_numbers`.
    - All live calls: `takeTurn` handles each exchange. Where `rulesFor` says to ask first, it saves `(not saved)` in place of the other person's words until they agree to notes. The AI judges whether they agreed, and code decides what to keep. When an answer is unclear, such as "Who is this?", Relay reacts to it and asks again. The reaction isn't saved either, because it can show what they said. After three unclear answers, or any no, it says goodbye and erases what they said.
 5. **Finish.** `endCall` returns the credit if nobody talked or agreed to notes. Otherwise `finishCall` asks the AI for a summary, builds the PDF, stores it, and sets the status to `completed`.
@@ -43,7 +44,8 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 | `lib/` | The Supabase connection, the types, `speech.ts`, which plays voices and listens, `human-voice.ts`, which makes the voice the user chose, and `interrupt.ts`, which notices when someone talks over Relay |
 | `supabase/migrations/` | Tables, security rules and database functions, in order |
 | `supabase/functions/` | One folder per Edge Function |
-| `supabase/functions/_shared/` | `rules.ts` safety rules, `calling-rules.ts` what is allowed by purpose and state, `area-codes.ts` area codes by state, `ai.ts` AI requests, `report.ts` the PDF, `places.ts` the Google business search, `talking.ts` turns on calls without Twilio, `voice.ts` natural voices, `voices.ts` the voices to choose from, `live.ts` the live voice, `schedule.ts` when a scheduled call may start, `twilio-call.ts` the checks and the start of calls through Twilio, `twilio.ts` phone calls and numbers, `payments.ts` Stripe, `server.ts` sign-in check and database |
+| `supabase/functions/_shared/` | `rules.ts` safety rules, `calling-rules.ts` what is allowed by purpose and state, `area-codes.ts` area codes by state, `ai.ts` AI requests, `report.ts` the PDF, `places.ts` the Google business search, `talking.ts` turns on calls without Twilio, `voice.ts` natural voices, `voices.ts` the voices to choose from, `live.ts` the live voice, `schedule.ts` when a scheduled call may start, `twilio-call.ts` the checks and the start of calls through Twilio, `twilio.ts` phone calls and numbers, `phone-turn.ts` the next step of a call through Twilio, `bridge.ts` the connection to the sound bridge, `greeting.ts` the words of voicemail, call screening and "don't call again", `blocked.ts` numbers Relay may not call, `payments.ts` Stripe, `server.ts` sign-in check and database |
+| `bridge/` | The sound bridge, a small Cloudflare program with its own packages and tests. `live-talk.ts` has the same rules as `LiveTalk.kt` in the app, so change both |
 | `tests/` | Automated tests |
 | `android/` | A test app that calls through the phone's own SIM. See its README and [spec 005](specs/005-phone-app.md) |
 
@@ -60,6 +62,7 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 | `talk` | Starts, continues and ends a call where the browser listens and speaks: practice with the user, or a real call from the user's phone | Its owner |
 | `speak` | Reads one line of a call aloud, up to 200 lines a day per user | Its owner |
 | `call-turn` | Relay's next words in a real call | Twilio only, proved by a secret key in each call's address |
+| `call-live` | Makes the key for the live voice on a website call and saves its words | The sound bridge, proved by a secret key for that one call |
 | `phone-call` | The plan, Relay's next words and the end of a call that the phone app makes. Starts the app's scheduled call at its time. Makes the key for the live voice and saves its words | The app, proved by a secret key for that one call |
 | `create-checkout` | Opens Stripe Checkout | A signed-in user |
 | `rent-number` | Opens Stripe Checkout for a monthly Relay number, stops it or keeps it | A signed-in user. Starting one needs an approved email and `RELAY_NUMBERS_LIMIT` |
@@ -71,7 +74,8 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 | Table | One row is | The browser may |
 |---|---|---|
 | `profiles` | A user: name, credits and chosen voice | Read its own |
-| `calls` | A call: task, plan, phone number and where it came from (`number_source`: typed or lookup), Google's matches (`number_choices`), status, scheduled time (`scheduled_at`) and who makes it then (`scheduled_way`), result, transcript | Read its own. Delete its own unless it is in progress |
+| `calls` | A call: task, plan, phone number and where it came from (`number_source`: typed or lookup), Google's matches (`number_choices`), status, scheduled time (`scheduled_at`) and who makes it then (`scheduled_way`), result, what it booked (`event`), transcript | Read its own. Delete its own unless it is in progress |
+| `blocked_numbers` | A number whose owner asked Relay not to call again | Nothing |
 | `chats` | A conversation, its title and what Relay has understood | Read and delete its own |
 | `messages` | One message in a chat, with its call plan if it has one | Read its own |
 | `payments` | A paid checkout | Read its own |
@@ -103,6 +107,7 @@ These database functions do a check and a change together, so two requests at on
 | Risk | What Relay does |
 |---|---|
 | Someone uses Relay to call strangers | Calls from the user's own phone may go to any number: they show the user's number, use their phone plan and need a click for each call. Relay refuses sales, survey and debt calls and says it's an AI, but it can't check that the user named the purpose honestly |
+| Relay calls someone who asked it to stop | Code recognizes clear requests and puts the number on a list. No account can start a real call to it |
 | Someone runs up the owner's phone bill | `claim_phone_call` limits calls for each user, each phone and the whole site in 24 hours. Only normal US numbers, and at most 10 minutes a call |
 | The AI hides that it's an AI | Code writes the opening sentence and adds the rules to every call |
 | A call breaks a recording or sales-call law | `calling-rules.ts` refuses real calls for sales, surveys and debt, and asks before notes where the law may need it. It looks only at the state of the number called, not the user's own state, and no lawyer has checked it |
@@ -112,6 +117,7 @@ These database functions do a check and a change together, so two requests at on
 | A fake payment message | The webhook checks Stripe's signature |
 | Someone fakes what was said on a call | `call-turn` needs that call's secret key and works only while the call is going |
 | The live voice's key is taken from the phone | It opens one conversation within 2 minutes, for at most 12 minutes, with Relay's own instructions. Our Gemini key never leaves the server |
+| Someone connects to the sound bridge | It gives nothing without the secret of a call that is going on now, and each call can use it once. It holds no lasting keys |
 | A scheduled call starts twice, or long after its time | The database gives out each due call once, and refuses calls that are more than 30 minutes late |
 | Another website makes the user's phone dial | The app takes a call only with a key from Relay's server, and asks before it works for a new account |
 | High AI costs | 200 messages and 200 voice lines a day per user, and each call costs a credit. `speak` takes a line number, not words, so nobody can use it to read other text |
@@ -121,6 +127,7 @@ Before Relay has real users or real payments, a security professional should rev
 
 ## Decisions
 
+- **2026-12-23: the live voice on website calls needs a small program of its own.** Twilio sends a call's sound over one connection that stays open for the whole call. A Supabase function stops after 150 seconds on the free plan, so the bridge runs as a Cloudflare Durable Object, one for each call. We wrote it ourselves instead of using a voice framework, because Relay's rules about notes and goodbyes already exist and have tests. The ideas of asking Twilio when the sound has played, and dropping it on an interruption, are also in [realtime-voice-agents](https://github.com/yakovsinwani/realtime-voice-agents).
 - **2026-12-23: scheduled calls use the database's own timer.** `pg_cron` is part of Supabase, so there is nothing new to run or pay for. For calls from the user's phone, the phone keeps the alarm, because a website can't wake it up. Android doesn't let an app open by itself while someone uses the phone, so it shows a notification then.
 - **2026-12-23: test a live voice for calls.** With separate steps for hearing, thinking and speaking, the voice never hears how someone talks. `gemini-live-1` does all three at once, and our key already covers it. The app connects to Google directly, which saves a trip through our server. Code still says the opening, asks about notes and ends the call. [OkHttp](https://github.com/square/okhttp) makes the connection.
 - **2026-12-23: human voices made on the user's device.** People said Relay sounded robotic. We chose [Phonon](https://github.com/gradium-ai/xn-ptts) because it is small, starts almost at once, has no key or cost per call, and its license allows a business to use it. On a Pixel 11 the first sound came after about 0.1 seconds. When the phone was busy it couldn't always keep up, so the app keeps a short buffer that grows, and the phone's own voice takes over after two sentences with gaps. The list of voices is in `_shared/voices.ts`. The app has a copy, and a test compares them. See [spec 008](specs/008-voices.md).
@@ -160,13 +167,22 @@ npm run check:functions
 
 `npm run test:browser` builds the app and opens it in Edge or Chrome with a pretend Supabase. It checks every page with [axe-core](https://github.com/dequelabs/axe-core), which finds many accessibility problems but not all.
 
+The sound bridge has its own tests. They run it on your computer with a pretend Twilio, Google and Relay server, in about 15 seconds:
+
+```bash
+cd bridge
+npm install
+npm run check
+npm test
+```
+
 `npm run test:ai` uses [promptfoo](https://github.com/promptfoo/promptfoo) to try to trick Relay's AI in 19 ways, such as a hidden sales call or someone asking for a card number. It needs `GEMINI_API_KEY` in `supabase/functions/.env`, takes a few minutes and isn't run by GitHub. AI answers vary, so read a failure before changing a prompt.
 
 `npm run test:live` checks that Google accepts the live voice's settings, and prints how fast it answers. It needs the same key and makes no call.
 
 On Windows, run the tests from a folder path that starts with an upper-case `C:`. If the terminal opened the project as `c:\...`, Vitest loads itself twice and every test file fails with "failed to find the current suite".
 
-`npm test` runs the real migrations in an in-memory Postgres and signs in as two made-up users to check the security rules. AI replies are faked, so tests need no keys. GitHub Actions runs all three commands on every push to `main` and every pull request.
+`npm test` runs the real migrations in an in-memory Postgres and signs in as two made-up users to check the security rules. AI replies are faked, so tests need no keys. GitHub Actions runs all three commands and the bridge's tests on every push to `main` and every pull request.
 
 The course's check for secret keys in the browser (`grep -rlE "sb_secret_|..." .next/static`) lists one file. That is Supabase's own library, which contains the text `sb_secret_` so it can recognize such keys. No key follows it.
 

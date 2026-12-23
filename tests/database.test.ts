@@ -204,3 +204,19 @@ test("a scheduled call starts once, only from Relay's number, and not when it's 
   await expect(as("authenticated", dana, "update calls set scheduled_at = now()")).rejects.toThrow("permission denied");
   await expect(server("update calls set scheduled_at = now() where call_id = $1 returning call_id", [canceled])).rejects.toThrow("check");
 });
+
+test("the list of people who asked for no more calls is only for the server", async () => {
+  await db.query("insert into blocked_numbers (phone_number) values ('+12125550166')");
+  expect(await as("service_role", null, "select phone_number from blocked_numbers")).toEqual([{ phone_number: "+12125550166" }]);
+  for (const role of ["anon", "authenticated"] as const) for (const sql of ["select * from blocked_numbers", "delete from blocked_numbers", "insert into blocked_numbers values ('+12125550167')"]) {
+    await expect(as(role, role === "anon" ? null : dana, sql), `${role}: ${sql}`).rejects.toThrow("permission denied");
+  }
+});
+
+test("only the server sets a call's calendar event", async () => {
+  const id = await newCall(dana);
+  await server("update calls set event = $2::jsonb where call_id = $1 returning call_id", [id, '{"title": "Dinner", "start": "2026-12-25T19:00"}']);
+  expect((await as("authenticated", dana, "select event from calls where call_id = $1", [id]))[0].event.title).toBe("Dinner");
+  await expect(as("authenticated", dana, "update calls set event = null")).rejects.toThrow("permission denied");
+  await expect(server("update calls set event = '[]' where call_id = $1 returning call_id", [id])).rejects.toThrow("check");
+});

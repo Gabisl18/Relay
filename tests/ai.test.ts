@@ -1,6 +1,6 @@
 import { PDFDocument } from "pdf-lib";
 import { expect, test } from "vitest";
-import { BEFORE_PLAN, wrongNumber, chat, planCall, practiceCall, summarizeCall } from "../supabase/functions/_shared/ai";
+import { BEFORE_PLAN, wrongNumber, chat, planCall, practiceCall, readEvent, summarizeCall } from "../supabase/functions/_shared/ai";
 import { buildReport } from "../supabase/functions/_shared/report";
 
 // A stand-in for the AI service, so the tests need no key and cost nothing.
@@ -46,8 +46,17 @@ test("a practice call starts with Relay's opening line", async () => {
 
 test("a summary with an unknown outcome is refused", async () => {
   const good = { outcome: "done", summary: "Booked.", details: ["Friday 7:30"], next_steps: [] };
-  expect(await summarizeCall({ openai: "k" }, "t", "x", fakeAi(good).fetcher)).toEqual(good);
+  expect(await summarizeCall({ openai: "k" }, "t", "x", fakeAi(good).fetcher)).toEqual({ ...good, event: null });
   await expect(summarizeCall({ openai: "k" }, "t", "x", fakeAi({ ...good, outcome: "great" }).fetcher)).rejects.toThrow("incomplete");
+});
+
+test("an agreed time is kept for the calendar only when it's a real time in the coming year", async () => {
+  const now = new Date("2026-12-23T15:00:00Z");
+  const { fetcher, requests } = fakeAi({ outcome: "done", summary: "Booked.", details: [], next_steps: [], event_title: "Dinner at Luna", event_start: "2026-12-25T19:00" });
+  expect((await summarizeCall({ openai: "k" }, "t", "x", fetcher, now)).event).toEqual({ title: "Dinner at Luna", start: "2026-12-25T19:00" });
+  expect(JSON.stringify(requests)).toContain("Wednesday, December 23, 2026");
+  for (const start of ["", "Friday at 7", "2026-02-30T10:00", "2026-12-25T25:00", "2026-11-01T10:00", "2029-01-01T10:00"]) expect(readEvent("Dinner", start, now), start).toBeNull();
+  expect(readEvent("", "2026-12-25T19:00", now)).toBeNull();
 });
 
 test("the PDF report handles long text, long words and other alphabets", async () => {

@@ -145,6 +145,17 @@ To offer users their own number for $5 a month:
 3. In Stripe's billing settings, choose to cancel a subscription when its payments keep failing.
 4. Set `RELAY_NUMBERS_LIMIT`, for example to 2. While payments are in test mode, only the accounts in `REAL_CALLER_EMAILS` can get one.
 
+### The live voice on website calls (a test)
+
+This needs step 10 with an **upgraded** Twilio account, because the [free trial blocks the sound connection](https://www.twilio.com/docs/usage/trials/try-out-voice). It also needs a free [Cloudflare](https://dash.cloudflare.com/sign-up) account. Real calls with it need a Gemini key with billing, because Google may listen to calls made with a free key.
+
+1. In `bridge/wrangler.jsonc`, put your own Supabase address in `RELAY_URL`.
+2. Run `npx supabase db push`, then deploy all functions. The database comes first, because the functions use its new parts.
+3. In the `bridge` folder, run `npm install`, `npx wrangler login` and `npm run deploy`. The last one prints the bridge's address.
+4. Set the secret: `npx supabase secrets set LIVE_BRIDGE_URL=https://the-address`
+
+It works only for the accounts in `REAL_CALLER_EMAILS`. To turn it off, run `npx supabase secrets unset LIVE_BRIDGE_URL`.
+
 ## 11. Turn on phone number lookup (optional)
 
 Relay can look up a business's number in Google's listings. It uses the Places API, which needs a billing account in Google Cloud. Google gives some free use each month; check [Google Maps Platform pricing](https://developers.google.com/maps/billing-and-pricing/pricing) for the current limits.
@@ -177,5 +188,6 @@ Sign in to the app once. Then open the SQL Editor in Supabase, paste `supabase/s
 | "The AI isn't set up yet" | Set `OPENAI_API_KEY` or `GEMINI_API_KEY`. |
 | "Relay couldn't find a phone number" every time | `GOOGLE_PLACES_API_KEY` is set, Places API (New) is on, and the project has billing. Then the `chat` function's logs in Supabase. |
 | "The AI service didn't answer" | Your Gemini usage limit or OpenAI balance, then the function's logs in Supabase. |
+| "Someone at this number asked Relay not to call again" | They did, or it was a test. The owner can delete the number from the table `blocked_numbers` in Supabase. |
 | Paid, but no Relay number | In Stripe, open the webhook's last delivery and send it again. The function's logs in Supabase show Twilio's answer. |
 | Paid, but no credits | In Stripe, open the webhook and read its last delivery. A 400 means the signing secret is wrong. |
