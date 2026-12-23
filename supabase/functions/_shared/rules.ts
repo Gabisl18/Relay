@@ -7,7 +7,7 @@ export class UserError extends Error {
   }
 }
 
-export const DAILY_MESSAGE_LIMIT = 60;
+export const DAILY_MESSAGE_LIMIT = 200;
 export const DAILY_VOICE_LIMIT = 200;
 /** Real calls in 24 hours, for each user and to each phone. The secret REAL_CALLS_PER_DAY limits the whole site. */
 export const CALL_LIMITS = { user: 5, number: 2 };

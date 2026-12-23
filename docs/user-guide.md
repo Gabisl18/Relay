@@ -16,7 +16,7 @@ The plan also shows **What's allowed on this call**. Relay works out the purpose
 
 Before a real call to a person you know, check the box that says they told you a call from an AI is OK. Sales calls, surveys, fundraising and debt collection are practice only.
 
-Chatting is free, up to 60 messages a day. For a real call, add the full phone number. US numbers have 10 digits, and Relay tells you if one is missing.
+Chatting is free, up to 200 messages a day. For a real call, add the full phone number. US numbers have 10 digits, and Relay tells you if one is missing.
 
 ### Don't know the number?
 
