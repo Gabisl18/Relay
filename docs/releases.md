@@ -47,6 +47,7 @@ Newest first. Each release is a Git tag.
 - When a phone asks who is calling, or someone asks Relay to hold, Relay waits for the person instead of hanging up.
 - At the start of a call, Relay asks again sooner when it missed someone's words, answers a hello, and keeps its first answers short.
 - A yes to written notes counts as soon as Relay starts asking, Relay notices sooner that someone is done talking, and it answers from next to its database.
+- A call that Twilio refuses no longer counts toward the daily limits.
 - A clear message when Twilio's free trial can't call a number, because it isn't verified.
 
 ## v1.0-finalProjectSubmission (December 22, 2026)

@@ -5,7 +5,7 @@ import { isUsNumber } from "./calling-rules.ts";
 import { chooseOwnVoice } from "./own-voice.ts";
 import { CALL_LIMITS, checkRealCall, FREE_CALLS, isOwner, OWNER_CALL_LIMITS, UserError } from "./rules.ts";
 import { env, googleEmail, must, realCallNumber, twilioKeys } from "./server.ts";
-import { dial, turnUrl } from "./twilio.ts";
+import { dial, Refused, turnUrl } from "./twilio.ts";
 
 const LIMITS: Record<string, string> = {
   user: "You've reached your limit for real calls today. Try again tomorrow.",
@@ -43,6 +43,12 @@ export async function startCall(db: SupabaseClient, call: Record<string, any>, m
   if (started !== "ok") throw new UserError("This call has already been started.", 409);
 }
 
+/** Takes back the last count for a call that Twilio refused. The limits are there for people's phones and the owner's bill, and neither was touched. */
+async function uncount(db: SupabaseClient, userId: string, number: string) {
+  const last = must(await db.from("phone_call_log").select("log_id").eq("user_id", userId).eq("phone_number", number).order("log_id", { ascending: false }).limit(1).maybeSingle());
+  if (last) must(await db.from("phone_call_log").delete().eq("log_id", last.log_id));
+}
+
 /** Checks everything before the call starts, then dials. */
 export async function startTwilioCall(db: SupabaseClient, call: Record<string, any>, email: string | undefined, personAgreed: unknown) {
   const { number, siteLimit, twilio, limits } = checkTwilioCall(call, email, personAgreed);
@@ -65,6 +71,7 @@ export async function startTwilioCall(db: SupabaseClient, call: Record<string, a
     must(await db.from("calls").update({ phone_call_id: phoneCallId, error: null }).eq("call_id", call.call_id));
   } catch (error) {
     must(await db.rpc("fail_call", { p_call: call.call_id, p_error: error instanceof UserError ? error.message : "The call couldn't be completed." }));
+    if (siteLimit && error instanceof Refused) await uncount(db, call.user_id, number).catch((problem) => console.error("Couldn't take back the count:", problem));
     throw error;
   }
 }

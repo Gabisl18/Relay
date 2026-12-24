@@ -3,6 +3,9 @@
 import { UserError } from "./rules.ts";
 import { findVoice } from "./voices.ts";
 
+/** Twilio said no, so nobody's phone rang and the call cost nothing. */
+export class Refused extends UserError {}
+
 export type TwilioKeys = { sid?: string; token?: string; from?: string };
 
 const calls = (sid: string) => `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(sid)}/Calls`;
@@ -70,7 +73,8 @@ export async function dial(keys: TwilioKeys, to: string, url: string, fetcher: t
   }
   if (response.ok && reply.sid) return reply.sid;
   console.error("Twilio error", response.status, reply.code, reply.message);
-  throw new UserError(
+  const Problem = response.status >= 400 && response.status < 500 ? Refused : UserError; // After Twilio's own failure, we can't be sure.
+  throw new Problem(
     NOT_VERIFIED.includes(reply.code)
       ? "Relay is still on Twilio's free trial, which can only call numbers verified in Twilio. This number isn't verified there yet, so trying again won't help. No minutes were used."
       : "The phone service couldn't start the call. No minutes were used.",

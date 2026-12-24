@@ -87,7 +87,7 @@ The browser has only the publishable key. Row Level Security (RLS) decides what 
 | `messages` | One message in a chat, with its call plan if it has one | Read its own |
 | `payments` | A paid checkout or monthly invoice | Read its own |
 | `ai_usage` | One user's messages, voice lines and free calls on one day | Nothing |
-| `phone_call_log` | One call that Relay's phone account paid for, kept even if the call is deleted | Nothing |
+| `phone_call_log` | One call that Relay's phone account started, kept even if the call is deleted. A call that Twilio refuses is taken out again | Nothing |
 | `relay_numbers` | A phone number that a user pays for monthly | Read its own, without the Stripe and Twilio IDs |
 | `own_voices` | ElevenLabs' ID of a user's copied voice, the words to say in the next recording and today's tries. It must be empty before an account can be deleted | Nothing |
 | `reports` | A problem that a user wrote to us about, with the call or chat | Nothing |
