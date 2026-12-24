@@ -13,6 +13,7 @@ Relay is an AI assistant that makes phone calls for people. Read docs/developer-
 - The live voice (`live.ts`, `LiveTalk.kt`, `bridge/`, `lib/live-call.ts`) starts only after the other person agreed to notes, and only for `REAL_CALLER_EMAILS` while it is tested. Google's free version may let people listen, so real calls with it need a paid Gemini key.
 - A copied voice (`own-voice.ts`, `elevenlabs.ts`) is only the user's own, recorded live in Relay with today's words, never an uploaded file. `withCopiedVoice()` says it at the start of every call that uses it, and without that sentence the copy isn't used. Delete the copy at ElevenLabs before its row or the account goes.
 - Never call a number in `blocked_numbers`. Every real call goes through `startCall`, which checks it.
+- In a company's phone menu, `menu.ts` decides what Relay may press or say. The AI only suggests. It never enters personal numbers, never pays, buys, cancels or agrees, and never claims to be a person. A recording can't agree to notes.
 - Never place a real call yourself. Test with practice calls and `npm test`.
 - The chat can only prepare a call. Starting one always needs the user to press a button.
 - Stripe stays in test mode.

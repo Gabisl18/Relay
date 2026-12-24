@@ -92,6 +92,8 @@ On a computer, choose **Tell me when it ends** to do something else meanwhile. K
 
 Some phones ask unknown callers who they are. Relay then says again that it's an AI calling for you and why, and waits for the person. If they save the number as a contact, their phone rings right away.
 
+Many companies answer with a menu, such as "For appointments, press 1". Relay presses the key that fits your task, waits on hold for up to 5 minutes, and starts from the beginning when a person answers. The transcript shows which keys it pressed. Relay never enters account or card numbers, never pays or agrees to anything in a menu, and never says that it's a person. If a menu asks for that, Relay hangs up, says why, and uses no minutes.
+
 If nobody answers, or Relay recognizes voicemail, the call uses no minutes. **Try again** makes a new plan with the same details.
 
 If someone tells Relay not to call again, Relay can't call that number anymore, from any account.

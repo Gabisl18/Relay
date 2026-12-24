@@ -154,12 +154,18 @@ export const phoneVoice = (chosen: unknown) => PHONE_VOICE.replace("Kore", findV
 /** The question at the end of the opening. People often answer it before Relay has finished asking. */
 const LAST_QUESTION = /^(.+[.!?])\s+([^.!?]+\?)$/s;
 
+const gather = (next: string, inside: string, listenFor: number, endAfter = 1) =>
+  `<Gather input="speech" language="en-US" speechModel="experimental_conversations" speechTimeout="${endAfter}" timeout="${listenFor}" actionOnEmptyResult="true" method="POST" action="${escapeXml(next)}">${inside}</Gather>`;
+
+/** Twilio's instructions: press a key, if there is one, and listen without a word. `endAfter` is how many seconds of silence end what the other side says. */
+export const listenOnly = (next: string, listenFor: number, key = "", endAfter = 1) =>
+  `<?xml version="1.0" encoding="UTF-8"?><Response>${/^[\d*#]$/.test(key) ? `<Play digits="w${key}"/>` : ""}${gather(next, "", listenFor, endAfter)}</Response>`;
+
 /** Twilio's instructions: say the words, then listen for an answer (or hang up when there is no next address). With `sound`, Twilio plays that instead of saying the words. `listenFor` is how many seconds of silence it waits.
  * Words that can't be interrupted are said before Twilio listens, except the question at their end: a yes to that must count the first time. */
 export function speak(words: string, next: string | null, interruptible = true, voice = PHONE_VOICE, sound?: string, listenFor = 7): string {
   const say = (line: string) => sound ? `<Play>${escapeXml(sound)}</Play>` : `<Say voice="${escapeXml(voice)}" language="en-US">${escapeXml(line)}</Say>`;
-  const listen = (inside: string) =>
-    `<Gather input="speech" language="en-US" speechModel="experimental_conversations" speechTimeout="1" timeout="${listenFor}" actionOnEmptyResult="true" method="POST" action="${escapeXml(next!)}">${inside}</Gather>`;
+  const listen = (inside: string) => gather(next!, inside, listenFor);
   const [, before, question] = (!interruptible && !sound && LAST_QUESTION.exec(words)) || [];
   const body = !next ? `${say(words)}<Hangup/>` : interruptible ? listen(say(words)) : question ? say(before) + listen(say(question)) : say(words) + listen("");
   return `<?xml version="1.0" encoding="UTF-8"?><Response>${body}</Response>`;

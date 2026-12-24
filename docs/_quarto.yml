@@ -40,6 +40,7 @@ book:
         - specs/023-your-own-voice.md
         - specs/024-minutes-and-monthly-plan.md
         - specs/026-call-screening.md
+        - specs/027-phone-menus.md
     - releases.md
     - going-back.md
 

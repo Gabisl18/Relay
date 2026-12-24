@@ -27,6 +27,9 @@ export const onlySaysHello = (heard: string) => HELLO.test(heard);
 export const HOLDING = ["Thank you, I'll hold.", "I'm still here."];
 export const NOBODY_CAME = "Relay was asked to wait, and nobody came to the phone. Many phones ask unknown callers who they are. If you know this person, ask them to save the number.";
 
+/** The call ended in a company's phone menu, or while Relay was on hold after it. */
+export const NO_PERSON = "Relay reached a phone menu, but not a person.";
+
 export const VOICEMAIL_ANSWERED = "Voicemail answered, so Relay hung up. The start of Relay's opening may be on it. No minutes were used.";
 
 /** A clear request never to be called again. "Don't call before nine" and "I'm not interested" aren't one. */

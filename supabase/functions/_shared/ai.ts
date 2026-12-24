@@ -253,7 +253,7 @@ const LONGEST_MS = 3_500;
 const SLOW_MS = 1_000;
 
 /** Another Google model for the second try. When a model is busy, asking the same one again is often slow too. */
-const otherModel = (keys: AiKeys): AiKeys =>
+export const otherModel = (keys: AiKeys): AiKeys =>
   ({ ...keys, geminiModel: keys.geminiModel === "gemini-3.5-flash-lite" ? "gemini-3.1-flash-lite" : "gemini-3.5-flash-lite" });
 
 /** Some AI answers take much longer than others. When one is slow or fails, this asks again and uses the first answer. */

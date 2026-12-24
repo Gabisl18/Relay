@@ -4,14 +4,19 @@ import { firstWords, notesLine } from "./ai.ts";
 import { hasBridge, liveResult } from "./bridge.ts";
 import { asksToWait, HOLDING, isScreening, isVoicemail, NOBODY_CAME, offersMessage, onlySaysHello, onlyThanks, refuses, VOICEMAIL_ANSWERED } from "./greeting.ts";
 import { agreedToNotes, answersOf, ASKED_TO_WAIT, CAME_TO_PHONE, heardWords, isWaiting, linesOf, MAX_LONG_TURNS, MAX_TURNS, NOT_COUNTED, SAID_HELLO, saidGoodbye } from "./rules.ts";
-import { must } from "./server.ts";
+import { type MenuState, pressedAgain, throughMenu } from "./menu.ts";
+import { aiKeys, must } from "./server.ts";
 import { MAX_LIVE_TURNS, mayUseLive, sayOnCall } from "./talking.ts";
 
 export type Step =
   | { do: "hang up" }
   | { do: "live"; heard: string; turn: number }
   /** `next` is the number of the next step, or null when Relay hangs up after these words. `listenFor` is how many seconds of silence Relay waits, if not the usual 7. */
-  | { do: "say"; words: string; next: number | null; interruptible: boolean; prepare?: boolean; listenFor?: number };
+  | { do: "say"; words: string; next: number | null; interruptible: boolean; prepare?: boolean; listenFor?: number; menu?: MenuState }
+  /** Presses a key in a phone menu, and waits. */
+  | { do: "press"; key: string; next: number; listenFor: number; menu?: MenuState }
+  /** Says nothing. `endAfter` is how many seconds of silence end what the other side says, if not the usual 1. */
+  | { do: "listen"; next: number; listenFor: number; endAfter?: number; menu?: MenuState };
 
 const wordsOf = (line = "") => line.slice(line.indexOf(": ") + 2);
 
@@ -30,10 +35,17 @@ const MOST_OPENINGS = 3;
 /** The live voice is Google's, so a call in the user's own voice goes on without it. */
 const mayGoLiveOn = async (db: SupabaseClient, call: Record<string, any>) => !call.own_voice && hasBridge() && await mayUseLive(db, call.user_id);
 
-export async function nextStep(db: SupabaseClient, call: Record<string, any>, turn: number, live: string | null, spoken: unknown, long = false): Promise<Step> {
+/** `menu` is what the last step remembered about a phone menu. */
+export async function nextStep(db: SupabaseClient, call: Record<string, any>, turn: number, live: string | null, spoken: unknown, long = false, menu: MenuState = {}): Promise<Step> {
+  const step = await decide(db, call, turn, live, spoken, long, menu);
+  // Quiet steps count until the end of a free trial's call.
+  return menu.quiet && step.do === "say" && !step.menu ? { ...step, menu: { quiet: menu.quiet } } : step;
+}
+
+async function decide(db: SupabaseClient, call: Record<string, any>, turn: number, live: string | null, spoken: unknown, long: boolean, menu: MenuState): Promise<Step> {
   const said = linesOf(call.transcript, "Relay");
   const last = wordsOf(said.at(-1));
-  const usual = long ? MAX_LONG_TURNS : MAX_TURNS;
+  const usual = long ? MAX_LONG_TURNS : MAX_TURNS - (menu.quiet ?? 0);
   const most = live ? MAX_LIVE_TURNS : usual;
   const say = (words: string, finished: boolean, interruptible = true): Step => ({ do: "say", words, next: finished ? null : said.length + 1, interruptible });
   /** `them` is what to write for the other side, if they said anything. */
@@ -82,10 +94,16 @@ export async function nextStep(db: SupabaseClient, call: Record<string, any>, tu
     }
   } else if (turn < said.length || saidGoodbye(last)) {
     // Twilio asked again about a step that is already saved, so repeat the answer.
+    const pressed = pressedAgain(last, said.length);
+    if (pressed) return pressed;
     const over = said.length >= most || saidGoodbye(last);
     return { do: "say", words: last, next: over ? null : said.length, interruptible: said.length > 1 };
   }
 
+  if (!live && !agreedToNotes(call.transcript)) {
+    const step = await throughMenu({ call, keys: aiKeys, heard, said, state: menu, long, save, giveUp, openAgain });
+    if (step) return step;
+  }
   const waiting = !live && isWaiting(call.transcript);
   if (heard && !agreedToNotes(call.transcript)) {
     if (isVoicemail(heard) || (waiting && offersMessage(heard))) return giveUp(VOICEMAIL_ANSWERED);

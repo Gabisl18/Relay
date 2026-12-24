@@ -142,11 +142,15 @@ export const CAME_TO_PHONE = "(came to the phone)";
 
 /** Saved when they only said hello. They may have missed the opening, so Relay asks again. */
 export const SAID_HELLO = "(said hello)";
-const NOT_ANSWERS = [ASKED_TO_WAIT, CAME_TO_PHONE, SAID_HELLO].map((words) => `Business: ${words}`);
+/** Saved in place of a company's phone menu. A recording can't answer Relay. */
+export const PHONE_MENU = "(phone menu)";
+const NOT_ANSWERS = [ASKED_TO_WAIT, CAME_TO_PHONE, SAID_HELLO, PHONE_MENU].map((words) => `Business: ${words}`);
 
 /** Everything they answered, without the times when Relay waited or they only said hello. */
 export const answersOf = (transcript: string | null) => linesOf(transcript, "Business").filter((line) => !NOT_ANSWERS.includes(line));
 export const isWaiting = (transcript: string | null) => linesOf(transcript, "Business").at(-1) === `Business: ${ASKED_TO_WAIT}`;
+/** Relay chose something in a phone menu, and nobody has come to the phone since. */
+export const isAtMenu = (transcript: string | null) => linesOf(transcript, "Business").at(-1) === `Business: ${PHONE_MENU}`;
 export const agreedToNotes = (transcript: string | null) => answersOf(transcript).some((line) => line !== `Business: ${NOT_SAVED}`);
 
 /** Added to the end of every call's instructions, whatever the AI planned. */
