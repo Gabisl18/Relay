@@ -123,7 +123,7 @@ test("Relay waits while a phone screens the call, and whoever picks up hears tha
   // Relay talks over the question, so it hears only the end.
   const { steps, transcript } = await wholeCall(["I'll see if this person is available.", "", "Thanks. Please stay on the line.", "Hello?", "Yes, sure"]);
   expect(steps.map((step) => step.words)).toEqual([HELLO, "Thank you, I'll hold.", "I'm still here.", HELLO, "Great. Is seven OK?"]);
-  expect(steps.map((step) => step.listenFor)).toEqual([25, 25, 25, 4, undefined]);
+  expect(steps.map((step) => step.listenFor)).toEqual([25, 25, 25, 3, undefined]);
   expect(steps[3].interruptible).toBe(false);
   expect(transcript).not.toContain("Hello?");
   expect(asked).toHaveLength(1); // The AI answers only after the yes.
@@ -172,7 +172,7 @@ test("someone who talked during the opening is asked again, and a hello doesn't 
   const ASK = "Is it OK if I take written notes on this call?";
   const withReason = { ...call, opening_line: `${call.opening_line} It works.` };
   const first = await nextStep(database(), { ...withReason, transcript: null }, 0, null, null);
-  expect(first).toMatchObject({ interruptible: false, listenFor: 4 });
+  expect(first).toMatchObject({ interruptible: false, listenFor: 3 });
   // The first words got lost, so Twilio reports silence.
   const { steps, transcript } = await wholeCall(["", "Hello?", "Hi, hello?", "Who?", "What?", "Huh?", "What?"], true);
   expect(steps.map((step) => step.words)).toEqual([

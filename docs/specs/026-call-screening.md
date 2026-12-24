@@ -1,6 +1,6 @@
 # 026: Call screening, first words and a clearer Twilio error
 
-**Status:** built. The first part was tried on a real call, where Relay missed the person's first words. The part about first words comes from that call and hasn't been tried on a real one yet.
+**Status:** built. Screening, holding and the message worked on a real call on December 23, 2026. There the person had to agree to notes twice and waited about 10 seconds. The fix for that hasn't been tried on a real call yet.
 
 ## Goal
 
@@ -16,7 +16,8 @@ The same test showed "The phone service couldn't start the call" when the real r
 - If nobody comes, Relay hangs up, says why, and uses no minutes.
 - When a number isn't verified in Twilio, the message says so, and that trying again won't help. It appears once, not twice.
 
-- Someone who talks during the opening isn't heard, because nothing may cut off the sentence that says it's an AI. Relay now asks again after 4 seconds instead of 7: "Hello? Can you hear me?" and the question about notes.
+- Someone who talks during the opening isn't heard, because nothing may cut off the sentence that says it's an AI. Relay now asks again after 3 seconds instead of 7: "Hello? Can you hear me?" and the question about notes.
+- The question about notes is the exception. A yes counts as soon as Relay starts asking it.
 - A plain "Hello?" gets a hello back, why Relay calls and the question about notes. It doesn't use up a try.
 - After an unclear answer, Relay reacts in one short sentence. It asks up to three times instead of two before it says goodbye.
 
@@ -28,6 +29,9 @@ The same test showed "The phone service couldn't start the call" when the real r
 - While it waits, Relay listens for 25 seconds at a time instead of 7. It speaks up to 2 times on Twilio's free trial, which allows few steps, and up to 8 times after upgrading.
 
 - "(said hello)" is a third note like that.
+- Twilio's setting "auto" let it decide when someone was done, which took several seconds on a real call. Now 1 second of silence ends an answer, with [Twilio's model for conversations](https://www.twilio.com/docs/voice/twiml/gather), which needs a fixed time.
+- Relay answered Twilio in Virginia while the database is in Oregon. With `DATABASE_REGION`, Twilio reaches a [function next to the database](https://supabase.com/docs/guides/functions/regional-invocation). In a test on December 23, 2026, a request that needs Supabase once took about 160 ms there and 650 ms before.
+- With a copied voice, the opening is one recording, so its question can't be answered early.
 - `call-turn` logs how many words Twilio heard and how sure it was, but never the words. That shows whether a missed answer is Twilio's hearing or Relay's reaction.
 
 ## What can't be promised

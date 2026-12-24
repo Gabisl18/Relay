@@ -14,10 +14,21 @@ test("each call has its own key, and it needs our secret", async () => {
   expect(await turnUrl("https://x.co", "secret", "call-1", 0)).toBe(`https://x.co/functions/v1/call-turn?call=call-1&turn=0&key=${key}`);
 });
 
+test("Relay answers from the place where the database is, if that is set", async () => {
+  const address = await turnUrl("https://x.co", "secret", "call-1", 0, undefined, true, "us-west-2");
+  expect(address).toMatch(/&long=1&forceFunctionRegion=us-west-2$/);
+  expect(await turnUrl("https://x.co", "secret", "call-1", 0, undefined, false, "west&x=1")).not.toContain("west");
+});
+
 test("words can't break Twilio's instructions, and the first line can't be interrupted", () => {
   expect(speak("Tom & <Hangup/>", null)).toContain("Tom &amp; &lt;Hangup/&gt;</Say><Hangup/>");
   expect(speak("Hi", "https://x.co/?a=1&b=2", false)).toMatch(/<\/Say><Gather .*action="https:\/\/x.co\/\?a=1&amp;b=2"><\/Gather>/);
   expect(speak("Hi", "https://x.co", true)).toMatch(/<Gather [^>]*><Say/);
+  // Only the question at the end can be answered early. The sentence that says it's an AI comes before Twilio listens.
+  const opening = speak("Hi, I'm an AI assistant calling on behalf of Dana. It works. Is it OK if I take written notes?", "https://x.co", false);
+  expect(opening).toMatch(/It works\.<\/Say><Gather [^>]*><Say [^>]*>Is it OK if I take written notes\?<\/Say><\/Gather>/);
+  expect(speak("I'm an AI. Is that OK?", "https://x.co", false, PHONE_VOICE, "https://x.co/sound")).toMatch(/<\/Play><Gather [^>]*><\/Gather>/); // One recording can't be split.
+  expect(opening).toMatch(/speechModel="experimental_conversations" speechTimeout="1"/); // This model doesn't work with "auto".
   expect(speak("Hi", "https://x.co")).toContain('timeout="7"');
   expect(speak("Hi", "https://x.co", true, PHONE_VOICE, undefined, 25)).toContain('timeout="25"');
   expect(speak("Hi", null)).toContain(`voice="${PHONE_VOICE}"`);

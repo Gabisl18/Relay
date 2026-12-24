@@ -61,7 +61,7 @@ export async function startTwilioCall(db: SupabaseClient, call: Record<string, a
   await chooseOwnVoice(db, call);
   await startCall(db, call, "real", true);
   try {
-    const phoneCallId = await dial(twilio, number, await turnUrl(env("SUPABASE_URL")!, twilio.token!, call.call_id, 0, undefined, true));
+    const phoneCallId = await dial(twilio, number, await turnUrl(env("SUPABASE_URL")!, twilio.token!, call.call_id, 0, undefined, true, env("DATABASE_REGION")));
     must(await db.from("calls").update({ phone_call_id: phoneCallId, error: null }).eq("call_id", call.call_id));
   } catch (error) {
     must(await db.rpc("fail_call", { p_call: call.call_id, p_error: error instanceof UserError ? error.message : "The call couldn't be completed." }));

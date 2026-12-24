@@ -26,7 +26,7 @@ Deno.serve(async (request) => {
     voice ??= phoneVoice(call?.profiles?.voice);
     if (!call || call.status !== "calling" || call.mode !== "real") return xml(twilioSpeak("Goodbye.", null, true, voice));
 
-    const address = (turn: number, used?: "ended" | "before") => turnUrl(env("SUPABASE_URL")!, token, callId, turn, used, long);
+    const address = (turn: number, used?: "ended" | "before") => turnUrl(env("SUPABASE_URL")!, token, callId, turn, used, long, env("DATABASE_REGION"));
     const form = await request.formData().catch(() => null);
     const heard = String(form?.get("SpeechResult") ?? "").trim();
     const step = await nextStep(db, call, Number(query.get("turn")), live, heard, long);

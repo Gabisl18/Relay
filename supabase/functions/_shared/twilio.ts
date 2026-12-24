@@ -43,9 +43,9 @@ export const soundUrl = async (site: string, token: string, callId: string, word
   `${site}/functions/v1/call-voice?call=${callId}&words=${await lockWords(token, callId, words)}`;
 
 const LONG = "&long=1";
-/** The address Twilio asks for Relay's next words. `live` says that the live voice just ended, or that it was used before. `long` allows more turns than a free trial does. */
-export async function turnUrl(site: string, token: string, callId: string, turn: number, live?: "ended" | "before", long = false): Promise<string> {
-  return `${site}/functions/v1/call-turn?call=${callId}&turn=${turn}&key=${await callKey(token, callId)}${live ? `&live=${live}` : ""}${long ? LONG : ""}`;
+/** The address Twilio asks for Relay's next words. `live` says that the live voice just ended, or that it was used before. `long` allows more turns than a free trial does. `region` is where the database is: Relay answers from there, because a trip across the country for each question to the database takes longer than the AI. */
+export async function turnUrl(site: string, token: string, callId: string, turn: number, live?: "ended" | "before", long = false, region = ""): Promise<string> {
+  return `${site}/functions/v1/call-turn?call=${callId}&turn=${turn}&key=${await callKey(token, callId)}${live ? `&live=${live}` : ""}${long ? LONG : ""}${/^[a-z]+(-[a-z0-9]+)+$/.test(region) ? `&forceFunctionRegion=${region}` : ""}`;
 }
 
 /** Twilio's errors for a number that nobody verified for this free trial. */
@@ -147,12 +147,17 @@ export const PHONE_VOICE = "Google.en-US-Chirp3-HD-Kore";
 /** The Google voice closest to the one the user chose. Twilio can't use the chosen one itself. */
 export const phoneVoice = (chosen: unknown) => PHONE_VOICE.replace("Kore", findVoice(chosen)?.twilio ?? "Kore");
 
-/** Twilio's instructions: say the words, then listen for an answer (or hang up when there is no next address). With `sound`, Twilio plays that instead of saying the words. `listenFor` is how many seconds of silence it waits. */
+/** The question at the end of the opening. People often answer it before Relay has finished asking. */
+const LAST_QUESTION = /^(.+[.!?])\s+([^.!?]+\?)$/s;
+
+/** Twilio's instructions: say the words, then listen for an answer (or hang up when there is no next address). With `sound`, Twilio plays that instead of saying the words. `listenFor` is how many seconds of silence it waits.
+ * Words that can't be interrupted are said before Twilio listens, except the question at their end: a yes to that must count the first time. */
 export function speak(words: string, next: string | null, interruptible = true, voice = PHONE_VOICE, sound?: string, listenFor = 7): string {
   const say = (line: string) => sound ? `<Play>${escapeXml(sound)}</Play>` : `<Say voice="${escapeXml(voice)}" language="en-US">${escapeXml(line)}</Say>`;
   const listen = (inside: string) =>
-    `<Gather input="speech" language="en-US" speechTimeout="auto" timeout="${listenFor}" actionOnEmptyResult="true" method="POST" action="${escapeXml(next!)}">${inside}</Gather>`;
-  const body = !next ? `${say(words)}<Hangup/>` : interruptible ? listen(say(words)) : say(words) + listen("");
+    `<Gather input="speech" language="en-US" speechModel="experimental_conversations" speechTimeout="1" timeout="${listenFor}" actionOnEmptyResult="true" method="POST" action="${escapeXml(next!)}">${inside}</Gather>`;
+  const [, before, question] = (!interruptible && !sound && LAST_QUESTION.exec(words)) || [];
+  const body = !next ? `${say(words)}<Hangup/>` : interruptible ? listen(say(words)) : question ? say(before) + listen(say(question)) : say(words) + listen("");
   return `<?xml version="1.0" encoding="UTF-8"?><Response>${body}</Response>`;
 }
 

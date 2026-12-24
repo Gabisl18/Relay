@@ -17,8 +17,8 @@ const wordsOf = (line = "") => line.slice(line.indexOf(": ") + 2);
 
 /** Someone may still come to the phone. */
 const WAIT_SECONDS = 25;
-/** Twilio doesn't hear people who talk during the opening. They think they answered, so a short silence is enough to ask again. */
-const FIRST_SECONDS = 4;
+/** Twilio doesn't hear people who talk during the opening, before its question. They think they answered, so a short silence is enough to ask again. */
+const FIRST_SECONDS = 3;
 /** How often a hello gets a hello back, before the AI answers. */
 const MOST_HELLOS = 2;
 /** How often Relay says that it's still there. A free trial has too few steps for more. */

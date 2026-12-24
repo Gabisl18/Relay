@@ -32,6 +32,7 @@ Keep this table open. Later steps tell you when to use each one.
 | `GOOGLE_PLACES_API_KEY` | Google Cloud, the key you make in step 11 (optional). Without it, users type numbers themselves | Supabase secrets |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER` | Twilio console (optional) | Supabase secrets |
 | `TWILIO_VOICE` | You choose: another [Twilio voice](https://www.twilio.com/docs/voice/twiml/say/text-speech) for real calls, such as `Polly.Joanna-Generative` (optional) | Supabase secrets |
+| `DATABASE_REGION` | Supabase: Project Settings, the region of your project, such as `us-west-2`. Relay then answers faster on calls (optional) | Supabase secrets |
 | `REAL_CALLS_PER_DAY` | You choose: how many real calls the whole site may make in 24 hours. It opens real calls to every Google account and US number (optional) | Supabase secrets |
 | `RELAY_NUMBERS_LIMIT` | You choose: the most monthly Relay numbers the site may have at once. Without it, nobody can get one (optional) | Supabase secrets |
 | `ALLOWED_NUMBERS` | You choose: the only numbers Relay may dial while `REAL_CALLS_PER_DAY` isn't set, comma-separated (optional) | Supabase secrets |
@@ -131,7 +132,8 @@ A free [Twilio trial](https://www.twilio.com/docs/usage/trials) is enough. It ha
 2. To call someone else, add their number as a verified number. Twilio sends them a code, so they have to agree. Verify it for voice calls, not only for texts.
 3. In the Twilio console, copy the Account SID, the Auth Token and the trial phone number.
 4. Set these secrets: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER`, `ALLOWED_NUMBERS` and `REAL_CALLER_EMAILS`.
-5. Call your own phone first.
+5. Set `DATABASE_REGION` to your Supabase project's region, for example `us-west-2`. Relay then answers faster on calls. If that region is ever down, delete the secret.
+6. Call your own phone first.
 
 To let every user call any US number:
 
