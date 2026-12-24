@@ -1,6 +1,6 @@
 # Relay for the App Store and Google Play
 
-The apps hold the website's own pages, plus the parts of a phone that a website can't use well: reminders, the share sheet, and signing in through the phone's browser. [Capacitor](https://capacitorjs.com) (open source) connects the two. All calls are made by Relay's server through Twilio, never by the phone.
+The apps hold the website's own pages, plus the parts of a phone that a website can't use well: reminders, the share sheet, contacts, and Google's own panel for signing in. [Capacitor](https://capacitorjs.com) (open source) connects the two. All calls are made by Relay's server through Twilio, never by the phone.
 
 This is not the test app in `android/`, which calls through the phone's own SIM. That one can't go in a store.
 
@@ -10,7 +10,7 @@ This is not the test app in `android/`, which calls through the phone's own SIM.
 | `ios/` | The iPhone project. Only a Mac can build it |
 | `store/` | Icons, pictures and the words for the store pages |
 
-What differs from the website is in `lib/store-app.ts`, `lib/contacts.ts` and wherever `IN_APP` is used.
+What differs from the website is in `lib/store-app.ts`, `lib/contacts.ts`, `lib/google-sign-in.ts`, `components/Welcome.tsx` and wherever `IN_APP` is used.
 
 ## Build and test
 
@@ -27,10 +27,25 @@ After a change to the website, run `npm run build:phone` again. The apps don't u
 
 `PICTURES=1 npm run test:phone` makes the store pictures and icons again.
 
+## Sign in inside the Android app
+
+Google shows its panel only to an app it knows. Without these steps the app signs people in through the browser.
+
+1. Find the fingerprint (SHA-1) of the key that signs the app. For an app from Android Studio, run this in `phone/android` and look for `SHA1` under `debug`:
+
+   ```bash
+   ./gradlew :app:signingReport
+   ```
+
+2. In Google Cloud, in the project that has the website's client ID, open **Google Auth Platform**, **Clients** and create a client of the type **Android**. The package name is `com.relaycalls.app`. Each computer that builds the app has its own fingerprint, so each needs its own client.
+3. In Supabase, open **Authentication**, **Sign In / Providers**, **Google**. Under **Client IDs**, add the new ID after the website's, with a comma between them. The website's stays first, and **Skip nonce checks** stays off.
+4. Put the **website's** client ID in `.env.local` as `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, and build the app again.
+
 ## Before the first upload
 
 1. **Choose the final app ID.** It is `com.relaycalls.app` now and can never change after the first upload. It is in `capacitor.config.ts`, `lib/store-app.ts`, `phone/android/app/build.gradle`, `AndroidManifest.xml`, `MainActivity.java`, `RelayContacts.java` and its folder, `Info.plist` and the Xcode project.
-2. **Let Supabase return to the app after signing in.** In Supabase, open **Authentication**, **URL Configuration**, and add the redirect URL `com.relaycalls.app://signed-in`.
+2. **Let Supabase return to the app after signing in.** In Supabase, open **Authentication**, **URL Configuration**, and add the redirect URL `com.relaycalls.app://signed-in`. iPhones need it, and so do Android phones that can't show Google's panel.
+   Google Play signs the app with a key of its own. After the first upload, make one more Android client with the SHA-1 that Google Play shows under **App signing**.
 3. **Make the Android upload key.** Run this in `phone/android`. It asks for a password: choose one and keep it in a password manager.
 
    ```bash

@@ -41,6 +41,7 @@ book:
         - specs/024-minutes-and-monthly-plan.md
         - specs/026-call-screening.md
         - specs/027-phone-menus.md
+        - specs/028-sign-in-inside-the-app.md
     - releases.md
     - going-back.md
 

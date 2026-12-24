@@ -3,6 +3,7 @@
 import type { Session } from "@supabase/supabase-js";
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { askGoogle, forgetGoogle } from "@/lib/google-sign-in";
 import { setHumanVoice } from "@/lib/human-voice";
 import { noticePhoneApp } from "@/lib/phone-app";
 import { IN_APP, listenToPhone, openOver, returnAddress } from "@/lib/store-app";
@@ -37,7 +38,8 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try {
-      const { data } = supabase().auth.onAuthStateChange((_event, next) => {
+      const { data } = supabase().auth.onAuthStateChange((event, next) => {
+        if (event === "SIGNED_OUT") void forgetGoogle();
         setSession(next);
         setReady(true);
       });
@@ -60,6 +62,13 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   const signIn = useCallback(async (provider: "google" | "apple" = "google") => {
     setError(null);
     try {
+      const answer = provider === "google" ? await askGoogle() : "browser";
+      if (answer === "closed") return;
+      if (answer !== "browser") {
+        const { error: refused } = await supabase().auth.signInWithIdToken({ provider: "google", ...answer });
+        if (refused) throw new Error("Signing in didn't work. Try again.");
+        return;
+      }
       const { data, error: problem } = await supabase().auth.signInWithOAuth({
         provider,
         options: { redirectTo: returnAddress(), skipBrowserRedirect: IN_APP },

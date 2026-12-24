@@ -16,7 +16,7 @@ export function Header() {
         <Link href="/" className="flex items-center gap-2 text-xl font-semibold tracking-tight"><Logo />Relay</Link>
         {ready && !session && (
           <nav aria-label="Main pages" className="flex items-center gap-6 text-sm">
-            <Link href="/#how" className="hidden underline-offset-4 hover:underline sm:inline">How it works</Link>
+            {!IN_APP && <Link href="/#how" className="hidden underline-offset-4 hover:underline sm:inline">How it works</Link>}
             {!IN_APP && <Link href="/#price" className="hidden underline-offset-4 hover:underline sm:inline">Price</Link>}
             <button className="btn-dark !px-3.5 !py-1.5" onClick={() => void signIn()}>Sign in</button>
           </nav>

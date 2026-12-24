@@ -23,6 +23,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const home = path === "/";
   const inside = !home && (ready ? !!session : OWN_PAGES.some((page) => path.startsWith(page)));
+  const alone = IN_APP && home; // The apps' first screen fills the phone.
   const chatting = path.startsWith("/dashboard") || path.startsWith("/chats");
   const [chats, setChats] = useState<Chat[]>([]);
   const [failed, setFailed] = useState(false);
@@ -74,10 +75,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <Link href="/dashboard" className="px-3 py-2 text-lg font-semibold tracking-tight">Relay</Link>
             <Link href="/dashboard" className="btn-round" aria-label="New chat"><Icon name="plus" className="size-6" /></Link>
           </header>
-        ) : <Header />}
+        ) : !alone && <Header />}
         <main id="page" className={home ? "flex-1" : `mx-auto w-full flex-1 px-4 ${!inside ? "max-w-4xl py-10"
           : chatting ? "flex max-w-[52rem] flex-col pt-3 lg:pt-8" : `${path.startsWith("/calls/") ? "max-w-5xl xl:max-w-[90rem]" : "max-w-5xl"} pb-[calc(2.5rem+env(safe-area-inset-bottom))] pt-4 lg:px-10 lg:pt-10`}`}>{children}</main>
-        {!inside && (
+        {!inside && !alone && (
           <footer className="border-t border-line pb-[env(safe-area-inset-bottom)] text-sm text-soft">
             <div className={`mx-auto flex flex-wrap items-center justify-between gap-4 px-4 py-6 ${home ? "max-w-5xl" : "max-w-4xl"}`}>
               <p>Relay makes the calls you don&apos;t want to make, and always says it&apos;s an AI.</p>

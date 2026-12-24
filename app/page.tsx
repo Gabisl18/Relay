@@ -5,8 +5,9 @@ import { useEffect, useRef, useState } from "react";
 import { useAccount } from "@/components/AccountProvider";
 import { HowItWorks } from "@/components/HowItWorks";
 import { Notice } from "@/components/Notice";
+import { Welcome } from "@/components/Welcome";
 import { keepFirstWords } from "@/lib/first-words";
-import { APPLE_SIGN_IN, IN_APP, wantedPage } from "@/lib/store-app";
+import { IN_APP, wantedPage } from "@/lib/store-app";
 
 const IDEAS = [
   ["Book a dentist visit", "Book a dentist cleaning for my mom, mornings are best."],
@@ -24,23 +25,30 @@ const FACTS = [
 ];
 
 export default function Home() {
-  const { ready, session, error, signIn } = useAccount();
+  const { ready, session } = useAccount();
   const router = useRouter();
-  const notice = useRef<HTMLDivElement>(null);
-  const input = useRef<HTMLTextAreaElement>(null);
-  const [words, setWords] = useState("");
-
-  /** The words wait in this tab, and are in the message box after signing in. */
-  function start(provider?: "google" | "apple") {
-    keepFirstWords(words);
-    void signIn(provider);
-  }
 
   useEffect(() => {
     if (!ready) return;
     const page = wantedPage() ?? (session ? "/dashboard" : null);
     if (page) router.replace(page);
   }, [ready, session, router]);
+
+  return IN_APP ? <Welcome /> : <FrontPage />;
+}
+
+/** What visitors of the website see. */
+function FrontPage() {
+  const { error, signIn } = useAccount();
+  const notice = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const [words, setWords] = useState("");
+
+  /** The words wait in this tab, and are in the message box after signing in. */
+  function start() {
+    keepFirstWords(words);
+    void signIn();
+  }
 
   // The button that failed may be far down the page.
   useEffect(() => {
@@ -58,7 +66,6 @@ export default function Home() {
               placeholder="What call don't you want to make?" value={words} onChange={(event) => setWords(event.target.value)}
               onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); start(); } }} />
             <div className="mt-1 flex flex-wrap justify-end gap-2">
-              {APPLE_SIGN_IN && <button type="button" className="btn-plain !rounded-full" onClick={() => start("apple")}>Continue with Apple</button>}
               <button className="btn !rounded-full !px-5">Continue with Google</button>
             </div>
           </form>
@@ -113,7 +120,7 @@ export default function Home() {
         </div>
       </section>
 
-      {!IN_APP && <section id="price" className="mx-auto max-w-5xl px-4 pb-14 md:pb-20">
+      <section id="price" className="mx-auto max-w-5xl px-4 pb-14 md:pb-20">
         <div className="flex flex-col items-start justify-between gap-7 rounded-2xl border border-line bg-wash p-6 md:flex-row md:items-center md:p-9">
           <div>
             <h2 className="text-3xl tracking-tight text-balance">10 minutes free, then $9.99 a month</h2>
@@ -123,7 +130,7 @@ export default function Home() {
           </div>
           <button className="btn shrink-0" onClick={() => start()}>Continue with Google</button>
         </div>
-      </section>}
+      </section>
     </>
   );
 }

@@ -56,11 +56,33 @@ test("without internet the app says so, and one press tries again", async ({ pag
   await expect(page).toHaveURL(/\/calls$/);
 });
 
-test("a visitor sees no price in the app", async ({ page }) => {
+test("the first screen is one short page with one way in, and no prices", async ({ page }) => {
   await pretend(page);
   await page.goto("/");
   await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
-  await expect(page.getByText(/\$\d|Price/)).toHaveCount(0);
+  await expect(page.getByRole("button")).toHaveCount(1);
+  await expect(page.getByText(/\$\d|Price|How it works/)).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map((problem) => `${problem.id}: ${problem.nodes[0].html.slice(0, 150)}`)).toEqual([]);
+  await page.getByRole("link", { name: "Terms" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(/terms/i);
+});
+
+test("someone who signed in never sees the first screen's button, until they sign out", async ({ page }) => {
+  await signIn(page);
+  await pretend(page);
+  let seen = false;
+  await page.exposeFunction("sawButton", () => { seen = true; });
+  await page.addInitScript(() => new MutationObserver(() => {
+    if (location.pathname === "/" && document.body?.innerText.includes("Continue with Google")) void (window as unknown as { sawButton: () => void }).sawButton();
+  }).observe(document, { childList: true, subtree: true }));
+  await page.goto("/");
+  await expect(page.getByText("What call don't you want to make?")).toBeVisible();
+  expect(seen).toBe(false);
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
 });
 
 for (const colorScheme of ["light", "dark"] as const) test(`everyone can use the app in ${colorScheme} colors`, async ({ page }) => {
