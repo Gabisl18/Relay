@@ -53,9 +53,15 @@ test("in a strict state nothing is saved until they say yes", async () => {
   const second = await takeTurn({ openai: "k" }, { ...live(CALIFORNIA), transcript: first.transcript }, "My secret", false, unclear);
   expect(second).toMatchObject({ finished: false, words: expect.stringContaining("yes or no") });
   const third = await takeTurn({ openai: "k" }, { ...live(CALIFORNIA), transcript: second.transcript }, "My secret", false, unclear);
-  expect(third.finished).toBe(true);
-  expect(second.transcript + third.transcript).not.toContain("secret");
-  expect(agreedToNotes(third.transcript)).toBe(false);
+  expect(third).toMatchObject({ finished: false, words: expect.stringContaining("just say no") });
+  const fourth = await takeTurn({ openai: "k" }, { ...live(CALIFORNIA), transcript: third.transcript }, "My secret", false, unclear);
+  expect(fourth.finished).toBe(true);
+  expect(second.transcript + third.transcript + fourth.transcript).not.toContain("secret");
+  expect(agreedToNotes(fourth.transcript)).toBe(false);
+
+  // People interrupt long answers, so the question about notes comes soon.
+  const long = ai({ words: "Hi, I'm an AI assistant calling for Dana. She asked me to tell you about dinner, and I can explain everything once you're ready.", finished: false, notes: "unclear" });
+  expect((await takeTurn({ openai: "k" }, live(CALIFORNIA), "Who?", false, long)).words).toBe("Hi, I'm an AI assistant calling for Dana. Is it OK if I take written notes?");
 
   const no = await takeTurn({ openai: "k" }, live(CALIFORNIA), "No notes", false, ai({ words: "OK", finished: false, notes: "no" }));
   expect(no.finished).toBe(true);

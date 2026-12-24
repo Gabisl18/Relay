@@ -19,6 +19,10 @@ export const offersMessage = (heard: string) => /\b(?:leave|record) (?:a|your) m
 /** Someone who already knows that they don't want to talk shouldn't hear the opening again. */
 export const refuses = (heard: string) => asksNotToCall(heard) || /^(?:no|stop)\W*$|\b(?:not interested|no thanks?|wrong number)\b/i.test(heard);
 
+const HELLO = /^\W*(?:(?:oh|um|uh|yes|yeah)\W+)?(?:(?:hi|hello|hey|hiya|good (?:morning|afternoon|evening)|(?:is )?any(?:one|body) there|are you there)(?: there)?\W*)+$/i;
+/** "Hello? Hello?" Nothing else, so it says nothing about notes. */
+export const onlySaysHello = (heard: string) => HELLO.test(heard);
+
 /** What Relay says while it waits. */
 export const HOLDING = ["Thank you, I'll hold.", "I'm still here."];
 export const NOBODY_CAME = "Relay was asked to wait, and nobody came to the phone. Many phones ask unknown callers who they are. If you know this person, ask them to save the number.";

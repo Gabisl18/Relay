@@ -140,9 +140,12 @@ export const ASKED_TO_WAIT = "(asked Relay to wait)";
 /** Saved when someone comes to the phone after that. They hear the whole opening before anything counts as an answer. */
 export const CAME_TO_PHONE = "(came to the phone)";
 
-/** Everything they answered, without the times when Relay only waited. */
-export const answersOf = (transcript: string | null) =>
-  linesOf(transcript, "Business").filter((line) => line !== `Business: ${ASKED_TO_WAIT}` && line !== `Business: ${CAME_TO_PHONE}`);
+/** Saved when they only said hello. They may have missed the opening, so Relay asks again. */
+export const SAID_HELLO = "(said hello)";
+const NOT_ANSWERS = [ASKED_TO_WAIT, CAME_TO_PHONE, SAID_HELLO].map((words) => `Business: ${words}`);
+
+/** Everything they answered, without the times when Relay waited or they only said hello. */
+export const answersOf = (transcript: string | null) => linesOf(transcript, "Business").filter((line) => !NOT_ANSWERS.includes(line));
 export const isWaiting = (transcript: string | null) => linesOf(transcript, "Business").at(-1) === `Business: ${ASKED_TO_WAIT}`;
 export const agreedToNotes = (transcript: string | null) => answersOf(transcript).some((line) => line !== `Business: ${NOT_SAVED}`);
 

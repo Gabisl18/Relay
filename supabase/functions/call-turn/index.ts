@@ -6,8 +6,6 @@ import { adminClient, env, must } from "../_shared/server.ts";
 import { callKey, connectSound, HANG_UP, phoneVoice, soundUrl, speak as twilioSpeak, turnUrl } from "../_shared/twilio.ts";
 
 declare const EdgeRuntime: { waitUntil(work: Promise<unknown>): void } | undefined;
-/** How long Relay stays quiet while someone may still come to the phone. */
-const WAIT_SECONDS = 25;
 const xml = (body: string) => new Response(body, { headers: { "Content-Type": "text/xml" } });
 
 Deno.serve(async (request) => {
@@ -29,7 +27,11 @@ Deno.serve(async (request) => {
     if (!call || call.status !== "calling" || call.mode !== "real") return xml(twilioSpeak("Goodbye.", null, true, voice));
 
     const address = (turn: number, used?: "ended" | "before") => turnUrl(env("SUPABASE_URL")!, token, callId, turn, used, long);
-    const step = await nextStep(db, call, Number(query.get("turn")), live, (await request.formData().catch(() => null))?.get("SpeechResult"), long);
+    const form = await request.formData().catch(() => null);
+    const heard = String(form?.get("SpeechResult") ?? "").trim();
+    const step = await nextStep(db, call, Number(query.get("turn")), live, heard, long);
+    // Shows whether Twilio heard people well. Never what they said.
+    console.log(`Step ${query.get("turn")}: heard ${heard ? heard.split(/\s+/).length : 0} words, confidence ${form?.get("Confidence") ?? "none"}. Relay will ${step.do}.`);
     if (step.do === "hang up") return xml(HANG_UP);
     if (step.do === "live") {
       const { url, details } = await soundTo(callId, step.heard);
@@ -40,7 +42,7 @@ Deno.serve(async (request) => {
       if (typeof EdgeRuntime !== "undefined") EdgeRuntime.waitUntil(preparing);
     }
     const sound = call.own_voice ? await soundUrl(env("SUPABASE_URL")!, token, callId, step.words) : undefined;
-    return xml(twilioSpeak(step.words, step.next === null ? null : await address(step.next, live ? "before" : undefined), step.interruptible, voice, sound, step.wait ? WAIT_SECONDS : undefined));
+    return xml(twilioSpeak(step.words, step.next === null ? null : await address(step.next, live ? "before" : undefined), step.interruptible, voice, sound, step.listenFor));
   } catch (error) {
     console.error(error);
     return xml(twilioSpeak("Sorry, something went wrong on my side. Someone will follow up. Goodbye.", null, true, voice));

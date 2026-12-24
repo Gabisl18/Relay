@@ -1,20 +1,26 @@
 // Decides Relay's next step in a call through Twilio: say something, connect the live voice, or hang up.
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
-import { firstWords } from "./ai.ts";
+import { firstWords, notesLine } from "./ai.ts";
 import { hasBridge, liveResult } from "./bridge.ts";
-import { asksToWait, HOLDING, isScreening, isVoicemail, NOBODY_CAME, offersMessage, onlyThanks, refuses, VOICEMAIL_ANSWERED } from "./greeting.ts";
-import { agreedToNotes, answersOf, ASKED_TO_WAIT, CAME_TO_PHONE, heardWords, isWaiting, linesOf, MAX_LONG_TURNS, MAX_TURNS, NOT_COUNTED, saidGoodbye } from "./rules.ts";
+import { asksToWait, HOLDING, isScreening, isVoicemail, NOBODY_CAME, offersMessage, onlySaysHello, onlyThanks, refuses, VOICEMAIL_ANSWERED } from "./greeting.ts";
+import { agreedToNotes, answersOf, ASKED_TO_WAIT, CAME_TO_PHONE, heardWords, isWaiting, linesOf, MAX_LONG_TURNS, MAX_TURNS, NOT_COUNTED, SAID_HELLO, saidGoodbye } from "./rules.ts";
 import { must } from "./server.ts";
 import { MAX_LIVE_TURNS, mayUseLive, sayOnCall } from "./talking.ts";
 
 export type Step =
   | { do: "hang up" }
   | { do: "live"; heard: string; turn: number }
-  /** `next` is the number of the next step, or null when Relay hangs up after these words. With `wait`, Relay listens longer, because someone may still come to the phone. */
-  | { do: "say"; words: string; next: number | null; interruptible: boolean; prepare?: boolean; wait?: boolean };
+  /** `next` is the number of the next step, or null when Relay hangs up after these words. `listenFor` is how many seconds of silence Relay waits, if not the usual 7. */
+  | { do: "say"; words: string; next: number | null; interruptible: boolean; prepare?: boolean; listenFor?: number };
 
 const wordsOf = (line = "") => line.slice(line.indexOf(": ") + 2);
 
+/** Someone may still come to the phone. */
+const WAIT_SECONDS = 25;
+/** Twilio doesn't hear people who talk during the opening. They think they answered, so a short silence is enough to ask again. */
+const FIRST_SECONDS = 4;
+/** How often a hello gets a hello back, before the AI answers. */
+const MOST_HELLOS = 2;
 /** How often Relay says that it's still there. A free trial has too few steps for more. */
 const MOST_HOLDS = 2;
 const MOST_LONG_HOLDS = 8;
@@ -41,21 +47,21 @@ export async function nextStep(db: SupabaseClient, call: Record<string, any>, tu
   const openAgain = async (them: string): Promise<Step> => {
     const words = firstWords(call as Parameters<typeof firstWords>[0]);
     await save(words, them);
-    return { ...say(words, false, false), wait: them === ASKED_TO_WAIT } as Step;
+    return { ...say(words, false, false), listenFor: them === ASKED_TO_WAIT ? WAIT_SECONDS : FIRST_SECONDS } as Step;
   };
   const hold = async (them?: string): Promise<Step> => {
     const holds = said.filter((line) => HOLDING.includes(wordsOf(line))).length;
     if (holds >= (long ? MOST_LONG_HOLDS : MOST_HOLDS)) return giveUp(`${NOBODY_CAME} ${NOT_COUNTED}`);
     const words = HOLDING[Math.min(holds, 1)];
     await save(words, them);
-    return { ...say(words, false), wait: true } as Step;
+    return { ...say(words, false), listenFor: WAIT_SECONDS } as Step;
   };
 
   if (said.length === 0) {
     const words = firstWords(call as Parameters<typeof firstWords>[0]);
     await save(words);
     // The first sentence says it's an AI, so nothing may cut it off.
-    return { ...say(words, false, false), prepare: await mayGoLiveOn(db, call) } as Step;
+    return { ...say(words, false, false), prepare: await mayGoLiveOn(db, call), listenFor: FIRST_SECONDS } as Step;
   }
 
   let heard = heardWords(spoken);
@@ -91,6 +97,14 @@ export async function nextStep(db: SupabaseClient, call: Record<string, any>, tu
     if (asksToWait(heard) || (waiting && onlyThanks(heard))) return hold(ASKED_TO_WAIT);
     // Someone came to the phone. They may not have heard that this is an AI, so nothing counts as an answer before the opening.
     if (waiting && !refuses(heard)) return openAgain(CAME_TO_PHONE);
+    const hellos = linesOf(call.transcript, "Business").filter((line) => line === `Business: ${SAID_HELLO}`).length;
+    if (!live && hellos < MOST_HELLOS && said.length < most - 2 && onlySaysHello(heard)) {
+      const { opening_line } = call as { opening_line: string };
+      const reason = hellos ? "I can hear you." : opening_line.slice(opening_line.indexOf(". ") + 1).trim(); // They heard the first sentence, that it's an AI.
+      const words = `Hi! ${reason} ${notesLine(call as Parameters<typeof notesLine>[0])}`;
+      await save(words, SAID_HELLO);
+      return say(words, false);
+    }
   }
   if (!heard && waiting) return hold();
   if (heard) {
@@ -100,7 +114,8 @@ export async function nextStep(db: SupabaseClient, call: Record<string, any>, tu
     return say(words, finished || said.length >= most - 1);
   }
   const quiet = said.length >= most - 1 || last.endsWith("Are you still there?");
-  const words = quiet ? "I can't hear anyone, so I'll hang up now. Goodbye." : "Sorry, I didn't hear you. Are you still there?";
+  const missed = !quiet && !agreedToNotes(call.transcript) && last === firstWords(call as Parameters<typeof firstWords>[0]);
+  const words = missed ? `Hello? Can you hear me? ${notesLine(call as Parameters<typeof notesLine>[0])}` : quiet ? "I can't hear anyone, so I'll hang up now. Goodbye." : "Sorry, I didn't hear you. Are you still there?";
   await save(words);
   return say(words, quiet);
 }

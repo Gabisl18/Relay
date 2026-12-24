@@ -302,11 +302,16 @@ type LiveCall = {
   opening_line: string; instructions: string; transcript: string | null; phone_number: string | null; purpose: string; stated_state?: string | null; own_voice?: boolean;
 };
 
-/** What Relay says first. The calling rules decide whether it must ask before taking notes. */
+/** The calling rules decide whether Relay must ask before taking notes. */
+export const notesLine = (call: Omit<LiveCall, "transcript" | "instructions">) => (rulesFor(call).askFirst ? ASK_LINE : NOTES_LINE);
+/** What Relay says first. */
 export const firstWords = (call: Omit<LiveCall, "transcript" | "instructions">) =>
-  `${call.own_voice ? withCopiedVoice(call.opening_line) : call.opening_line} ${rulesFor(call).askFirst ? ASK_LINE : NOTES_LINE}`;
+  `${call.own_voice ? withCopiedVoice(call.opening_line) : call.opening_line} ${notesLine(call)}`;
 
-export const ASK_AGAIN = ["Is it OK if I take written notes?", "I just need a yes or no first. Can I take written notes?"];
+export const ASK_AGAIN = ["Is it OK if I take written notes?", "I just need a yes or no first. Can I take written notes?", "If you'd rather not, just say no. Can I take written notes?"];
+
+/** People interrupt a long answer before they hear the question after it. So only its first sentence stays. */
+const shorter = (words: string) => (words.length > 90 ? words.match(/^.{15,}?[.!?](?=\s|$)/)?.[0] ?? words : words);
 
 /**
  * One exchange on a live call. Code, not AI, makes sure nothing is saved without a yes where one is needed.
@@ -324,7 +329,7 @@ export async function takeTurn(keys: AiKeys, call: LiveCall, heard: string, last
     // Forget everything that was said, even if they agreed at first.
     return { transcript: `${linesOf(call.transcript, "Relay")[0]}\nBusiness: ${NOT_SAVED}\nRelay: ${goodbye}`, words: goodbye, finished: true };
   }
-  return { transcript: `${call.transcript}\nBusiness: ${NOT_SAVED}\nRelay: ${again}`, words: `${words} ${again}`, finished: false };
+  return { transcript: `${call.transcript}\nBusiness: ${NOT_SAVED}\nRelay: ${again}`, words: `${shorter(words)} ${again}`, finished: false };
 }
 
 const SUMMARY_PROMPT = `You read the transcript of a phone call that an AI assistant made for a user, and report what happened.
