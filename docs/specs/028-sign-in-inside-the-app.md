@@ -1,6 +1,6 @@
 # 028: Sign in without leaving the app
 
-**Status:** built. Not tried with a real Google account yet.
+**Status:** built. On a real Pixel, signing in through the browser returns to the app and lasts after a restart. Google's own panel still needs the Android client ID.
 
 ## Goal
 
