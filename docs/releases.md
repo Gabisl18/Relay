@@ -2,7 +2,9 @@
 
 Newest first. Each release is a Git tag.
 
-## After v1.0 (no tag yet)
+## v1.1-finalProjectSubmission (December 23, 2026)
+
+This is the version we submit. It matches the live website and the demo video.
 
 - Call any number from your own phone, through a computer connected to it. This is new and still being tested.
 - One-click calls from Relay to any US number, with daily limits and a more natural voice. During Twilio's free trial, only numbers verified in Twilio can be called.

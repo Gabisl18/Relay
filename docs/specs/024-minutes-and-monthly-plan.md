@@ -43,12 +43,12 @@ A 10-minute call costs Relay much more than a 1-minute call. With a number of ca
 
 ## Money
 
-Rough guesses for a member who uses all 100 minutes: $9.99, minus about $0.60 for the card and $4 to $7.50 for the calls. That leaves about $1.90 to $5.40. A number of their own would cost $1.15 more. Measure 20 real calls, including unanswered ones and voicemail, before setting the final price.
+Rough guesses for a member who uses all 100 minutes: $9.99, minus about $0.60 for the card and the cost of the calls. With the live voice, a minute costs about 5 to 8 cents, which leaves about $1.30 to $4.30. With the voice Relay uses today, it costs about 10 to 17 cents, so that member costs us $0.70 to $7.70 more than they pay. (Corrected on December 23, 2026. The first version said 4 to 7.5 cents, which assumed the live voice and left out some of its cost.) A number of their own would cost $1.15 more. Measure 20 real calls, including unanswered ones and voicemail, before setting the final price.
 
 ## Not built yet
 
 - **A Relay number included in Plus.** Numbers need a paid Twilio account, so they are still separate and closed.
-- **Hang up after 5 minutes on hold.** Holding uses minutes now. This comes before real payments.
+- Hanging up after 5 minutes on hold was built later, in [spec 027](027-phone-menus.md).
 - **Selling in the phone apps.** They show the minutes left, but no prices.
 - A higher plan with the user's own voice, after [023](023-your-own-voice.md) works on real calls.
 - A lawyer's check of the rules for monthly payments.

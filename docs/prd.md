@@ -17,7 +17,7 @@ Relay isn't the first product that uses AI to make calls. The closest ones we fo
 
 | Product | What it focuses on | How Relay differs |
 |---|---|---|
-| [Pine AI](https://www.19pine.ai/) | Lowering bills, refunds, complaints and cancellations. Its site claims 300,000+ users and lists a free plan and paid plans from $99.90 a month, billed annually (read on 2026-12-22) | Relay focuses on everyday calls, sells single calls instead of a subscription, and has a practice call. We didn't see a practice call on Pine's home or pricing page |
+| [Pine AI](https://www.19pine.ai/) | Lowering bills, refunds, complaints and cancellations. Its site claims 300,000+ users and lists a free plan and paid plans from $99.90 a month, billed annually (read on 2026-12-22) | Relay focuses on everyday calls, has a practice call and a lower monthly price, and sells extra minutes without a plan. We didn't see a practice call on Pine's home or pricing page |
 | [Google Gemini "Call for Me"](https://techcrunch.com/2026/09/24/google-tests-letting-gemini-make-phone-calls-initially-for-us-pixel-owners/) | Bookings and waiting on hold. In a preview for some Pixel phones in the US | Relay is a website, so it works on any phone or computer |
 | [August AI](https://inc42.com/buzz/august-ai-raises-12-mn-to-expand-ai-healthcare-assistant-in-the-us/) | Health questions and doctor appointments | Relay isn't only for health care |
 
@@ -69,12 +69,19 @@ Relay is for people who want to check a call before it happens, including calls 
 
 Relay sells minutes: 10 free, then Relay Plus with 100 a month for $9.99, or 30 extra ones for $5. See [spec 024](specs/024-minutes-and-monthly-plan.md). A user who doesn't want to call from their own phone can add their own Relay number for $5 a month. Twilio charges us $1.15 a month for it, and we keep about $3.40 after that and Stripe's fee.
 
-Each real call has costs: phone minutes and AI use. Those haven't been measured yet, so the price is a starting point. From public prices we estimate 4 to 7.5 cents a minute, so a member who uses all 100 minutes leaves about $1.90 to $5.40 after Stripe's fee. Measuring the cost per call comes before charging real money.
+Each real call has costs: phone minutes and AI use. Those haven't been measured yet, so the price is a starting point. Relay Plus brings in about 9 cents a minute after Stripe's fee. From public prices we estimate:
+
+| | Cost of one minute | A member who uses all 100 minutes |
+|---|---|---|
+| Relay's voice today | 10 to 17 cents | Costs us $0.70 to $7.70 more than they pay |
+| The live voice, built but switched off | 5 to 8 cents | Leaves us about $1.30 to $4.30 |
+
+So two things come before charging real money: switching on the live voice, and measuring what 20 real calls cost.
 
 ## Plans for future versions
 
-1. **Connect your own phone number,** so people see it when Relay calls. Getting a new one inside Relay is built, and opens to everyone with real payments.
-2. **Hang up after a few minutes on hold,** so waiting doesn't use up someone's minutes.
+1. **Switch on the live voice.** It hears how people talk, and should answer faster and cost less. It needs a paid Twilio account.
+2. **Connect your own phone number,** so people see it when Relay calls. Getting a new one inside Relay is built, and opens to everyone with real payments.
 3. **A more natural voice,** chosen by comparing voices with real listeners.
 4. **Family profiles.** Save each family member's doctors and preferences, so "book Mom's cardiologist, mornings" is enough. Relay would show which details it will share before each call.
 5. **Supervised pilot.** Make 100 test calls to businesses that agreed to take part, and open up only when at least 90% finish the task without help.

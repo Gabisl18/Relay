@@ -7,9 +7,11 @@ chat, it plans the call, you approve it, and Relay calls and writes down what ha
 - **Team:** Gabriel Slepoy and Lior Bongart
 - **Built with:** Next.js on Vercel, Supabase (database, sign-in, storage, Edge Functions), Stripe in test mode, Google Gemini (OpenAI also supported), and Twilio for real calls
 
+![A call plan in Relay](docs/images/chat-plan.png)
+
 ## Documentation
 
-Everything is in [docs/](docs/index.md):
+Everything is in [docs/](docs/index.md). To read it as a book, install [Quarto](https://quarto.org/docs/get-started/) and run `quarto preview docs`.
 
 - [Product requirements](docs/prd.md)
 - [User guide](docs/user-guide.md)
