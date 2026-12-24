@@ -6,11 +6,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useAccount } from "@/components/AccountProvider";
 import { Brief } from "@/components/Brief";
 import { CallView } from "@/components/CallView";
+import { ContactsCard } from "@/components/ContactsCard";
 import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { Notice } from "@/components/Notice";
 import { DOING, LISTENS, TalkingScreen } from "@/components/TalkingScreen";
-import { askForContacts, callTo, clean, findPerson, nameIn, type Person, pickPerson, withPerson } from "@/lib/contacts";
+import { askForContacts, callTo, clean, findPerson, nameIn, type Person, pickPerson, toldIn, withPerson } from "@/lib/contacts";
 import { takeFirstWords } from "@/lib/first-words";
 import { chatPath, IN_APP } from "@/lib/store-app";
 import { callFunction, messageOf, supabase } from "@/lib/supabase";
@@ -106,12 +107,13 @@ export function ChatBox({ chatId }: { chatId?: string }) {
     setError(null);
     setAsking(null);
     if (spoken) talking.wait();
-    const name = IN_APP ? nameIn(message) : null;
+    const called = IN_APP ? nameIn(message) : null;
+    const name = called ?? (IN_APP && !chatId ? toldIn(message) : null); // Later in a chat, "tell her" is about someone Relay already knows.
     if (!name) return deliver(message, spoken);
-    const found = await findPerson(name).catch(() => null); // Relay then asks for the number.
+    const found = await findPerson(name, !called).catch(() => null); // Relay then asks for the number.
     if (found && found !== "ask" && found.sure) return deliver(withPerson(message, found.sure), spoken);
     const choices = found === "ask" ? null : found?.choices ?? [];
-    if (choices ? !choices.length : !mayAsk) return deliver(message, spoken);
+    if (choices ? !choices.length : !mayAsk || !called) return deliver(message, spoken);
     setSending(null);
     setAsking({ message, name, spoken, choices });
     if (spoken) talking.answer(choices ? `Who do you mean by ${name}? Choose on the screen.` : "Relay needs your contacts for that. Look at the screen.", false);
@@ -237,6 +239,7 @@ export function ChatBox({ chatId }: { chatId?: string }) {
     // On a phone the message box is at the bottom, where a thumb reaches. On a computer it's in the middle.
     return (
       <section className="flex flex-1 flex-col">
+        {!writing && <ContactsCard />}
         {writing ? <div className="mb-auto space-y-4 pb-6"><h1 className="sr-only">Chat with Relay</h1>{writing}</div> : (
           <h1 className="mt-auto pb-5 text-[2rem] leading-[1.1] lg:pb-7 lg:text-5xl lg:leading-[1.1]">
             {name && <span className="block text-soft">Hi {name}.</span>} What call don&apos;t you want to make?

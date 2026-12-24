@@ -17,7 +17,8 @@ People can say "Call Mom and tell her I'm running late" instead of typing, and R
 
 **Contacts, in the apps only**
 
-- The first time you ask for a person by name, the app explains why it wants your contacts, and then the phone asks.
+- On the first new chat, a card explains why the app wants your contacts, and then the phone asks. After **Not now**, it asks again only when you name a person to call, or in **Settings**. (Changed on 2026-12-23: at first it waited for a name, and people didn't notice the feature.)
+- "Tell Maya I can't come" also finds Maya, at the start of a chat. Because it could be a business too, the app is only sure when the whole name fits, and otherwise asks.
 - "Call Mom" finds Mom on the phone and fills in the number. With two Moms or two numbers, you choose.
 - If you say no, everything else works. You can pick one person from the phone's own list, or type the number.
 

@@ -36,7 +36,9 @@ The square button stops it. The button with the keyboard goes back to typing and
 
 ### Call someone from your contacts
 
-This works only in the apps. Say or type "Call Mom and tell her I'm running late". The first time, the app explains why it needs your contacts, and then your phone asks.
+This works only in the apps. After you sign in, the app asks whether it may use your contacts, and then your phone asks too. If you choose **Not now**, you can change it later in **Settings**.
+
+Then say or type "Call Mom and tell her I'm running late", or "Tell Maya I can't make dinner".
 
 - If one person fits the name, Relay adds the number to your message. If several do, you choose.
 - The person button next to the microphone opens your phone's own list instead. It needs no permission.

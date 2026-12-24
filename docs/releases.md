@@ -19,7 +19,7 @@ Newest first. Each release is a Git tag.
 - Being tested, for approved accounts: try the live voice in a practice call, on your computer.
 - Built, but turned off until Twilio is upgraded: the live voice on website calls. It hears how people talk and stops when they interrupt.
 - Talk to Relay instead of typing. It answers out loud, asks what it needs, and reads you the plan. A call still starts only with a press.
-- In the apps, say "Call Mom" and Relay finds the number in your phone's contacts. The list stays on the phone.
+- In the apps, say "Call Mom" or "Tell Maya I can't come", and Relay finds the number in your phone's contacts. The app asks for them after you sign in. The list stays on the phone.
 - In the Android app, sign in with Google's own panel, without a browser. The app starts with one short screen, and opens your chats right away when you're signed in.
 - Prepared, not in a store yet: apps for the App Store and Google Play, with reminders and sharing. They call through Relay, like the website.
 - Share a finished call's result from the website, where the browser can.

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { callTo, nameIn, whoFits, withPerson } from "../lib/contacts";
+import { callTo, nameIn, toldIn, whoFits, withPerson } from "../lib/contacts";
 import { phoneFromChat } from "../supabase/functions/_shared/calling-rules";
 
 const person = (name: string, number = "310-555-0123", label = "mobile") => ({ name, number, label });
@@ -10,6 +10,21 @@ test("a name is found in what people say, with or without commas", () => {
     ["Please give Dr. Kim a call about Friday", "Dr Kim"], ["Call Mom’s dentist", "Mom's dentist"], ["Call Maya I'm running late", "Maya"],
     ["ring up the dentist tomorrow", "dentist"], ["Call José", "José"], ["call bank of america", "bank of america"],
   ]) expect(nameIn(words), words).toBe(name);
+});
+
+test("a name is also found when the user only says what to tell someone", () => {
+  for (const [words, name] of [
+    ["Tell Maya I can't make dinner on Saturday, and that I'm sorry.", "Maya"], ["please ask Dr. Kim if Friday works", "Dr Kim"], ["Can you remind my dad about lunch?", "dad"],
+    ["Ask my gym how to cancel, and what the last bill would be.", "gym"], ["Ask Maya Cohen whether she's coming", "Maya Cohen"],
+  ]) expect(toldIn(words), words).toBe(name);
+  for (const words of ["Tell them I'm sorry", "Ask if they're open", "Ask about the bill", "Tell me how this works", "Book a table and tell Maya", "Ask Maya at 310 555 0123"]) expect(toldIn(words), words).toBe(null);
+});
+
+test("without the word call, only a whole name is sure, and a nickname isn't suggested", () => {
+  const maya = person("Maya"), cohen = person("Maya Cohen");
+  expect(whoFits("Maya", [maya, cohen], true).sure).toEqual(maya);
+  expect(whoFits("Maya", [cohen], true)).toEqual({ sure: null, choices: [cohen] });
+  expect(whoFits("gym", [person("Jim Levy")], true)).toEqual({ sure: null, choices: [] });
 });
 
 test("nobody is looked up when no name was asked for", () => {

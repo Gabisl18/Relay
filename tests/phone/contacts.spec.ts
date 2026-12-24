@@ -47,7 +47,7 @@ test("the app explains itself once, then finds the one person who fits", async (
   await write(page, "Call Mom and tell her I'm late");
   await expect(page.getByText("Your contact list stays on this phone.")).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations.map(({ id }) => id)).toEqual([]);
-  expect(await asked(page, "RelayContacts")).toEqual([["checkPermissions", undefined]]);
+  expect((await asked(page, "RelayContacts")).map(([method]) => method).filter((method) => method !== "checkPermissions")).toEqual([]);
   expect(sent).toEqual([]);
   await expect(page.getByRole("button", { name: "Continue" })).toBeInViewport({ ratio: 1 });
   const box = (await page.getByLabel("Message").boundingBox())!.y;
@@ -55,6 +55,40 @@ test("the app explains itself once, then finds the one person who fits", async (
   await page.getByRole("button", { name: "Continue" }).click();
   await expect.poll(() => sent).toEqual(["Call Mom and tell her I'm late\nMom's phone number, picked from my contacts, is (310) 555-0123."]);
   expect(sent.join()).not.toContain("0177"); // Nobody else's number leaves the phone.
+});
+
+test("a new user is asked about contacts right away, and the phone asks only after a press", async ({ page }) => {
+  await onPhone(page, { contacts: "prompt", people: [mom] });
+  await page.goto("/dashboard");
+  await expect(page.getByRole("heading", { name: "Call people by name" })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations.map(({ id }) => id)).toEqual([]);
+  expect((await asked(page, "RelayContacts")).map(([method]) => method)).not.toContain("requestPermissions");
+  await expect(page.getByLabel("Message")).toBeInViewport({ ratio: 1 });
+  await page.getByRole("button", { name: "Use my contacts" }).click();
+  await expect(page.getByRole("heading", { name: "Call people by name" })).toBeHidden();
+  expect((await asked(page, "RelayContacts")).map(([method]) => method)).toContain("requestPermissions");
+});
+
+test("after Not now the question stays away, and Settings still has it", async ({ page }) => {
+  await onPhone(page, { contacts: "prompt" });
+  await page.goto("/dashboard");
+  await page.getByRole("button", { name: "Not now" }).click();
+  await page.goto("/dashboard");
+  await expect(page.getByRole("group", { name: "Ideas" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Call people by name" })).toHaveCount(0);
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Use my contacts" }).click();
+  await expect(page.getByText("On", { exact: true })).toBeVisible();
+});
+
+test("Tell Maya finds Maya too, and asks when only a part of the name fits", async ({ page }) => {
+  const sent = await onPhone(page, { people: [{ ...mom, name: "Maya Cohen" }] });
+  await page.goto("/dashboard");
+  await write(page, "Tell Maya I can't make dinner");
+  await expect(page.getByRole("heading", { name: "Who do you mean?" })).toBeVisible();
+  expect(sent).toEqual([]);
+  await page.getByRole("button", { name: /Maya Cohen/ }).click();
+  await expect.poll(() => sent).toEqual(["Tell Maya I can't make dinner\nMaya Cohen's phone number, picked from my contacts, is (310) 555-0123."]);
 });
 
 test("without permission the message still goes, and the app doesn't ask again", async ({ page }) => {
@@ -86,7 +120,7 @@ test("a message that names nobody never touches the contacts", async ({ page }) 
   await page.goto("/chats/open?id=c2");
   await write(page, "Book a table for four on Friday");
   await expect.poll(() => sent.length).toBe(1);
-  expect(await asked(page, "RelayContacts")).toEqual([]);
+  expect((await asked(page, "RelayContacts")).map(([method]) => method)).not.toContain("find");
 });
 
 test("one person can be picked from the phone's own list, without permission", async ({ page }) => {
@@ -94,7 +128,7 @@ test("one person can be picked from the phone's own list, without permission", a
   await page.goto("/dashboard");
   await page.getByRole("button", { name: "Choose from my contacts" }).click();
   await expect(page.getByLabel("Message")).toHaveValue("Call Mom at (310) 555-0123 and ");
-  expect((await asked(page, "RelayContacts")).map(([method]) => method)).toEqual(["pick"]);
+  expect((await asked(page, "RelayContacts")).map(([method]) => method)).toEqual(["checkPermissions", "pick"]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
